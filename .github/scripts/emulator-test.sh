@@ -29,13 +29,17 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml
 P=$(grep -o 'content-desc="Small window"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
 if [ -z "$P" ]; then adb shell input tap 300 150; sleep 1.5; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; P=$(grep -o 'content-desc="Small window"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1); fi
 echo "PIP BUTTON: $P"
-if [ -n "$P" ]; then tapb "$P"; else adb shell input keyevent KEYCODE_HOME; fi
-sleep 8
+[ -n "$P" ] && tapb "$P"
+sleep 3
+adb shell dumpsys activity activities | grep -q "mode=pinned" || { echo "button missed, using HOME"; adb shell input keyevent KEYCODE_HOME; }
+sleep 6
 shot PIP
 adb shell dumpsys activity activities | grep -E "mode=pinned|topResumedActivity" | head -3
 # ---- main app: onboarding, video home, music tab, settings ----
 adb shell am force-stop com.melaik.badboda.player
 adb push test.mp4 /sdcard/Music/test-song.mp4 >/dev/null 2>&1
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
+sleep 3
 adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity
 sleep 6
 shot ONBOARD
@@ -49,12 +53,14 @@ shot HOME
 adb shell input swipe 500 1600 500 600 400; sleep 2
 shot HOME2
 adb shell input swipe 500 600 500 1600 400; sleep 1
-adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
-M=$(grep -o 'bounds="[^"]*"' u.xml | tail -1)
-W=${SIZE%x*}; H=${SIZE#*x}
-adb shell input tap $((W/2)) $((H-140)); sleep 4
+tapd() { # tap a node by its content description
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  local B=$(grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+  echo "TAP $1: $B"; [ -n "$B" ] && tapb "$B"
+}
+tapd "Music"; sleep 5
 shot MUSIC
-adb shell input keyevent KEYCODE_BACK; sleep 2
+tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
 shot SETTINGS
 echo "=== FATAL ==="

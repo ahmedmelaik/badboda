@@ -186,7 +186,7 @@ private fun Tab(icon: ImageVector, label: String, selected: Boolean, onClick: ()
             .clickable(onClick = onClick).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = if (selected) colors.primary else colors.onSurfaceVariant)
+        Icon(icon, label, tint = if (selected) colors.primary else colors.onSurfaceVariant)
         AnimatedVisibility(visible = selected) {
             Text(
                 label,

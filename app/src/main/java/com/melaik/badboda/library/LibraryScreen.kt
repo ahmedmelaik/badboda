@@ -96,11 +96,6 @@ fun LibraryScreen(
     Box(Modifier.fillMaxSize().background(Color.Transparent)) {
         when {
             videos == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            videos!!.isEmpty() -> Text(
-                stringResource(R.string.no_videos),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center),
-            )
             folder == null -> FolderGrid(folders, header = header, onOpen = { openFolder = it.path })
             else -> VideoGrid(folder, onBack = { openFolder = null }, onPlay = onPlay)
         }
@@ -148,6 +143,15 @@ private fun FolderGrid(folders: List<Folder>, header: @Composable () -> Unit, on
             Header(stringResource(R.string.app_name), stringResource(R.string.tagline), onBack = null)
         }
         item(span = { GridItemSpan(maxLineSpan) }) { header() }
+        if (folders.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(R.string.no_videos),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
+        }
         items(folders, key = { it.path }) { folder ->
             Column(
                 modifier = Modifier.clip(RoundedCornerShape(22.dp)).clickable { onOpen(folder) },
