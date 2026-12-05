@@ -1,0 +1,551 @@
+package com.melaik.badboda.player
+
+import android.app.Activity
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.media.AudioManager
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.melaik.badboda.R
+import com.melaik.badboda.library.formatDuration
+import com.melaik.badboda.ui.Palette
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+
+private enum class Fit(val mode: Int, val label: Int) {
+    FIT(AspectRatioFrameLayout.RESIZE_MODE_FIT, R.string.zoom_fit),
+    FILL(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, R.string.zoom_fill),
+    STRETCH(AspectRatioFrameLayout.RESIZE_MODE_FILL, R.string.zoom_stretch),
+}
+
+private enum class Panel { NONE, TRACKS, SPEED }
+
+/** Video surface + our own controls and gestures. */
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+fun PlayerScreen(
+    player: ExoPlayer,
+    inPip: Boolean,
+    onBack: () -> Unit,
+    onEnterPip: () -> Unit,
+) {
+    val context = LocalContext.current
+    val activity = context as Activity
+    var showControls by remember { mutableStateOf(true) }
+    var locked by remember { mutableStateOf(false) }
+    var fit by remember { mutableStateOf(Fit.FIT) }
+    var panel by remember { mutableStateOf(Panel.NONE) }
+    var isPlaying by remember { mutableStateOf(player.isPlaying) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var title by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    var hintTick by remember { mutableIntStateOf(0) }
+    var scrubbing by remember { mutableStateOf<Long?>(null) }
+    var interaction by remember { mutableIntStateOf(0) }
+    val errorText = stringResource(R.string.playback_error)
+
+    DisposableEffect(player) {
+        val l = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                title = mediaItem?.mediaMetadata?.title?.toString().orEmpty()
+                error = null
+            }
+            override fun onPlayerError(e: PlaybackException) { error = errorText }
+        }
+        player.addListener(l)
+        title = player.mediaMetadata.title?.toString().orEmpty()
+        onDispose { player.removeListener(l) }
+    }
+    LaunchedEffect(player) {
+        while (true) {
+            position = player.currentPosition
+            duration = player.duration.coerceAtLeast(0L)
+            delay(200)
+        }
+    }
+    // hide the controls a few seconds after the last touch while playing
+    LaunchedEffect(showControls, isPlaying, interaction, panel) {
+        if (showControls && isPlaying && panel == Panel.NONE) {
+            delay(3500)
+            showControls = false
+        }
+    }
+    LaunchedEffect(hintTick) {
+        if (hint != null) {
+            delay(900)
+            hint = null
+        }
+    }
+    BackHandler(enabled = panel != Panel.NONE) { panel = Panel.NONE }
+
+    fun flash(text: String) { hint = text; hintTick++ }
+
+    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) addSubtitle(context, player, uri)
+    }
+
+    // gestures always work in left-to-right terms (left side = brightness)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        useController = false
+                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                        this.player = player
+                    }
+                },
+                update = { it.resizeMode = fit.mode },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            if (!inPip) {
+                GestureLayer(
+                    player = player,
+                    locked = locked,
+                    onTap = { showControls = !showControls; interaction++ },
+                    onHint = ::flash,
+                    onScrub = { scrubbing = it },
+                )
+            }
+
+            hint?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.Center)
+                        .clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 22.dp, vertical = 12.dp),
+                )
+            }
+            scrubbing?.let {
+                Text(
+                    "${formatDuration(it)} / ${formatDuration(duration)}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.Center)
+                        .clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 22.dp, vertical = 12.dp),
+                )
+            }
+            error?.let {
+                Text(
+                    it,
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                )
+            }
+
+            if (!inPip) {
+                AnimatedVisibility(
+                    visible = showControls,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if (locked) {
+                        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            RoundButton(Icons.Rounded.Lock, Modifier.align(Alignment.CenterStart).padding(16.dp)) {
+                                locked = false
+                                interaction++
+                            }
+                        }
+                    } else {
+                        Controls(
+                            title = title,
+                            isPlaying = isPlaying,
+                            position = scrubbing ?: position,
+                            duration = duration,
+                            hasPrev = player.hasPreviousMediaItem(),
+                            hasNext = player.hasNextMediaItem(),
+                            fitLabel = stringResource(fit.label),
+                            onBack = onBack,
+                            onPlayPause = {
+                                if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+                                if (player.isPlaying) player.pause() else player.play()
+                                interaction++
+                            },
+                            onSeek = { player.seekTo(it); interaction++ },
+                            onPrev = { player.seekToPreviousMediaItem() },
+                            onNext = { player.seekToNextMediaItem() },
+                            onLock = { locked = true },
+                            onFit = { fit = Fit.entries[(fit.ordinal + 1) % Fit.entries.size]; interaction++ },
+                            onRotate = { rotate(activity) },
+                            onPip = onEnterPip,
+                            onTracks = { panel = Panel.TRACKS },
+                            onSpeed = { panel = Panel.SPEED },
+                        )
+                    }
+                }
+                when (panel) {
+                    Panel.TRACKS -> TracksPanel(
+                        player = player,
+                        onOpenSubtitle = {
+                            panel = Panel.NONE
+                            subtitlePicker.launch(arrayOf("application/x-subrip", "text/*", "application/octet-stream", "*/*"))
+                        },
+                        onClose = { panel = Panel.NONE },
+                    )
+                    Panel.SPEED -> SpeedPanel(
+                        current = player.playbackParameters.speed,
+                        onPick = {
+                            player.playbackParameters = PlaybackParameters(it)
+                            panel = Panel.NONE
+                        },
+                        onClose = { panel = Panel.NONE },
+                    )
+                    Panel.NONE -> Unit
+                }
+            }
+        }
+    }
+}
+
+private fun rotate(activity: Activity) {
+    val landscape = activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    activity.requestedOrientation = if (landscape) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+}
+
+private fun addSubtitle(context: Context, player: ExoPlayer, uri: Uri) {
+    val item = player.currentMediaItem ?: return
+    val name = uri.lastPathSegment.orEmpty().lowercase()
+    val mime = when {
+        name.endsWith(".vtt") -> MimeTypes.TEXT_VTT
+        name.endsWith(".ass") || name.endsWith(".ssa") -> MimeTypes.TEXT_SSA
+        name.endsWith(".ttml") || name.endsWith(".xml") -> MimeTypes.APPLICATION_TTML
+        else -> MimeTypes.APPLICATION_SUBRIP
+    }
+    runCatching {
+        context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val sub = MediaItem.SubtitleConfiguration.Builder(uri)
+        .setMimeType(mime)
+        .setSelectionFlags(androidx.media3.common.C.SELECTION_FLAG_DEFAULT)
+        .build()
+    val updated = item.buildUpon()
+        .setSubtitleConfigurations(item.localConfiguration?.subtitleConfigurations.orEmpty() + sub)
+        .build()
+    val pos = player.currentPosition
+    val index = player.currentMediaItemIndex
+    player.replaceMediaItem(index, updated)
+    player.seekTo(index, pos)
+    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+        .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, false)
+        .build()
+}
+
+/**
+ * Taps, double taps and drags on the video:
+ * double tap left/right = 10 s back/forward, middle = play/pause;
+ * drag sideways = seek, drag up/down on the left = brightness, on the right = volume.
+ */
+@Composable
+private fun GestureLayer(
+    player: ExoPlayer,
+    locked: Boolean,
+    onTap: () -> Unit,
+    onHint: (String) -> Unit,
+    onScrub: (Long?) -> Unit,
+) {
+    val context = LocalContext.current
+    val activity = context as Activity
+    val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val brightnessLabel = stringResource(R.string.brightness)
+    val volumeLabel = stringResource(R.string.volume)
+    var brightness by remember {
+        mutableFloatStateOf(activity.window.attributes.screenBrightness.takeIf { it >= 0 } ?: 0.5f)
+    }
+
+    Box(
+        Modifier.fillMaxSize()
+            .pointerInput(locked) {
+                detectTapGestures(
+                    onTap = { onTap() },
+                    onDoubleTap = { p ->
+                        if (!locked) {
+                            val third = size.width / 3f
+                            when {
+                                p.x < third -> { player.seekBack(); onHint("« 10") }
+                                p.x > third * 2 -> { player.seekForward(); onHint("10 »") }
+                                else -> if (player.isPlaying) player.pause() else player.play()
+                            }
+                        }
+                    },
+                )
+            }
+            .pointerInput(locked) {
+                if (locked) return@pointerInput
+                var axis = 0 // 0 undecided, 1 horizontal, 2 vertical
+                var startPos = 0L
+                var target = 0L
+                var leftSide = true
+                var acc = 0f
+                detectDragGestures(
+                    onDragStart = { o ->
+                        axis = 0
+                        acc = 0f
+                        startPos = player.currentPosition
+                        target = startPos
+                        leftSide = o.x < size.width / 2f
+                    },
+                    onDragEnd = {
+                        if (axis == 1) { player.seekTo(target); onScrub(null) }
+                    },
+                    onDragCancel = { onScrub(null) },
+                    onDrag = { change, drag ->
+                        change.consume()
+                        if (axis == 0) axis = if (abs(drag.x) > abs(drag.y)) 1 else 2
+                        if (axis == 1) {
+                            acc += drag.x
+                            // full screen width = 90 seconds
+                            val delta = (acc / size.width * 90_000).toLong()
+                            val max = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+                            target = (startPos + delta).coerceIn(0L, max)
+                            onScrub(target)
+                        } else {
+                            val step = -drag.y / size.height
+                            if (leftSide) {
+                                brightness = (brightness + step).coerceIn(0.01f, 1f)
+                                activity.window.attributes = activity.window.attributes.apply { screenBrightness = brightness }
+                                onHint("$brightnessLabel ${(brightness * 100).toInt()}%")
+                            } else {
+                                acc += step
+                                val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                if (abs(acc) * maxVol >= 1f) {
+                                    val dir = if (acc > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+                                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
+                                    acc = 0f
+                                }
+                                val v = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                onHint("$volumeLabel ${v * 100 / maxVol.coerceAtLeast(1)}%")
+                            }
+                        }
+                    },
+                )
+            },
+    )
+}
+
+@Composable
+private fun RoundButton(icon: ImageVector, modifier: Modifier = Modifier, size: Int = 48, onClick: () -> Unit) {
+    Box(
+        modifier = modifier.size(size.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size((size * 0.5f).dp)) }
+}
+
+@Composable
+private fun Controls(
+    title: String,
+    isPlaying: Boolean,
+    position: Long,
+    duration: Long,
+    hasPrev: Boolean,
+    hasNext: Boolean,
+    fitLabel: String,
+    onBack: () -> Unit,
+    onPlayPause: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onLock: () -> Unit,
+    onFit: () -> Unit,
+    onRotate: () -> Unit,
+    onPip: () -> Unit,
+    onTracks: () -> Unit,
+    onSpeed: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).safeDrawingPadding()) {
+        Row(
+            Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White) }
+            Text(
+                title,
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onSpeed) { Icon(Icons.Rounded.Speed, stringResource(R.string.speed), tint = Color.White) }
+            IconButton(onClick = onTracks) { Icon(Icons.Rounded.Subtitles, stringResource(R.string.tracks), tint = Color.White) }
+        }
+
+        Row(
+            Modifier.align(Alignment.Center),
+            horizontalArrangement = Arrangement.spacedBy(36.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RoundButton(Icons.Rounded.SkipPrevious, size = 52, onClick = { if (hasPrev) onPrev() })
+            Box(
+                Modifier.size(76.dp).clip(CircleShape).background(Palette.Accent).clickable(onClick = onPlayPause),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    null,
+                    tint = Palette.OnAccent,
+                    modifier = Modifier.size(42.dp),
+                )
+            }
+            RoundButton(Icons.Rounded.SkipNext, size = 52, onClick = { if (hasNext) onNext() })
+        }
+
+        Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(formatDuration(position), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                Slider(
+                    value = if (duration > 0) position.toFloat() / duration else 0f,
+                    onValueChange = { onSeek((it * duration).toLong()) },
+                    colors = SliderDefaults.colors(
+                        thumbColor = Palette.Accent,
+                        activeTrackColor = Palette.Accent,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+                    ),
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                )
+                Text(formatDuration(duration), color = Color.White, style = MaterialTheme.typography.labelLarge)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.lock), tint = Color.White) }
+                IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.rotate), tint = Color.White) }
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onFit).padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.AspectRatio, stringResource(R.string.resize), tint = Color.White)
+                    Text(fitLabel, color = Color.White, modifier = Modifier.padding(start = 6.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onPip) {
+                    Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.pip), tint = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpeedPanel(current: Float, onPick: (Float) -> Unit, onClose: () -> Unit) {
+    SidePanel(title = stringResource(R.string.speed), onClose = onClose) {
+        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { s ->
+            PanelRow(text = "${s}x", selected = abs(s - current) < 0.01f) { onPick(s) }
+        }
+    }
+}
+
+@Composable
+fun SidePanel(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().clickable(onClick = onClose)) {
+        Column(
+            Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(12.dp).width(300.dp)
+                .clip(RoundedCornerShape(24.dp)).background(Palette.Surface.copy(alpha = 0.97f))
+                .clickable(enabled = false) {}
+                .padding(vertical = 12.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Palette.Accent,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+fun PanelRow(text: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text,
+        color = if (selected) Palette.Accent else Palette.Text,
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+    )
+}

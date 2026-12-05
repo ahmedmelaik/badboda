@@ -1,0 +1,8 @@
+Copyright (c) 2026 Melaik. All rights reserved.
+
+This software and its source code are proprietary. No part of it may be copied,
+modified, distributed or used without written permission from the copyright holder.
+
+Third-party libraries used by this app keep their own licenses (Android Jetpack,
+AndroidX Media3 and Coil: Apache License 2.0; Ubuntu font: Ubuntu Font Licence;
+Noto Kufi Arabic: SIL Open Font License 1.1).

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Badboda</string>
+    <string name="tagline">Video and audio for the whole family</string>
+    <string name="videos">Videos</string>
+    <string name="folders">Folders</string>
+    <string name="grant_access">Allow access to your videos</string>
+    <string name="grant_access_desc">Badboda needs permission to show the videos on your phone.</string>
+    <string name="allow">Allow</string>
+    <string name="no_videos">No videos found</string>
+    <string name="videos_count">%1$d videos</string>
+    <string name="speed">Speed</string>
+    <string name="audio">Audio</string>
+    <string name="subtitles">Subtitles</string>
+    <string name="off">Off</string>
+    <string name="open_subtitle">Open subtitle file…</string>
+    <string name="track_n">Track %1$d</string>
+    <string name="zoom_fit">Fit</string>
+    <string name="zoom_fill">Fill</string>
+    <string name="zoom_crop">Crop</string>
+    <string name="zoom_stretch">Stretch</string>
+    <string name="locked">Controls locked, tap the lock to unlock</string>
+    <string name="resume_from">Resuming from %1$s</string>
+    <string name="brightness">Brightness</string>
+    <string name="volume">Volume</string>
+    <string name="playback_error">Can\'t play this video</string>
+    <string name="close">Close</string>
+    <string name="pip">Small window</string>
+    <string name="lock">Lock</string>
+    <string name="rotate">Rotate</string>
+    <string name="resize">Resize</string>
+    <string name="tracks">Tracks</string>
+    <string name="more">More</string>
+</resources>
