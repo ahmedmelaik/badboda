@@ -33,6 +33,30 @@ if [ -n "$P" ]; then tapb "$P"; else adb shell input keyevent KEYCODE_HOME; fi
 sleep 8
 shot PIP
 adb shell dumpsys activity activities | grep -E "mode=pinned|topResumedActivity" | head -3
+# ---- main app: onboarding, video home, music tab, settings ----
+adb shell am force-stop com.melaik.badboda.player
+adb push test.mp4 /sdcard/Music/test-song.mp4 >/dev/null 2>&1
+adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity
+sleep 6
+shot ONBOARD
+tapt() { # tap a node by its text
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  local B=$(grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+  echo "TAP $1: $B"; [ -n "$B" ] && tapb "$B"
+}
+tapt "Skip"; sleep 4
+shot HOME
+adb shell input swipe 500 1600 500 600 400; sleep 2
+shot HOME2
+adb shell input swipe 500 600 500 1600 400; sleep 1
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+M=$(grep -o 'bounds="[^"]*"' u.xml | tail -1)
+W=${SIZE%x*}; H=${SIZE#*x}
+adb shell input tap $((W/2)) $((H-140)); sleep 4
+shot MUSIC
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tapt "Settings"; sleep 3
+shot SETTINGS
 echo "=== FATAL ==="
 adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -40
 echo "=== APP LOG ==="
