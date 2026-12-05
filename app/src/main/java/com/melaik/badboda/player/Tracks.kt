@@ -37,7 +37,7 @@ private fun Format.label(fallback: String): String {
 
 /** Audio and subtitle tracks of the current video, plus "open a subtitle file". */
 @Composable
-fun TracksPanel(player: ExoPlayer, onOpenSubtitle: () -> Unit, onClose: () -> Unit) {
+fun TracksPanel(player: ExoPlayer, onSearchOnline: () -> Unit, onOpenSubtitle: () -> Unit, onClose: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     val tracks: Tracks = remember(refresh) { player.currentTracks }
     val trackLabel = stringResource(R.string.track_n, 0).dropLast(1)
@@ -80,6 +80,7 @@ fun TracksPanel(player: ExoPlayer, onOpenSubtitle: () -> Unit, onClose: () -> Un
                     }
                 }
             }
+            PanelRow(stringResource(R.string.badboda_subs_online), selected = false, onClick = onSearchOnline)
             PanelRow(stringResource(R.string.open_subtitle), selected = false, onClick = onOpenSubtitle)
         }
     }

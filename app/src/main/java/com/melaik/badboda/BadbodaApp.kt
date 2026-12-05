@@ -7,6 +7,11 @@ import coil3.SingletonImageLoader
 import coil3.video.VideoFrameDecoder
 
 class BadbodaApp : Application(), SingletonImageLoader.Factory {
+    override fun onCreate() {
+        super.onCreate()
+        com.melaik.badboda.settings.AppSettings.init(this)
+    }
+
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components { add(VideoFrameDecoder.Factory()) }

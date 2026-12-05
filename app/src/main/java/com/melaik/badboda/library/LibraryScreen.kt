@@ -59,11 +59,11 @@ import com.melaik.badboda.ui.Palette
 @Composable
 fun PermissionScreen(onAllow: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().background(Palette.Background).padding(32.dp),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent).padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Rounded.VideoLibrary, null, tint = Palette.Accent, modifier = Modifier.size(72.dp))
+        Icon(Icons.Rounded.VideoLibrary, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp))
         Text(
             stringResource(R.string.grant_access),
             style = MaterialTheme.typography.titleLarge,
@@ -72,7 +72,7 @@ fun PermissionScreen(onAllow: () -> Unit) {
         Text(
             stringResource(R.string.grant_access_desc),
             style = MaterialTheme.typography.bodyMedium,
-            color = Palette.SubText,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
         )
         Button(onClick = onAllow) { Text(stringResource(R.string.allow)) }
@@ -81,7 +81,10 @@ fun PermissionScreen(onAllow: () -> Unit) {
 
 /** Folders first; tap one to see its videos as big cards. */
 @Composable
-fun LibraryScreen(onPlay: (List<Video>, Int) -> Unit) {
+fun LibraryScreen(
+    onPlay: (List<Video>, Int) -> Unit,
+    header: @Composable () -> Unit = {},
+) {
     val context = LocalContext.current
     var videos by remember { mutableStateOf<List<Video>?>(null) }
     var openFolder by rememberSaveable { mutableStateOf<String?>(null) }
@@ -90,15 +93,15 @@ fun LibraryScreen(onPlay: (List<Video>, Int) -> Unit) {
     val folder = folders.firstOrNull { it.path == openFolder }
     BackHandler(enabled = folder != null) { openFolder = null }
 
-    Box(Modifier.fillMaxSize().background(Palette.Background)) {
+    Box(Modifier.fillMaxSize().background(Color.Transparent)) {
         when {
             videos == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             videos!!.isEmpty() -> Text(
                 stringResource(R.string.no_videos),
-                color = Palette.SubText,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center),
             )
-            folder == null -> FolderGrid(folders, onOpen = { openFolder = it.path })
+            folder == null -> FolderGrid(folders, header = header, onOpen = { openFolder = it.path })
             else -> VideoGrid(folder, onBack = { openFolder = null }, onPlay = onPlay)
         }
     }
@@ -115,7 +118,7 @@ private fun Header(title: String, subtitle: String?, onBack: (() -> Unit)?) {
         }
         Column(modifier = Modifier.padding(horizontal = 12.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Palette.SubText)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -127,15 +130,16 @@ private fun Thumb(video: Video, modifier: Modifier = Modifier) {
         model = ImageRequest.Builder(context).data(video.uri).videoFrameMillis(1500).build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier.background(Palette.SurfaceHigh),
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
     )
 }
 
 @Composable
-private fun FolderGrid(folders: List<Folder>, onOpen: (Folder) -> Unit) {
+private fun FolderGrid(folders: List<Folder>, header: @Composable () -> Unit, onOpen: (Folder) -> Unit) {
+    val bottom = com.melaik.badboda.core.ui.components.LocalNavigationBottomPadding.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(160.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + 24.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
@@ -143,26 +147,29 @@ private fun FolderGrid(folders: List<Folder>, onOpen: (Folder) -> Unit) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Header(stringResource(R.string.app_name), stringResource(R.string.tagline), onBack = null)
         }
+        item(span = { GridItemSpan(maxLineSpan) }) { header() }
         items(folders, key = { it.path }) { folder ->
             Column(
                 modifier = Modifier.clip(RoundedCornerShape(22.dp)).clickable { onOpen(folder) },
             ) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1.25f).clip(RoundedCornerShape(22.dp))) {
-                    Thumb(folder.videos.first(), Modifier.fillMaxSize())
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))),
-                        ),
-                    )
+                com.melaik.badboda.feature.videopicker.composables.BadbodaFolderThumb(
+                    folderPath = folder.path,
+                    showPreviews = true,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1.25f),
+                ) {
                     Row(
                         modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Rounded.Folder, null, tint = Palette.Accent, modifier = Modifier.size(18.dp))
                         Text(
                             stringResource(R.string.videos_count, folder.videos.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                        Text(
+                            "",
                             modifier = Modifier.padding(start = 6.dp),
                         )
                     }
@@ -182,9 +189,10 @@ private fun FolderGrid(folders: List<Folder>, onOpen: (Folder) -> Unit) {
 @Composable
 private fun VideoGrid(folder: Folder, onBack: () -> Unit, onPlay: (List<Video>, Int) -> Unit) {
     val context = LocalContext.current
+    val bottom = com.melaik.badboda.core.ui.components.LocalNavigationBottomPadding.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + 24.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
@@ -218,7 +226,7 @@ private fun VideoGrid(folder: Folder, onBack: () -> Unit, onPlay: (List<Video>, 
                         ) {
                             Box(
                                 Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).padding(vertical = 3.dp)
-                                    .clip(RoundedCornerShape(50)).background(Palette.Accent),
+                                    .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary),
                             )
                         }
                     }

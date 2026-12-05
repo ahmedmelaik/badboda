@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The cast button and its "choose a TV" dialog need opaque theme colours. -->
+    <style name="BadbodaCastTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#FF1E1E24</item>
+        <item name="colorPrimaryDark">#FF000000</item>
+        <item name="colorAccent">#FF4F7CFF</item>
+        <item name="android:colorBackground">#FF1E1E24</item>
+    </style>
+</resources>

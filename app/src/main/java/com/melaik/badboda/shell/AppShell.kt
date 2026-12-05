@@ -1,0 +1,250 @@
+package com.melaik.badboda.shell
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import com.melaik.badboda.R
+import com.melaik.badboda.core.ui.components.LocalNavigationBottomPadding
+import com.melaik.badboda.core.ui.components.LocalTopLevelBottomBarVisibleSetter
+import com.melaik.badboda.core.ui.components.TopLevelFabKey
+import com.melaik.badboda.core.ui.components.TopLevelFabs
+import com.melaik.badboda.core.ui.designsystem.AppIcons
+import com.melaik.badboda.feature.backup.BackupRoute
+import com.melaik.badboda.feature.backup.BackupScreen
+import com.melaik.badboda.feature.music.MusicRadioRoute
+import com.melaik.badboda.feature.music.MusicRoute
+import com.melaik.badboda.feature.music.MusicSettingsRoute
+import com.melaik.badboda.feature.music.MusicSettingsScreen
+import com.melaik.badboda.feature.music.musicNavGraph
+import com.melaik.badboda.feature.stats.StatsRoute
+import com.melaik.badboda.feature.videopicker.composables.RecentVideo
+import com.melaik.badboda.feature.videopicker.composables.VideoHomeHeader
+import com.melaik.badboda.library.LibraryScreen
+import com.melaik.badboda.library.PermissionScreen
+import com.melaik.badboda.library.Video
+import com.melaik.badboda.player.PlaybackMemory
+import kotlinx.serialization.Serializable
+
+@Serializable
+object VideoRoute : NavKey
+
+@Serializable
+object SettingsRoute : NavKey
+
+/** The main app: Video and Music tabs, a round play button, and every other page. */
+@Composable
+fun AppShell(
+    onPlayVideos: (List<Video>, Int) -> Unit,
+    onPlayUri: (Uri) -> Unit,
+    onPickFile: () -> Unit,
+) {
+    val backStack = rememberNavBackStack(VideoRoute)
+    var barVisible by remember { mutableStateOf(true) }
+    val top = backStack.lastOrNull()
+    val onTab = top == VideoRoute || top == MusicRoute
+    val currentTab = if (backStack.contains(MusicRoute)) TopLevelFabKey.MUSIC else TopLevelFabKey.VIDEO
+
+    fun switchTo(route: NavKey) {
+        backStack.clear()
+        backStack.add(VideoRoute)
+        if (route != VideoRoute) backStack.add(route)
+    }
+    val navigateUp: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+
+    CompositionLocalProvider(
+        LocalNavigationBottomPadding provides if (onTab) 96.dp else 0.dp,
+        LocalTopLevelBottomBarVisibleSetter provides { barVisible = it },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            NavDisplay(
+                backStack = backStack,
+                onBack = navigateUp,
+                entryProvider = entryProvider {
+                    entry<VideoRoute> {
+                        VideoHome(
+                            onPlay = onPlayVideos,
+                            onPlayUri = onPlayUri,
+                            onPickFile = onPickFile,
+                            onMusic = { switchTo(MusicRoute) },
+                            onRadio = { backStack.add(MusicRadioRoute) },
+                            onStats = { backStack.add(StatsRoute) },
+                            onBackup = { backStack.add(BackupRoute) },
+                            onSettings = { backStack.add(SettingsRoute) },
+                        )
+                    }
+                    musicNavGraph(backStack)
+                    entry<BackupRoute> { BackupScreen(onNavigateUp = navigateUp) }
+                    entry<MusicSettingsRoute> { MusicSettingsScreen(onNavigateUp = navigateUp) }
+                    entry<SettingsRoute> {
+                        SettingsScreen(
+                            onNavigateUp = navigateUp,
+                            onMusicSettings = { backStack.add(MusicSettingsRoute) },
+                            onBackup = { backStack.add(BackupRoute) },
+                            onStats = { backStack.add(StatsRoute) },
+                        )
+                    }
+                },
+            )
+            AnimatedVisibility(
+                visible = onTab && barVisible,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                TabBar(
+                    current = currentTab,
+                    onVideo = { switchTo(VideoRoute) },
+                    onMusic = { switchTo(MusicRoute) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabBar(current: TopLevelFabKey, onVideo: () -> Unit, onMusic: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val fab = TopLevelFabs.states[current]
+    Row(
+        modifier = Modifier.navigationBarsPadding().padding(bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.shadow(12.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50))
+                .background(colors.surfaceContainerHigh).padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Tab(AppIcons.Video, stringResource(R.string.videos), current == TopLevelFabKey.VIDEO, onVideo)
+            Tab(AppIcons.Music, stringResource(R.string.music), current == TopLevelFabKey.MUSIC, onMusic)
+        }
+        AnimatedVisibility(visible = fab != null) {
+            Row {
+                Spacer(Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier.size(60.dp).shadow(12.dp, CircleShape).clip(CircleShape)
+                        .background(colors.primary).clickable { fab?.onClick?.invoke() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    fab?.let { Icon(it.icon, null, tint = colors.onPrimary, modifier = Modifier.size(30.dp)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tab(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.height(48.dp).clip(RoundedCornerShape(50))
+            .background(if (selected) colors.primary.copy(alpha = 0.18f) else colors.surfaceContainerHigh)
+            .clickable(onClick = onClick).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = if (selected) colors.primary else colors.onSurfaceVariant)
+        AnimatedVisibility(visible = selected) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.primary,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VideoHome(
+    onPlay: (List<Video>, Int) -> Unit,
+    onPlayUri: (Uri) -> Unit,
+    onPickFile: () -> Unit,
+    onMusic: () -> Unit,
+    onRadio: () -> Unit,
+    onStats: () -> Unit,
+    onBackup: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    val context = LocalContext.current
+    val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
+    var granted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED)
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    LaunchedEffect(Unit) { if (!granted) ask.launch(permission) }
+    if (!granted) {
+        PermissionScreen(onAllow = { ask.launch(permission) })
+        return
+    }
+    val recent = remember { PlaybackMemory.lastPlayed(context) }
+    com.melaik.badboda.core.ui.components.BindTopLevelFab(
+        key = TopLevelFabKey.VIDEO,
+        icon = AppIcons.Play,
+        onClick = { recent?.let { onPlayUri(Uri.parse(it.uriString)) } ?: onPickFile() },
+    )
+    LibraryScreen(
+        onPlay = onPlay,
+        header = {
+            VideoHomeHeader(
+                recentlyPlayedVideo = recent,
+                onPlay = onPlayUri,
+                onMusic = onMusic,
+                onRadio = onRadio,
+                onStats = onStats,
+                onBackup = onBackup,
+                onPickFile = onPickFile,
+                onSettings = onSettings,
+            )
+        },
+    )
+}
+
+/** Turns the last played video into the "continue watching" card. */
+private fun PlaybackMemory.lastPlayed(context: android.content.Context): RecentVideo? {
+    val last = last(context) ?: return null
+    return RecentVideo(uriString = last.uri, displayName = last.title, playedPercentage = last.progress)
+}

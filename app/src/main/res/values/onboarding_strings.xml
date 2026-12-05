@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Let\'s go!</string>
+    <string name="onboarding_welcome_title">Welcome to Badboda</string>
+    <string name="onboarding_welcome_desc">A fun video and music player for the whole family.</string>
+    <string name="onboarding_videos_title">All your videos, neatly organized</string>
+    <string name="onboarding_videos_desc">Folders show little previews of the videos inside, with playlists, history and a private vault.</string>
+    <string name="onboarding_music_title">Music with lyrics</string>
+    <string name="onboarding_music_desc">Play your songs in the background, find lyrics online, make playlists and keep your favorites.</string>
+    <string name="onboarding_themes_title">A look for every mood</string>
+    <string name="onboarding_themes_desc">Pick from many themes, and change it any time from Settings.</string>
+    <string name="onboarding_pick_theme">Choose your theme</string>
+    <string name="onboarding_pick_theme_desc">Tap a theme to try it. You can change it later.</string>
+</resources>

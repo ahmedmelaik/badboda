@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Rational
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +30,7 @@ import com.melaik.badboda.ui.BadbodaTheme
 
 /** Full-screen video player. Opened from the library or from other apps ("Open with"). */
 @androidx.annotation.OptIn(UnstableApi::class)
-class PlayerActivity : ComponentActivity() {
+class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     private var player: ExoPlayer? = null
     val inPip = mutableStateOf(false)
@@ -63,7 +62,7 @@ class PlayerActivity : ComponentActivity() {
             override fun onIsPlayingChanged(isPlaying: Boolean) = updatePipParams()
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 mediaItem?.let { item ->
-                    val saved = PlaybackMemory.position(this@PlayerActivity, item.mediaId)
+                    val saved = if (com.melaik.badboda.settings.AppSettings.current.resumePlayback) PlaybackMemory.position(this@PlayerActivity, item.mediaId) else 0L
                     if (saved > 0 && reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) exo.seekTo(saved)
                 }
             }
@@ -77,6 +76,7 @@ class PlayerActivity : ComponentActivity() {
                     inPip = inPip.value,
                     onBack = { finish() },
                     onEnterPip = { enterPip() },
+                    onCastConnected = { castCurrentVideo() },
                 )
             }
         }
@@ -101,7 +101,7 @@ class PlayerActivity : ComponentActivity() {
             items = listOf(item(data, displayName(data)))
             start = 0
         }
-        val startPos = PlaybackMemory.position(this, items[start].mediaId)
+        val startPos = if (com.melaik.badboda.settings.AppSettings.current.resumePlayback) PlaybackMemory.position(this, items[start].mediaId) else 0L
         exo.setMediaItems(items, start, startPos)
         exo.prepare()
         exo.playWhenReady = true
@@ -121,7 +121,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun saveCurrent(exo: ExoPlayer) {
         val item = exo.currentMediaItem ?: return
-        PlaybackMemory.save(this, item.mediaId, exo.currentPosition, exo.duration.coerceAtLeast(0))
+        PlaybackMemory.save(this, item.mediaId, exo.currentPosition, exo.duration.coerceAtLeast(0), item.mediaMetadata.title?.toString())
     }
 
     private fun hideSystemBars() {
@@ -130,6 +130,47 @@ class PlayerActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+    }
+
+    // ---- Chromecast ----
+
+    private var lastCastUri: Uri? = null
+    private var stopCastListening: (() -> Unit)? = null
+
+    /** Sends the video that's playing to the connected TV and pauses it here. */
+    private fun castCurrentVideo() {
+        val exo = player ?: return
+        val item = exo.currentMediaItem ?: return
+        val uri = item.localConfiguration?.uri ?: return
+        if (com.melaik.badboda.core.ui.cast.BadbodaCast.isConnected(this) && uri == lastCastUri) return
+        lastCastUri = uri
+        val ok = com.melaik.badboda.core.ui.cast.BadbodaCast.castMedia(
+            context = this,
+            uri = uri,
+            mime = item.localConfiguration?.mimeType,
+            title = item.mediaMetadata.title?.toString() ?: uri.lastPathSegment.orEmpty(),
+            positionMs = exo.currentPosition,
+            onLoadFailed = {
+                android.widget.Toast.makeText(this, com.melaik.badboda.R.string.badboda_cast_unsupported, android.widget.Toast.LENGTH_LONG).show()
+            },
+        )
+        if (ok) {
+            exo.pause()
+            android.widget.Toast.makeText(this, com.melaik.badboda.R.string.badboda_casting, android.widget.Toast.LENGTH_SHORT).show()
+        } else {
+            lastCastUri = null
+            android.widget.Toast.makeText(this, com.melaik.badboda.R.string.badboda_cast_failed, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        stopCastListening = com.melaik.badboda.core.ui.cast.BadbodaCast.listen(
+            this,
+            onConnected = { castCurrentVideo() },
+            onDisconnected = { lastCastUri = null },
+        )
+        if (com.melaik.badboda.core.ui.cast.BadbodaCast.isConnected(this)) castCurrentVideo()
     }
 
     // ---- picture in picture ----
@@ -149,7 +190,7 @@ class PlayerActivity : ComponentActivity() {
         }
         return PictureInPictureParams.Builder().setAspectRatio(ratio).apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setAutoEnterEnabled(player?.isPlaying == true)
+                setAutoEnterEnabled(player?.isPlaying == true && com.melaik.badboda.settings.AppSettings.current.autoPip)
                 setSeamlessResizeEnabled(false)
             }
         }.build()
@@ -170,7 +211,9 @@ class PlayerActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Android 12+ enters by itself (auto-enter); older versions need this
-        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S && player?.isPlaying == true) {
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S && player?.isPlaying == true &&
+            com.melaik.badboda.settings.AppSettings.current.autoPip
+        ) {
             enterPip()
         }
     }
@@ -186,6 +229,8 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        stopCastListening?.invoke()
+        stopCastListening = null
         super.onStop()
         val pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
         if (!pip) player?.pause()

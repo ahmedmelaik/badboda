@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Pause
@@ -81,6 +82,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.melaik.badboda.R
+import com.melaik.badboda.feature.player.clip.ClipMakerView
 import com.melaik.badboda.library.formatDuration
 import com.melaik.badboda.ui.Palette
 import kotlinx.coroutines.delay
@@ -92,7 +94,7 @@ private enum class Fit(val mode: Int, val label: Int) {
     STRETCH(AspectRatioFrameLayout.RESIZE_MODE_FILL, R.string.zoom_stretch),
 }
 
-private enum class Panel { NONE, TRACKS, SPEED }
+private enum class Panel { NONE, TRACKS, SPEED, CLIP, ONLINE_SUBS }
 
 /** Video surface + our own controls and gestures. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -102,6 +104,7 @@ fun PlayerScreen(
     inPip: Boolean,
     onBack: () -> Unit,
     onEnterPip: () -> Unit,
+    onCastConnected: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val activity = context as Activity
@@ -196,15 +199,27 @@ fun PlayerScreen(
                         .padding(horizontal = 22.dp, vertical = 12.dp),
                 )
             }
-            scrubbing?.let {
-                Text(
-                    "${formatDuration(it)} / ${formatDuration(duration)}",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
-                    modifier = Modifier.align(Alignment.Center)
-                        .clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 22.dp, vertical = 12.dp),
-                )
+            val previewUri = remember(title) {
+                player.currentMediaItem?.localConfiguration?.uri
+            }
+            scrubbing?.let { pos ->
+                if (previewUri != null && duration > 0) {
+                    com.melaik.badboda.feature.player.ui.SeekPreviewBubble(
+                        uri = previewUri,
+                        positionMs = pos,
+                        durationMs = duration,
+                        modifier = Modifier.align(Alignment.Center).width(240.dp),
+                    )
+                } else {
+                    Text(
+                        "${formatDuration(pos)} / ${formatDuration(duration)}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Color.White,
+                        modifier = Modifier.align(Alignment.Center)
+                            .clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.55f))
+                            .padding(horizontal = 22.dp, vertical = 12.dp),
+                    )
+                }
             }
             error?.let {
                 Text(
@@ -243,7 +258,8 @@ fun PlayerScreen(
                                 if (player.isPlaying) player.pause() else player.play()
                                 interaction++
                             },
-                            onSeek = { player.seekTo(it); interaction++ },
+                            onSeek = { player.seekTo(it); scrubbing = it; interaction++ },
+                            onSeekEnd = { scrubbing = null },
                             onPrev = { player.seekToPreviousMediaItem() },
                             onNext = { player.seekToNextMediaItem() },
                             onLock = { locked = true },
@@ -252,12 +268,16 @@ fun PlayerScreen(
                             onPip = onEnterPip,
                             onTracks = { panel = Panel.TRACKS },
                             onSpeed = { panel = Panel.SPEED },
+                            onClip = { panel = Panel.CLIP },
+                            onCastConnected = onCastConnected,
                         )
                     }
                 }
                 when (panel) {
+                    Panel.CLIP, Panel.ONLINE_SUBS -> Unit
                     Panel.TRACKS -> TracksPanel(
                         player = player,
+                        onSearchOnline = { panel = Panel.ONLINE_SUBS },
                         onOpenSubtitle = {
                             panel = Panel.NONE
                             subtitlePicker.launch(arrayOf("application/x-subrip", "text/*", "application/octet-stream", "*/*"))
@@ -274,6 +294,17 @@ fun PlayerScreen(
                     )
                     Panel.NONE -> Unit
                 }
+                ClipMakerView(
+                    show = panel == Panel.CLIP,
+                    player = player,
+                    onDismiss = { panel = Panel.NONE },
+                )
+                if (panel == Panel.ONLINE_SUBS) {
+                    com.melaik.badboda.feature.player.subtitle.OnlineSubtitleDialog(
+                        player = player,
+                        onDismiss = { panel = Panel.NONE },
+                    )
+                }
             }
         }
     }
@@ -288,7 +319,7 @@ private fun rotate(activity: Activity) {
     }
 }
 
-private fun addSubtitle(context: Context, player: ExoPlayer, uri: Uri) {
+internal fun addSubtitle(context: Context, player: ExoPlayer, uri: Uri) {
     val item = player.currentMediaItem ?: return
     val name = uri.lastPathSegment.orEmpty().lowercase()
     val mime = when {
@@ -428,6 +459,7 @@ private fun Controls(
     onBack: () -> Unit,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
+    onSeekEnd: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onLock: () -> Unit,
@@ -436,6 +468,8 @@ private fun Controls(
     onPip: () -> Unit,
     onTracks: () -> Unit,
     onSpeed: () -> Unit,
+    onClip: () -> Unit,
+    onCastConnected: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).safeDrawingPadding()) {
         Row(
@@ -451,6 +485,13 @@ private fun Controls(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            com.melaik.badboda.core.ui.cast.CastButton(
+                modifier = Modifier.size(44.dp),
+                onConnected = onCastConnected,
+            )
+            IconButton(onClick = onClip) {
+                Icon(Icons.Rounded.ContentCut, stringResource(R.string.badboda_clip_short), tint = Color.White)
+            }
             IconButton(onClick = onSpeed) { Icon(Icons.Rounded.Speed, stringResource(R.string.speed), tint = Color.White) }
             IconButton(onClick = onTracks) { Icon(Icons.Rounded.Subtitles, stringResource(R.string.tracks), tint = Color.White) }
         }
@@ -481,6 +522,7 @@ private fun Controls(
                 Slider(
                     value = if (duration > 0) position.toFloat() / duration else 0f,
                     onValueChange = { onSeek((it * duration).toLong()) },
+                    onValueChangeFinished = onSeekEnd,
                     colors = SliderDefaults.colors(
                         thumbColor = Palette.Accent,
                         activeTrackColor = Palette.Accent,

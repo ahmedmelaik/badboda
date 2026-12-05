@@ -44,6 +44,8 @@ private val Scheme = darkColorScheme(
     outline = Color(0xFF4A4556),
 )
 
+fun badbodaTypography(): Typography = Typography().withFont()
+
 private fun Typography.withFont(): Typography {
     fun TextStyle.f() = copy(fontFamily = BadbodaFont)
     return Typography(

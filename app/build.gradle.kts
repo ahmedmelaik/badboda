@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 android {
@@ -65,4 +66,17 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.video)
     implementation(libs.coroutines)
+    implementation(libs.coil.network)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+    implementation(libs.serialization.json)
+    implementation(libs.accompanist.permissions)
+    implementation(libs.appcompat)
+    // Chromecast (Google Play services) and the "choose a TV" button
+    implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
+    // reading and writing song tags (LGPL library, used unmodified)
+    implementation("net.jthink:jaudiotagger:3.0.1")
 }
