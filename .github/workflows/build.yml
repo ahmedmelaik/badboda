@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ '**.md' ]
+    paths-ignore: [ '**.md', '.github/scripts/**', '.github/workflows/emulator-test.yml' ]
   workflow_dispatch:
 
 permissions:
