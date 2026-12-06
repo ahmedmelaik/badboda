@@ -235,7 +235,9 @@ tapd "Music"; sleep 4
 for i in 1 2 3; do adb shell input swipe 160 500 160 250 300; sleep 1; done
 tapt "Cover Song"; sleep 4
 shot MINI
-tapt "Cover Song"; sleep 4
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+MB=$(grep -o 'text="Cover Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tail -1)
+echo "MINI PLAYER: $MB"; [ -n "$MB" ] && tapb "$MB"; sleep 5
 shot NOWPLAYING
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
