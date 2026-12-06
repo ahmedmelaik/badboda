@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -162,7 +163,7 @@ fun SwipeReveal(
             Modifier
                 .absoluteOffset { androidx.compose.ui.unit.IntOffset(offset.value.toInt(), 0) }
                 .pointerInput(max) {
-                    androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                    detectHorizontalDragGestures(
                         onDragEnd = {
                             val open = offset.value > max * 0.45f
                             scope.launch { offset.animateTo(if (open) max else 0f, spring(dampingRatio = 0.75f, stiffness = 500f)) }
