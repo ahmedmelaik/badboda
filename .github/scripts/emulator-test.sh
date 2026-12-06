@@ -211,7 +211,7 @@ tapt "Settings"; sleep 3
 adb shell input swipe 160 560 160 260 300; sleep 1
 shot SETTINGS2
 # ---- pick the Purple Night theme ----
-for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+for i in $(seq 1 30); do
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
   grep -q 'text="Purple Night"' u.xml && break
   adb shell input swipe 160 520 160 220 300; sleep 1
