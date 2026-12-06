@@ -183,6 +183,30 @@ if [ -n "$D" ]; then
   tapd "Exclude"; sleep 3
   shot EXCLUDED
 fi
+# ---- music folders: swipe → exclude / audiobook ----
+adb shell mkdir -p /sdcard/Music/Books
+adb push test-song.m4a /sdcard/Music/Books/chapter1.m4a >/dev/null
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
+sleep 3
+adb shell am force-stop com.melaik.badboda.player
+adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 6
+tapd "Music"; sleep 4
+tapd "Folders"; sleep 1; tapt "Folders"; sleep 3
+shot MUSICFOLDERS
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+B=$(grep -o 'text="Books"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+echo "MUSIC FOLDER: $B"
+if [ -n "$B" ]; then
+  X=$(echo $B | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1/'); Y=$(echo $B | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/')
+  adb shell input swipe $((X-40)) $((Y+8)) $((X+150)) $((Y+8)) 400; sleep 2
+  shot MUSICSWIPE
+  tapd "Audiobooks"; sleep 3
+  shot MUSICBOOK
+fi
+tapd "Videos"; sleep 3
+tapt "Settings"; sleep 3
+for i in 1 2; do adb shell input swipe 160 560 160 160 300; sleep 1; done
+shot SETTINGS2
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
