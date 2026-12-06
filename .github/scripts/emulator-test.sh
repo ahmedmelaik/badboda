@@ -106,7 +106,7 @@ echo "VIDEO: $V"
 if [ -n "$V" ]; then
   X=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1 \3/' | awk '{print int(($1+$2)/2)}')
   Y=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2 \4/' | awk '{print int(($1+$2)/2)}')
-  adb shell input swipe $X $((Y-60)) $X $((Y-60)) 900; sleep 2
+  adb shell input swipe $X $Y $X $Y 900; sleep 2
   shot SELECT
   tapt "Info"; sleep 3
   shot INFO
