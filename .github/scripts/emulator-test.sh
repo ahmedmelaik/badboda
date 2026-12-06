@@ -27,6 +27,8 @@ shot FULL
 adb shell input tap 300 150; sleep 1
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
 SB=$(grep -o 'class="android.widget.SeekBar"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+if [ -z "$SB" ]; then adb shell input tap 300 150; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; SB=$(grep -o 'class="android.widget.SeekBar"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1); fi
+[ -z "$SB" ] && grep -o 'class="[^"]*"' u.xml | sort | uniq -c
 echo "SEEKBAR: $SB"
 if [ -n "$SB" ]; then
   L=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1/'); R=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\3/')
@@ -120,6 +122,7 @@ shot SEARCH
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input swipe 160 560 160 150 300; sleep 2
 shot FOLDERLIST
 tapd "Radio"; sleep 4
 shot RADIOTAB

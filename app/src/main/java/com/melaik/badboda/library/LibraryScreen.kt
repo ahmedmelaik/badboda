@@ -560,9 +560,10 @@ private fun SelectionBar(
             )
             IconButton(onClick = onSelectAll) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.lib_select_all)) }
         }
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp),
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ActionChip(Icons.Rounded.ContentCopy, stringResource(R.string.lib_copy), onCopy)
             ActionChip(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.lib_cut), onCut)
