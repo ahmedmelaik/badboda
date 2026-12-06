@@ -210,6 +210,21 @@ tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
 adb shell input swipe 160 560 160 260 300; sleep 1
 shot SETTINGS2
+# ---- pick the Purple Night theme ----
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  grep -q 'text="Purple Night"' u.xml && break
+  adb shell input swipe 160 520 160 220 300; sleep 1
+done
+tapt "Purple Night"; sleep 3
+shot PURPLESETTINGS
+adb shell input keyevent KEYCODE_BACK; sleep 3
+for i in 1 2 3; do adb shell input swipe 160 200 160 560 300; sleep 1; done
+shot PURPLEHOME
+adb shell input swipe 160 560 160 200 300; sleep 2
+shot PURPLEHOME2
+tapd "Music"; sleep 4
+shot PURPLEMUSIC
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
