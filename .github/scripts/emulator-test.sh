@@ -69,7 +69,7 @@ adb logcat -c
 adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/test-ac3.mkv -t video/x-matroska -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity
 sleep 10
 shot AC3
-adb logcat -d | grep -iE "ffmpeg|ac3|AudioSink|PlaybackException|audio.*error" | grep -v "ApkAssets" | head -20
+adb logcat -d | grep -iE "Badboda: audio decoder|PlaybackException|AudioSink.*(error|fail)" | head -20
 adb shell am force-stop com.melaik.badboda.player
 echo "=== FATAL ==="
 adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -40
