@@ -23,6 +23,21 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml
 G=$(grep -o 'text="Got it"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
 [ -n "$G" ] && tapb "$G" && sleep 2
 shot FULL
+# drag the seek bar and hold: the preview picture should sit above the knob
+adb shell input tap 300 150; sleep 1
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+SB=$(grep -o 'class="android.widget.SeekBar"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+echo "SEEKBAR: $SB"
+if [ -n "$SB" ]; then
+  L=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1/'); R=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\3/')
+  T=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/'); B=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\4/')
+  Y=$(( (T+B)/2 )); X1=$(( L + (R-L)/10 )); X2=$(( L + (R-L)*6/10 ))
+  adb shell input motionevent DOWN $X1 $Y; sleep 0.3
+  adb shell input motionevent MOVE $(( (X1+X2)/2 )) $Y; sleep 0.3
+  adb shell input motionevent MOVE $X2 $Y; sleep 2.5
+  shot SEEKDRAG
+  adb shell input motionevent UP $X2 $Y
+fi
 SIZE=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1)
 adb shell input tap 300 150; sleep 1.5
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
@@ -81,10 +96,16 @@ if [ -n "$V" ]; then
   Y=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2 \4/' | awk '{print int(($1+$2)/2)}')
   adb shell input swipe $X $((Y-60)) $X $((Y-60)) 900; sleep 2
   shot SELECT
+  tapt "Info"; sleep 3
+  shot INFO
   adb shell input keyevent KEYCODE_BACK; sleep 1
+  tapt "Edit"; sleep 6
+  shot EDIT
+  adb shell input keyevent KEYCODE_BACK; sleep 2
 fi
 tapd "View"; sleep 2
 tapt "List with details"; sleep 1
+tapt "Folder list with details"; sleep 1
 tapt "OK"; sleep 3
 shot LIST
 tapt "Portrait clip"; sleep 8
@@ -96,6 +117,12 @@ adb shell run-as com.melaik.badboda.player cat shared_prefs/playback_memory.xml 
 tapd "Search"; sleep 2
 adb shell input text "portrait"; sleep 3
 shot SEARCH
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+shot FOLDERLIST
+tapd "Radio"; sleep 4
+shot RADIOTAB
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
