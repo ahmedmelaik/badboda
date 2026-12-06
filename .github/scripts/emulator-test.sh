@@ -36,6 +36,7 @@ if [ -n "$PB" ]; then
   PT=$(echo $PB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/'); PBo=$(echo $PB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\4/')
   PR=$(echo $PB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\3/')
   Y=$(( (PT+PBo)/2 - 46 )); X1=$(( PR / 4 )); X2=$(( PR * 6 / 10 ))
+  sleep 4; adb shell input tap 320 120; sleep 0.6
   adb shell input motionevent DOWN $X1 $Y; sleep 0.3
   adb shell input motionevent MOVE $(( (X1+X2)/2 )) $Y; sleep 0.3
   adb shell input motionevent MOVE $X2 $Y; sleep 2.5
