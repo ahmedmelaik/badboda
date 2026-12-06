@@ -2,6 +2,7 @@ package com.melaik.badboda.library
 
 import android.content.ContentUris
 import android.content.Context
+import com.melaik.badboda.settings.isExcluded
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -59,7 +60,13 @@ data class Folder(
 object VideoLibrary {
 
     @Suppress("DEPRECATION")
-    suspend fun load(context: Context): List<Video> = withContext(Dispatchers.IO) {
+    /** Every video, without the excluded folders. */
+    suspend fun load(context: Context): List<Video> {
+        val settings = com.melaik.badboda.settings.AppSettings.current
+        return loadAll(context).filterNot { settings.isExcluded(it.folderPath) }
+    }
+
+    suspend fun loadAll(context: Context): List<Video> = withContext(Dispatchers.IO) {
         val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         } else {

@@ -14,14 +14,19 @@ enum class FolderView { FLAT, TREE }
 
 enum class FolderLayout { GRID, LIST }
 
+fun Settings.isExcluded(folder: String): Boolean =
+    excludedFolders.any { folder == it || folder.startsWith("$it/") }
+
 data class Settings(
     val themeStyle: BadbodaThemeStyle = BadbodaThemeStyle.CINEMA,
     val onboardingDone: Boolean = false,
-    val videoLayout: VideoLayout = VideoLayout.CARDS,
+    val videoLayout: VideoLayout = VideoLayout.LIST,
     val autoPip: Boolean = true,
     val resumePlayback: Boolean = true,
     val folderView: FolderView = FolderView.FLAT,
-    val folderLayout: FolderLayout = FolderLayout.GRID,
+    val folderLayout: FolderLayout = FolderLayout.LIST,
+    /** Folders the library skips (with everything inside them). */
+    val excludedFolders: List<String> = emptyList(),
 )
 
 /** App settings kept in one small preferences file, observable from the UI. */
@@ -47,13 +52,14 @@ object AppSettings {
                 .getOrDefault(BadbodaThemeStyle.CINEMA),
             onboardingDone = p.getBoolean("onboarding_done", false),
             videoLayout = runCatching { VideoLayout.valueOf(p.getString("video_layout", null)!!) }
-                .getOrDefault(VideoLayout.CARDS),
+                .getOrDefault(VideoLayout.LIST),
             autoPip = p.getBoolean("auto_pip", true),
             resumePlayback = p.getBoolean("resume", true),
             folderView = runCatching { FolderView.valueOf(p.getString("folder_view", null)!!) }
                 .getOrDefault(FolderView.FLAT),
             folderLayout = runCatching { FolderLayout.valueOf(p.getString("folder_layout", null)!!) }
-                .getOrDefault(FolderLayout.GRID),
+                .getOrDefault(FolderLayout.LIST),
+            excludedFolders = p.getString("excluded", "").orEmpty().split('\n').filter { it.isNotBlank() },
         )
     }
 
@@ -68,6 +74,7 @@ object AppSettings {
             ?.putBoolean("resume", new.resumePlayback)
             ?.putString("folder_view", new.folderView.name)
             ?.putString("folder_layout", new.folderLayout.name)
+            ?.putString("excluded", new.excludedFolders.joinToString("\n"))
             ?.apply()
     }
 }

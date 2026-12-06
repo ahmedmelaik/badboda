@@ -62,12 +62,13 @@ fun OnlineSubtitleDialog(player: Player, onDismiss: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<OnlineSubtitle>>(emptyList()) }
     var searchTick by remember { mutableStateOf(0) }
+    var lang by remember { mutableStateOf(OnlineSubtitles.language(context)) }
 
-    LaunchedEffect(apiKey, searchTick) {
+    LaunchedEffect(apiKey, searchTick, lang) {
         if (apiKey.isBlank() || editingKey) return@LaunchedEffect
         loading = true
         message = null
-        val result = OnlineSubtitles.search(apiKey, guess.copy(title = query.trim()), fileName)
+        val result = OnlineSubtitles.search(apiKey, guess.copy(title = query.trim()), fileName, language = lang)
         loading = false
         result.onSuccess {
             results = it
@@ -114,6 +115,26 @@ fun OnlineSubtitleDialog(player: Player, onDismiss: () -> Unit) {
                         )
                         TextButton(onClick = { searchTick++ }) {
                             Text(stringResource(R.string.badboda_subs_search))
+                        }
+                    }
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(OnlineSubtitles.languages) { (code, name) ->
+                            val on = code == lang
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.clickable {
+                                    lang = code
+                                    OnlineSubtitles.saveLanguage(context, code)
+                                },
+                            ) {
+                                Text(
+                                    name,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                )
+                            }
                         }
                     }
                     if (guess.season != null) {

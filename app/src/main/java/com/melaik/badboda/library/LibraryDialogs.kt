@@ -5,6 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -63,6 +69,30 @@ internal fun OptionRow(icon: ImageVector, label: String, selected: Boolean, onCl
     }
 }
 
+/** One small square icon choice in the Layout dialog. */
+@Composable
+private fun IconChoice(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(56.dp).clip(RoundedCornerShape(16.dp))
+            .background(if (selected) colors.primary else colors.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = if (selected) colors.onPrimary else colors.onSurfaceVariant, modifier = Modifier.size(26.dp))
+    }
+}
+
+@Composable
+private fun ChoiceGroup(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    }
+}
+
+/** Layout: icons only, so the dialog stays small. */
 @Composable
 fun ViewOptionsDialog(
     layout: VideoLayout,
@@ -76,38 +106,29 @@ fun ViewOptionsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.lib_ok)) } },
-        title = { Text(stringResource(R.string.lib_view)) },
+        title = { Text(stringResource(R.string.lib_layout)) },
         text = {
-            Column(
-                Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.lib_videos_layout),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                OptionRow(Icons.Rounded.ViewModule, stringResource(R.string.lib_layout_grid), layout == VideoLayout.GRID) { onLayout(VideoLayout.GRID) }
-                OptionRow(Icons.Rounded.ViewAgenda, stringResource(R.string.lib_layout_cards), layout == VideoLayout.CARDS) { onLayout(VideoLayout.CARDS) }
-                OptionRow(Icons.AutoMirrored.Rounded.ViewList, stringResource(R.string.lib_layout_list), layout == VideoLayout.LIST) { onLayout(VideoLayout.LIST) }
-                Text(
-                    stringResource(R.string.lib_folders_section),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                OptionRow(Icons.Rounded.Apps, stringResource(R.string.lib_folders_flat), folderView == FolderView.FLAT) { onFolderView(FolderView.FLAT) }
-                OptionRow(Icons.Rounded.AccountTree, stringResource(R.string.lib_folders_tree), folderView == FolderView.TREE) { onFolderView(FolderView.TREE) }
-                OptionRow(
-                    Icons.Rounded.Folder,
-                    stringResource(R.string.lib_folder_grid),
-                    folderLayout == com.melaik.badboda.settings.FolderLayout.GRID,
-                ) { onFolderLayout(com.melaik.badboda.settings.FolderLayout.GRID) }
-                OptionRow(
-                    Icons.AutoMirrored.Rounded.ViewList,
-                    stringResource(R.string.lib_folder_list),
-                    folderLayout == com.melaik.badboda.settings.FolderLayout.LIST,
-                ) { onFolderLayout(com.melaik.badboda.settings.FolderLayout.LIST) }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                ChoiceGroup(stringResource(R.string.lib_videos_layout)) {
+                    IconChoice(Icons.AutoMirrored.Rounded.ViewList, stringResource(R.string.lib_layout_list), layout == VideoLayout.LIST) { onLayout(VideoLayout.LIST) }
+                    IconChoice(Icons.Rounded.ViewModule, stringResource(R.string.lib_layout_grid), layout == VideoLayout.GRID) { onLayout(VideoLayout.GRID) }
+                    IconChoice(Icons.Rounded.ViewAgenda, stringResource(R.string.lib_layout_cards), layout == VideoLayout.CARDS) { onLayout(VideoLayout.CARDS) }
+                }
+                ChoiceGroup(stringResource(R.string.lib_folders_section)) {
+                    IconChoice(
+                        Icons.AutoMirrored.Rounded.ViewList,
+                        stringResource(R.string.lib_folder_list),
+                        folderLayout == com.melaik.badboda.settings.FolderLayout.LIST,
+                    ) { onFolderLayout(com.melaik.badboda.settings.FolderLayout.LIST) }
+                    IconChoice(
+                        Icons.Rounded.Folder,
+                        stringResource(R.string.lib_folder_grid),
+                        folderLayout == com.melaik.badboda.settings.FolderLayout.GRID,
+                    ) { onFolderLayout(com.melaik.badboda.settings.FolderLayout.GRID) }
+                    Spacer(Modifier.width(6.dp))
+                    IconChoice(Icons.Rounded.Apps, stringResource(R.string.lib_folders_flat), folderView == FolderView.FLAT) { onFolderView(FolderView.FLAT) }
+                    IconChoice(Icons.Rounded.AccountTree, stringResource(R.string.lib_folders_tree), folderView == FolderView.TREE) { onFolderView(FolderView.TREE) }
+                }
             }
         },
     )

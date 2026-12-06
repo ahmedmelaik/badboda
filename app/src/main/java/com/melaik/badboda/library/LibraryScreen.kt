@@ -46,6 +46,8 @@ import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Search
@@ -187,9 +189,11 @@ fun LibraryScreen(
 
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingCancel by remember { mutableStateOf<(() -> Unit)?>(null) }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
-        if (res.resultCode == Activity.RESULT_OK) pending?.invoke()
+        if (res.resultCode == Activity.RESULT_OK) pending?.invoke() else pendingCancel?.invoke()
         pending = null
+        pendingCancel = null
     }
     fun refresh() {
         clearFolderPreviewCache()
@@ -197,6 +201,44 @@ fun LibraryScreen(
         reload++
     }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    val failed = stringResource(R.string.lib_failed)
+    // ---- Locker and exclude ----
+    var swiped by remember { mutableStateOf<String?>(null) }
+    var hiding by remember { mutableStateOf<Float?>(null) }
+    var pinThen by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val hiddenText = stringResource(R.string.locker_hidden)
+    val excludedText = stringResource(R.string.lib_excluded)
+    fun hideInLocker(items: List<Video>) {
+        if (items.isEmpty()) return
+        if (!Locker.hasPin(context)) {
+            pinThen = { hideInLocker(items) }
+            return
+        }
+        hiding = 0f
+        scope.launch {
+            val copied = Locker.hide(context, items) { p -> hiding = p }
+            hiding = null
+            if (copied.isEmpty()) {
+                toast(failed)
+                return@launch
+            }
+            val request = VideoFileOps.deleteRequest(context, copied)
+            if (request == null) {
+                VideoFileOps.deleteDirect(context, copied)
+                toast(hiddenText)
+                refresh()
+            } else {
+                pending = {
+                    toast(hiddenText)
+                    refresh()
+                }
+                pendingCancel = { scope.launch { Locker.undo(context, copied) } }
+                consent.launch(IntentSenderRequest.Builder(request.intentSender).build())
+            }
+        }
+    }
+    fun videosUnder(folder: String) = all.filter { it.folderPath == folder || it.folderPath.startsWith("$folder/") }
 
     /** Runs [action] now, or after the user agrees in the system dialog (Android 11+). */
     fun withWriteConsent(items: List<Video>, action: () -> Unit) {
@@ -210,7 +252,6 @@ fun LibraryScreen(
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
     var folderInfo by remember { mutableStateOf<String?>(null) }
     val folderPaths = remember(all) { byFolder.keys.toList() }
-    val failed = stringResource(R.string.lib_failed)
     val copiedText = stringResource(R.string.lib_done_copied)
     val movedText = stringResource(R.string.lib_done_moved)
     val deletedText = stringResource(R.string.lib_done_deleted)
@@ -241,7 +282,7 @@ fun LibraryScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val width = maxWidth
             val folderList = settings.folderLayout == com.melaik.badboda.settings.FolderLayout.LIST
-            val folderCols = if (folderList) (width.value / 420).toInt().coerceIn(1, 3) else (width.value / 120).toInt().coerceIn(3, 8)
+            val folderCols = if (folderList) (width.value / 420).toInt().coerceIn(1, 3) else (width.value / 170).toInt().coerceIn(2, 6)
             val videoCols = when (settings.videoLayout) {
                 VideoLayout.GRID -> (width.value / 115).toInt().coerceIn(3, 8)
                 VideoLayout.CARDS -> (width.value / 300).toInt().coerceIn(1, 4)
@@ -270,6 +311,7 @@ fun LibraryScreen(
                             },
                             onInfo = { dialog = LibraryDialog.Info },
                             onPlaylist = { dialog = LibraryDialog.Playlist },
+                            onLocker = { hideInLocker(chosen) },
                             onShare = {
                                 val send = Intent(Intent.ACTION_SEND_MULTIPLE)
                                     .setType("video/*")
@@ -313,8 +355,20 @@ fun LibraryScreen(
                                     folder = f,
                                     asRow = folderList,
                                     modifier = Modifier.weight(1f),
-                                    onClick = { path = f.path },
-                                    onInfo = { folderInfo = f.path },
+                                    onClick = { if (swiped != null) swiped = null else path = f.path },
+                                    onInfo = { folderInfo = f.path; swiped = null },
+                                    revealed = swiped == f.path,
+                                    onReveal = { open -> swiped = if (open) f.path else null },
+                                    onExclude = {
+                                        swiped = null
+                                        AppSettings.update { it.copy(excludedFolders = (it.excludedFolders + f.path).distinct()) }
+                                        toast(excludedText)
+                                        refresh()
+                                    },
+                                    onLocker = {
+                                        swiped = null
+                                        hideInLocker(videosUnder(f.path))
+                                    },
                                 )
                             }
                             repeat(folderCols - row.size) { Spacer(Modifier.weight(1f)) }
@@ -375,6 +429,25 @@ fun LibraryScreen(
         )
     }
 
+    pinThen?.let { next ->
+        PinSetupDialog(onDismiss = { pinThen = null }, onDone = {
+            pinThen = null
+            next()
+        })
+    }
+    hiding?.let { p ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            title = { Text(stringResource(R.string.locker)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.material3.LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.locker_hiding, (p * 100).toInt()))
+                }
+            },
+        )
+    }
     when (val d = dialog) {
         null -> Unit
         LibraryDialog.CopyTo, LibraryDialog.MoveTo -> FolderPickerDialog(
@@ -548,6 +621,7 @@ private fun SelectionBar(
     onEdit: () -> Unit,
     onInfo: () -> Unit,
     onPlaylist: () -> Unit,
+    onLocker: () -> Unit,
     onShare: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 8.dp)) {
@@ -572,6 +646,7 @@ private fun SelectionBar(
             if (single) ActionChip(Icons.Rounded.Edit, stringResource(R.string.lib_edit), onEdit)
             if (single) ActionChip(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo)
             ActionChip(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist), onPlaylist)
+            ActionChip(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker)
             ActionChip(Icons.Rounded.Share, stringResource(R.string.lib_share), onShare)
         }
     }
@@ -596,7 +671,29 @@ private fun FolderCard(
     modifier: Modifier,
     onClick: () -> Unit,
     onInfo: () -> Unit,
+    revealed: Boolean,
+    onReveal: (Boolean) -> Unit,
+    onExclude: () -> Unit,
+    onLocker: () -> Unit,
 ) {
+    SwipeReveal(
+        revealed = revealed,
+        onReveal = onReveal,
+        vertical = !asRow,
+        actions = listOf(
+            Triple(Icons.Rounded.VisibilityOff, stringResource(R.string.lib_exclude), onExclude),
+            Triple(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker),
+            Triple(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo),
+        ),
+        modifier = modifier,
+    ) {
+        FolderCardFace(folder, asRow, onClick, onInfo)
+    }
+}
+
+@Composable
+private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> Unit, onInfo: () -> Unit) {
+    val modifier = Modifier.fillMaxWidth()
     val press = Modifier.pressAndStretch(onClick = onClick, onLongClick = {}, onLongRelease = onInfo)
     val colors = MaterialTheme.colorScheme
     if (asRow) {

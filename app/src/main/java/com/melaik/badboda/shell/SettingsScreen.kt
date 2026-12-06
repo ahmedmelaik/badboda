@@ -80,6 +80,36 @@ fun SettingsScreen(
                 AppSettings.update { it.copy(autoPip = on) }
             }
         }
+        item(span = full) { Section(stringResource(R.string.settings_excluded)) }
+        if (settings.excludedFolders.isEmpty()) {
+            item(span = full) {
+                Text(
+                    stringResource(R.string.settings_excluded_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+        }
+        items(settings.excludedFolders, span = { GridItemSpan(maxLineSpan) }) { folder ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(folder.substringAfterLast('/'), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        com.melaik.badboda.library.VideoFileOps.shortPath(folder),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.TextButton(onClick = {
+                    AppSettings.update { it.copy(excludedFolders = it.excludedFolders - folder) }
+                }) { Text(stringResource(R.string.settings_include)) }
+            }
+        }
         item(span = full) { Section(stringResource(R.string.music)) }
         item(span = full) { Link(AppIcons.Music, stringResource(R.string.badboda_music_settings), onMusicSettings) }
         item(span = full) { Link(AppIcons.Backup, stringResource(R.string.badboda_backup), onBackup) }

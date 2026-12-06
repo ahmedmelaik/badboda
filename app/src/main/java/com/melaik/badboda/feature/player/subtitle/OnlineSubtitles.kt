@@ -47,6 +47,22 @@ object OnlineSubtitles {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_API, key.trim()).apply()
     }
 
+    /** SubDL language codes offered in the search, with their names. */
+    val languages = listOf(
+        "AR" to "العربية", "EN" to "English", "FR" to "Français", "ES" to "Español", "DE" to "Deutsch",
+        "TR" to "Türkçe", "IT" to "Italiano", "PT" to "Português", "BR_PT" to "Português (BR)", "RU" to "Русский",
+        "FA" to "فارسی", "UR" to "اردو", "HI" to "हिन्दी", "ID" to "Indonesia", "MS" to "Melayu", "NL" to "Nederlands",
+        "PL" to "Polski", "ZH" to "中文", "JA" to "日本語", "KO" to "한국어", "HE" to "עברית", "EL" to "Ελληνικά",
+        "SV" to "Svenska", "RO" to "Română", "VI" to "Tiếng Việt", "TH" to "ไทย", "BN" to "বাংলা",
+    )
+
+    fun language(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("lang", "AR") ?: "AR"
+
+    fun saveLanguage(context: Context, code: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("lang", code).apply()
+    }
+
     private val junk = Regex(
         "(?i)\\b(480p|576p|720p|1080p|2160p|4k|uhd|hdr|hdr10|dv|x264|x265|h264|h265|hevc|avc|aac|ac3|dts|ddp?5\\.1|" +
             "web-?dl|webrip|web|bluray|blu-ray|brrip|bdrip|dvdrip|hdtv|hdrip|remux|proper|repack|extended|" +
@@ -160,7 +176,8 @@ object OnlineSubtitles {
             val text = decode(data)
             val dir = File(context.filesDir, "subtitles").apply { mkdirs() }
             val safe = guess.title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").take(60).ifBlank { "subtitle" }
-            val file = File(dir, "$safe.ar.${System.currentTimeMillis() % 100000}.$ext")
+            val code = subtitle.language.lowercase().substringBefore('_').take(3).ifBlank { "und" }
+            val file = File(dir, "$safe.$code.${System.currentTimeMillis() % 100000}.$ext")
             file.writeText(text, Charsets.UTF_8)
             Uri.fromFile(file)
         }

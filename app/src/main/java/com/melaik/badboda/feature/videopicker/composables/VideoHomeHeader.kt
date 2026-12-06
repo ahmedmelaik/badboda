@@ -84,7 +84,7 @@ fun VideoHomeHeader(
     excludedFolders: List<String> = emptyList(),
     onPlay: (Uri) -> Unit,
     onMusic: () -> Unit,
-    onRadio: () -> Unit,
+    onLocker: () -> Unit,
     onStats: () -> Unit,
     onPlaylists: () -> Unit,
     onPickFile: () -> Unit,
@@ -103,7 +103,7 @@ fun VideoHomeHeader(
     ) {
         QuickActions(
             onMusic = onMusic,
-            onRadio = onRadio,
+            onLocker = onLocker,
             onStats = onStats,
             onPlaylists = onPlaylists,
             onPickFile = onPickFile,
@@ -175,7 +175,7 @@ private data class QuickAction(
 @Composable
 private fun QuickActions(
     onMusic: () -> Unit,
-    onRadio: () -> Unit,
+    onLocker: () -> Unit,
     onStats: () -> Unit,
     onPlaylists: () -> Unit,
     onPickFile: () -> Unit,
@@ -194,7 +194,7 @@ private fun QuickActions(
     val actions = listOf(
         QuickAction(AppIcons.FileOpen, R.string.badboda_pick_file, c(0), onPickFile),
         QuickAction(AppIcons.Music, R.string.music, c(1), onMusic),
-        QuickAction(AppIcons.Radio, R.string.badboda_radio, c(2), onRadio),
+        QuickAction(AppIcons.Lock, R.string.locker, c(2), onLocker),
         QuickAction(AppIcons.DashBoard, R.string.badboda_stats, c(3), onStats),
         QuickAction(AppIcons.Playlist, R.string.playlists, c(4), onPlaylists),
         QuickAction(AppIcons.Settings, R.string.settings, c(5), onSettings),

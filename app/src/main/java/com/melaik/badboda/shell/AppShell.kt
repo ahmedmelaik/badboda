@@ -86,6 +86,9 @@ object VideoSearchRoute : NavKey
 object VideoPlaylistsRoute : NavKey
 
 @Serializable
+object LockerRoute : NavKey
+
+@Serializable
 data class VideoEditRoute(val uri: String, val title: String, val durationMs: Long) : NavKey
 
 /** The main app: Video and Music tabs, a round play button, and every other page. */
@@ -127,7 +130,7 @@ fun AppShell(
                             onPlayUri = onPlayUri,
                             onPickFile = onPickFile,
                             onMusic = { switchTo(MusicRoute) },
-                            onRadio = { backStack.add(MusicRadioRoute) },
+                            onLocker = { backStack.add(LockerRoute) },
                             onStats = { backStack.add(StatsRoute) },
                             onPlaylists = { backStack.add(VideoPlaylistsRoute) },
                             onSearch = { backStack.add(VideoSearchRoute) },
@@ -143,6 +146,7 @@ fun AppShell(
                             onBack = navigateUp,
                         )
                     }
+                    entry<LockerRoute> { com.melaik.badboda.library.LockerScreen(onBack = navigateUp, onPlay = onPlayVideos) }
                     entry<VideoSearchRoute> { VideoSearchScreen(onBack = navigateUp, onPlay = onPlayVideos) }
                     entry<VideoPlaylistsRoute> { VideoPlaylistsScreen(onBack = navigateUp, onPlay = onPlayVideos) }
                     musicNavGraph(backStack)
@@ -240,7 +244,7 @@ private fun VideoHome(
     onPlayUri: (Uri) -> Unit,
     onPickFile: () -> Unit,
     onMusic: () -> Unit,
-    onRadio: () -> Unit,
+    onLocker: () -> Unit,
     onStats: () -> Unit,
     onPlaylists: () -> Unit,
     onSearch: () -> Unit,
@@ -269,9 +273,10 @@ private fun VideoHome(
         header = {
             VideoHomeHeader(
                 recentlyPlayedVideo = recent,
+                excludedFolders = com.melaik.badboda.settings.AppSettings.flow.collectAsState().value.excludedFolders,
                 onPlay = onPlayUri,
                 onMusic = onMusic,
-                onRadio = onRadio,
+                onLocker = onLocker,
                 onStats = onStats,
                 onPlaylists = onPlaylists,
                 onPickFile = onPickFile,

@@ -60,6 +60,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -137,13 +140,29 @@ fun PlayerScreen(
         title = player.mediaMetadata.title?.toString().orEmpty()
         onDispose { player.removeListener(l) }
     }
+    // A-B repeat: play one part again and again
+    var abA by remember { mutableStateOf<Long?>(null) }
+    var abB by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(title) {
+        abA = null
+        abB = null
+    }
     LaunchedEffect(player) {
         while (true) {
             position = player.currentPosition
             duration = player.duration.coerceAtLeast(0L)
-            delay(200)
+            val a = abA
+            val b = abB
+            if (a != null && b != null && position >= b) {
+                player.seekTo(a)
+                position = a
+            }
+            delay(if (abB != null) 60 else 200)
         }
     }
+    val abStartText = stringResource(R.string.ab_set_a)
+    val abOnText = stringResource(R.string.ab_on)
+    val abOffText = stringResource(R.string.ab_off)
     // hide the controls a few seconds after the last touch while playing
     LaunchedEffect(showControls, isPlaying, interaction, panel) {
         if (showControls && isPlaying && panel == Panel.NONE) {
@@ -265,6 +284,28 @@ fun PlayerScreen(
                             onPrev = { player.seekToPreviousMediaItem() },
                             onNext = { player.seekToNextMediaItem() },
                             onLock = { locked = true },
+                            abA = abA,
+                            abB = abB,
+                            onAb = {
+                                val now = player.currentPosition
+                                when {
+                                    abA == null -> {
+                                        abA = now
+                                        android.widget.Toast.makeText(context, abStartText, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                    abB == null && now > abA!! + 500 -> {
+                                        abB = now
+                                        player.seekTo(abA!!)
+                                        android.widget.Toast.makeText(context, abOnText, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> {
+                                        abA = null
+                                        abB = null
+                                        android.widget.Toast.makeText(context, abOffText, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                interaction++
+                            },
                             onFit = { fit = Fit.entries[(fit.ordinal + 1) % Fit.entries.size]; interaction++ },
                             onRotate = { rotate(activity) },
                             onPip = onEnterPip,
@@ -467,6 +508,9 @@ private fun Controls(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onLock: () -> Unit,
+    abA: Long?,
+    abB: Long?,
+    onAb: () -> Unit,
     onFit: () -> Unit,
     onRotate: () -> Unit,
     onPip: () -> Unit,
@@ -543,6 +587,18 @@ private fun Controls(
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    // marks for the repeated part
+                    if (duration > 0) {
+                        val knob = 10.dp
+                        listOfNotNull(abA, abB).forEach { mark ->
+                            val x = knob + (maxWidth - knob * 2) * (mark.toFloat() / duration).coerceIn(0f, 1f)
+                            Box(
+                                Modifier.align(Alignment.CenterStart).offset(x = x - 1.5.dp, y = (-12).dp)
+                                    .size(width = 3.dp, height = 12.dp).clip(RoundedCornerShape(2.dp))
+                                    .background(Color.White),
+                            )
+                        }
+                    }
                     // the picture of that moment follows the slider's knob, above it
                     val drag = dragValue
                     if (drag != null && previewUri != null && duration > 0) {
@@ -575,6 +631,17 @@ private fun Controls(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.lock), tint = Color.White) }
                 IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.rotate), tint = Color.White) }
+                val abActive = abA != null
+                Text(
+                    if (abA != null && abB == null) "A–?" else "A–B",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (abActive) Color.Black else Color.White,
+                    modifier = Modifier.clip(RoundedCornerShape(50))
+                        .background(if (abActive) Palette.Accent else Color.Transparent)
+                        .clickable(onClick = onAb)
+                        .semantics { contentDescription = "A-B" }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                )
                 Row(
                     Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onFit).padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
