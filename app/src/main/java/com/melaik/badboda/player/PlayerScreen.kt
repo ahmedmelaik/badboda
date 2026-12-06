@@ -437,9 +437,14 @@ private fun GestureLayer(
                 var target = 0L
                 var leftSide = true
                 var acc = 0f
+                // drags that start near the screen's edges belong to Android (back gesture, bars)
+                val sideEdge = maxOf(56.dp.toPx(), size.width * 0.12f)
+                val topEdge = 40.dp.toPx()
                 detectDragGestures(
                     onDragStart = { o ->
-                        axis = 0
+                        val nearEdge = o.x < sideEdge || o.x > size.width - sideEdge ||
+                            o.y < topEdge || o.y > size.height - topEdge
+                        axis = if (nearEdge) -1 else 0
                         acc = 0f
                         startPos = player.currentPosition
                         target = startPos
@@ -450,6 +455,7 @@ private fun GestureLayer(
                     },
                     onDragCancel = { onScrub(null) },
                     onDrag = { change, drag ->
+                        if (axis == -1) return@detectDragGestures
                         change.consume()
                         if (axis == 0) axis = if (abs(drag.x) > abs(drag.y)) 1 else 2
                         if (axis == 1) {

@@ -114,7 +114,7 @@ fun ViewOptionsDialog(
                     IconChoice(Icons.Rounded.ViewModule, stringResource(R.string.lib_layout_grid), layout == VideoLayout.GRID) { onLayout(VideoLayout.GRID) }
                     IconChoice(Icons.Rounded.ViewAgenda, stringResource(R.string.lib_layout_cards), layout == VideoLayout.CARDS) { onLayout(VideoLayout.CARDS) }
                 }
-                ChoiceGroup(stringResource(R.string.lib_folders_section)) {
+                ChoiceGroup(stringResource(R.string.lib_folder_style)) {
                     IconChoice(
                         Icons.AutoMirrored.Rounded.ViewList,
                         stringResource(R.string.lib_folder_list),
@@ -125,7 +125,8 @@ fun ViewOptionsDialog(
                         stringResource(R.string.lib_folder_grid),
                         folderLayout == com.melaik.badboda.settings.FolderLayout.GRID,
                     ) { onFolderLayout(com.melaik.badboda.settings.FolderLayout.GRID) }
-                    Spacer(Modifier.width(6.dp))
+                }
+                ChoiceGroup(stringResource(R.string.lib_folder_browse)) {
                     IconChoice(Icons.Rounded.Apps, stringResource(R.string.lib_folders_flat), folderView == FolderView.FLAT) { onFolderView(FolderView.FLAT) }
                     IconChoice(Icons.Rounded.AccountTree, stringResource(R.string.lib_folders_tree), folderView == FolderView.TREE) { onFolderView(FolderView.TREE) }
                 }

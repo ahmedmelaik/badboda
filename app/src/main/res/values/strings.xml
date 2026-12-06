@@ -250,4 +250,9 @@
     <string name="settings_excluded">Excluded folders</string>
     <string name="settings_excluded_empty">None. Swipe a folder to the right in the video list to exclude it.</string>
     <string name="settings_include">Show again</string>
+    <string name="lib_folder_style">Folder style</string>
+    <string name="lib_folder_browse">Show folders</string>
+    <string name="locker_explain_title">Moved to the Locker</string>
+    <string name="locker_explain">Next, Android will ask to remove the video from its old place. That\'s normal: the video is safe in the Locker and won\'t be lost. Press Allow.</string>
+    <string name="locker_continue">Continue</string>
 </resources>

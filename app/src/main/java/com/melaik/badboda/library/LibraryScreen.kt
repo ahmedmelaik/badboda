@@ -207,6 +207,7 @@ fun LibraryScreen(
     var swiped by remember { mutableStateOf<String?>(null) }
     var hiding by remember { mutableStateOf<Float?>(null) }
     var pinThen by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var explainThen by remember { mutableStateOf<(() -> Unit)?>(null) }
     val hiddenText = stringResource(R.string.locker_hidden)
     val excludedText = stringResource(R.string.lib_excluded)
     fun hideInLocker(items: List<Video>) {
@@ -234,7 +235,8 @@ fun LibraryScreen(
                     refresh()
                 }
                 pendingCancel = { scope.launch { Locker.undo(context, copied) } }
-                consent.launch(IntentSenderRequest.Builder(request.intentSender).build())
+                // explain first, so the system's "delete" question doesn't look like a mistake
+                explainThen = { consent.launch(IntentSenderRequest.Builder(request.intentSender).build()) }
             }
         }
     }
@@ -434,6 +436,20 @@ fun LibraryScreen(
             pinThen = null
             next()
         })
+    }
+    explainThen?.let { next ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            icon = { Icon(Icons.Rounded.Lock, null) },
+            title = { Text(stringResource(R.string.locker_explain_title)) },
+            text = { Text(stringResource(R.string.locker_explain)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    explainThen = null
+                    next()
+                }) { Text(stringResource(R.string.locker_continue)) }
+            },
+        )
     }
     hiding?.let { p ->
         androidx.compose.material3.AlertDialog(

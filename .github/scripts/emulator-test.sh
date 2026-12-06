@@ -157,6 +157,8 @@ if [ -n "$V" ]; then
   done
   adb shell input keyevent KEYCODE_BACK; sleep 1
   tapt "OK"; sleep 6
+  shot EXPLAIN
+  tapt "Continue"; sleep 3
   shot CONSENT
   tapt "Allow"; sleep 4
   shot LOCKED

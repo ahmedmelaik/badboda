@@ -250,4 +250,9 @@
     <string name="settings_excluded">فولدرات مستبعدة</string>
     <string name="settings_excluded_empty">مفيش. اسحب أي فولدر لليمين في قائمة الفيديو عشان تستبعده.</string>
     <string name="settings_include">رجّعه</string>
+    <string name="lib_folder_style">شكل الفولدرات</string>
+    <string name="lib_folder_browse">عرض الفولدرات</string>
+    <string name="locker_explain_title">اتنقل للـ Locker</string>
+    <string name="locker_explain">دلوقتي أندرويد هيسألك عن شيل الفيديو من مكانه القديم. ده عادي، الفيديو اتنقل لـ Locker ومش هيضيع. دوس "سماح" أو Allow.</string>
+    <string name="locker_continue">كمّل</string>
 </resources>
