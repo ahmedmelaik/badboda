@@ -24,21 +24,23 @@ G=$(grep -o 'text="Got it"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\
 [ -n "$G" ] && tapb "$G" && sleep 2
 shot FULL
 # drag the seek bar and hold: the preview picture should sit above the knob
-adb shell input tap 300 150; sleep 1
-adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
-SB=$(grep -o 'class="android.widget.SeekBar"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
-if [ -z "$SB" ]; then adb shell input tap 300 150; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; SB=$(grep -o 'class="android.widget.SeekBar"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1); fi
-[ -z "$SB" ] && grep -o 'class="[^"]*"' u.xml | sort | uniq -c
-echo "SEEKBAR: $SB"
-if [ -n "$SB" ]; then
-  L=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1/'); R=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\3/')
-  T=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/'); B=$(echo $SB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\4/')
-  Y=$(( (T+B)/2 )); X1=$(( L + (R-L)/10 )); X2=$(( L + (R-L)*6/10 ))
+SW=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1)
+for t in 1 2; do
+  adb shell input tap 300 150; sleep 1
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  PB=$(grep -o 'content-desc="Small window"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+  [ -n "$PB" ] && break
+done
+echo "SEEK FROM PIP BUTTON: $PB  screen $SW"
+if [ -n "$PB" ]; then
+  PT=$(echo $PB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/'); PBo=$(echo $PB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\4/')
+  PR=$(echo $PB | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\3/')
+  Y=$(( (PT+PBo)/2 - 46 )); X1=$(( PR / 4 )); X2=$(( PR * 6 / 10 ))
   adb shell input motionevent DOWN $X1 $Y; sleep 0.3
   adb shell input motionevent MOVE $(( (X1+X2)/2 )) $Y; sleep 0.3
   adb shell input motionevent MOVE $X2 $Y; sleep 2.5
   shot SEEKDRAG
-  adb shell input motionevent UP $X2 $Y
+  adb shell input motionevent UP $X2 $Y; sleep 1
 fi
 SIZE=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1)
 adb shell input tap 300 150; sleep 1.5
