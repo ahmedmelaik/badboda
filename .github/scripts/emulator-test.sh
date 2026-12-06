@@ -63,6 +63,38 @@ shot MUSIC
 tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
 shot SETTINGS
+adb shell input keyevent KEYCODE_BACK; sleep 2
+# ---- library: folder, selection, list view, search, portrait video ----
+adb push test-portrait.mp4 /sdcard/Download/Portrait\ clip.mp4 >/dev/null
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
+sleep 3
+adb shell am force-stop com.melaik.badboda.player
+adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 6
+for i in 1 2 3; do adb shell input swipe 160 560 160 200 300; sleep 1; done
+tapt "Download"; sleep 4
+shot FOLDER
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+V=$(grep -o 'text="Portrait clip"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+echo "VIDEO: $V"
+if [ -n "$V" ]; then
+  X=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1 \3/' | awk '{print int(($1+$2)/2)}')
+  Y=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2 \4/' | awk '{print int(($1+$2)/2)}')
+  adb shell input swipe $X $((Y-60)) $X $((Y-60)) 900; sleep 2
+  shot SELECT
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+fi
+tapd "View"; sleep 2
+tapt "List with details"; sleep 1
+tapt "OK"; sleep 3
+shot LIST
+tapt "Portrait clip"; sleep 8
+shot PORTRAIT
+adb shell dumpsys window | grep -m2 -E "mCurrentRotation|mRotation="
+adb shell input keyevent KEYCODE_BACK; sleep 3
+shot AFTERPLAY
+tapd "Search"; sleep 2
+adb shell input text "portrait"; sleep 3
+shot SEARCH
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
