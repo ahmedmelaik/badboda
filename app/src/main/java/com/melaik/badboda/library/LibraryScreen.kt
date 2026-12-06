@@ -130,7 +130,7 @@ private data class FolderEntry(val path: String, val name: String, val count: In
 
 private fun entryOf(path: String, videos: List<Video>) = FolderEntry(
     path = path,
-    name = path.substringAfterLast('/').ifBlank { "/" },
+    name = com.melaik.badboda.core.common.StorageNames.label(path),
     count = videos.size,
     size = videos.sumOf { it.sizeBytes },
     latest = videos.maxOfOrNull { it.dateAdded } ?: 0,
@@ -325,7 +325,7 @@ fun LibraryScreen(
                     } else {
                         val title = when {
                             atTop -> stringResource(R.string.app_name)
-                            else -> dir?.substringAfterLast('/').orEmpty()
+                            else -> dir?.let { com.melaik.badboda.core.common.StorageNames.label(it) }.orEmpty()
                         }
                         Header(
                             title = title,

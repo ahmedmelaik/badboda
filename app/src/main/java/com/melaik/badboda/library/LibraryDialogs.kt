@@ -153,7 +153,7 @@ fun FolderPickerDialog(title: String, folders: List<String>, onDismiss: () -> Un
                     ) {
                         Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.padding(start = 12.dp)) {
-                            Text(f.substringAfterLast('/'), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(com.melaik.badboda.core.common.StorageNames.label(f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 VideoFileOps.shortPath(f),
                                 style = MaterialTheme.typography.bodySmall,

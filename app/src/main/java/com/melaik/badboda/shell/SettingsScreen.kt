@@ -48,6 +48,8 @@ fun SettingsScreen(
     onStats: () -> Unit,
 ) {
     val settings by AppSettings.flow.collectAsState()
+    val musicExcluded by com.melaik.badboda.feature.music.MusicStore.excludedFolders.collectAsState()
+    val audiobookFolders by com.melaik.badboda.feature.music.MusicStore.audiobookFolders.collectAsState()
     val context = LocalContext.current
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
@@ -80,36 +82,27 @@ fun SettingsScreen(
                 AppSettings.update { it.copy(autoPip = on) }
             }
         }
-        item(span = full) { Section(stringResource(R.string.settings_excluded)) }
-        if (settings.excludedFolders.isEmpty()) {
-            item(span = full) {
-                Text(
-                    stringResource(R.string.settings_excluded_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
-        }
-        items(settings.excludedFolders, span = { GridItemSpan(maxLineSpan) }) { folder ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(folder.substringAfterLast('/'), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        com.melaik.badboda.library.VideoFileOps.shortPath(folder),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                androidx.compose.material3.TextButton(onClick = {
-                    AppSettings.update { it.copy(excludedFolders = it.excludedFolders - folder) }
-                }) { Text(stringResource(R.string.settings_include)) }
-            }
-        }
+        folderList(
+            title = R.string.settings_video_excluded,
+            empty = R.string.settings_excluded_empty,
+            folders = settings.excludedFolders,
+            action = R.string.settings_include,
+            onAction = { folder -> AppSettings.update { it.copy(excludedFolders = it.excludedFolders - folder) } },
+        )
+        folderList(
+            title = R.string.settings_music_excluded,
+            empty = R.string.settings_music_excluded_empty,
+            folders = musicExcluded.sorted(),
+            action = R.string.settings_include,
+            onAction = { folder -> com.melaik.badboda.feature.music.MusicStore.setFolderExcluded(folder, false) },
+        )
+        folderList(
+            title = R.string.settings_audiobooks,
+            empty = R.string.settings_audiobooks_empty,
+            folders = audiobookFolders.sorted(),
+            action = R.string.music_swipe_back_to_music,
+            onAction = { folder -> com.melaik.badboda.feature.music.MusicStore.setAudiobookFolder(folder, false) },
+        )
         item(span = full) { Section(stringResource(R.string.music)) }
         item(span = full) { Link(AppIcons.Music, stringResource(R.string.badboda_music_settings), onMusicSettings) }
         item(span = full) { Link(AppIcons.Backup, stringResource(R.string.badboda_backup), onBackup) }
@@ -188,5 +181,44 @@ private fun Link(icon: ImageVector, title: String, onClick: () -> Unit) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
         androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
         Text(title, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** A titled list of folders, each with one button (show again, back to music…). */
+private fun androidx.compose.foundation.lazy.grid.LazyGridScope.folderList(
+    title: Int,
+    empty: Int,
+    folders: List<String>,
+    action: Int,
+    onAction: (String) -> Unit,
+) {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "h$title") { Section(stringResource(title)) }
+    if (folders.isEmpty()) {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "e$title") {
+            Text(
+                stringResource(empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
+    }
+    items(folders, key = { "$title:$it" }, span = { GridItemSpan(maxLineSpan) }) { folder ->
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(com.melaik.badboda.core.common.StorageNames.label(folder), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    com.melaik.badboda.library.VideoFileOps.shortPath(folder),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            androidx.compose.material3.TextButton(onClick = { onAction(folder) }) { Text(stringResource(action)) }
+        }
     }
 }

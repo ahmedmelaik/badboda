@@ -47,9 +47,8 @@ object MusicStore {
     /** Folders whose songs are hidden from the Music tab. */
     val excludedFolders: StateFlow<Set<String>> = excludedState.asStateFlow()
 
-    fun isExcluded(folderPath: String): Boolean = excludedState.value.any {
-        folderPath == it || folderPath.startsWith("$it/")
-    }
+    fun isExcluded(folderPath: String): Boolean =
+        com.melaik.badboda.core.common.StorageNames.excludedBy(excludedState.value, folderPath)
 
     fun setFolderExcluded(folderPath: String, excluded: Boolean) {
         val updated = excludedState.value.toMutableSet().apply {
@@ -64,9 +63,8 @@ object MusicStore {
     /** Folders treated as audiobooks: shown under Audiobooks, hidden from songs. */
     val audiobookFolders: StateFlow<Set<String>> = audiobookState.asStateFlow()
 
-    fun isAudiobookFolder(folderPath: String): Boolean = audiobookState.value.any {
-        folderPath == it || folderPath.startsWith("$it/")
-    }
+    fun isAudiobookFolder(folderPath: String): Boolean =
+        com.melaik.badboda.core.common.StorageNames.excludedBy(audiobookState.value, folderPath)
 
     fun setAudiobookFolder(folderPath: String, isBook: Boolean) {
         val updated = audiobookState.value.toMutableSet().apply {

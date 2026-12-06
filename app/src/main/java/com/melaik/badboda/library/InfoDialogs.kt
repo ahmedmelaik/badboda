@@ -201,7 +201,7 @@ fun FolderInfoDialog(path: String, videos: List<Video>, onDismiss: () -> Unit) {
         text = {
             SelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    InfoLine(stringResource(R.string.info_name), path.substringAfterLast('/'))
+                    InfoLine(stringResource(R.string.info_name), com.melaik.badboda.core.common.StorageNames.label(path))
                     InfoLine(stringResource(R.string.info_location), path)
                     InfoLine(stringResource(R.string.info_videos), videos.size.toString())
                     InfoLine(stringResource(R.string.info_size), formatSize(videos.sumOf { it.sizeBytes }))

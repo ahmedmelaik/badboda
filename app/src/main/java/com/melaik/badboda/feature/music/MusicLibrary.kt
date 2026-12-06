@@ -68,7 +68,7 @@ object MusicLibrary {
         .map { (path, list) ->
             SongGroup(
                 key = path,
-                title = list.first().folderName,
+                title = com.melaik.badboda.core.common.StorageNames.label(path, list.first().folderName),
                 subtitle = path,
                 songs = list.sortedWith(naturalTitleOrder),
             )

@@ -255,4 +255,15 @@
     <string name="locker_explain_title">Moved to the Locker</string>
     <string name="locker_explain">Next, Android will ask to remove the video from its old place. That\'s normal: the video is safe in the Locker and won\'t be lost. Press Allow.</string>
     <string name="locker_continue">Continue</string>
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_sd">SD card</string>
+    <string name="music_swipe_excluded">Folder hidden from Music. Bring it back from Settings.</string>
+    <string name="music_swipe_book">Moved to Audiobooks</string>
+    <string name="music_swipe_unbook">Back in Music</string>
+    <string name="music_swipe_back_to_music">Back to Music</string>
+    <string name="settings_video_excluded">Excluded video folders</string>
+    <string name="settings_music_excluded">Excluded music folders</string>
+    <string name="settings_music_excluded_empty">None. Swipe a folder to the right in Music → Folders to exclude it.</string>
+    <string name="settings_audiobooks">Audiobook folders</string>
+    <string name="settings_audiobooks_empty">None. Swipe a folder to the right in Music → Folders and choose Audiobook.</string>
 </resources>

@@ -255,4 +255,15 @@
     <string name="locker_explain_title">اتنقل للـ Locker</string>
     <string name="locker_explain">دلوقتي أندرويد هيسألك عن شيل الفيديو من مكانه القديم. ده عادي، الفيديو اتنقل لـ Locker ومش هيضيع. دوس "سماح" أو Allow.</string>
     <string name="locker_continue">كمّل</string>
+    <string name="storage_internal">الذاكرة الداخلية</string>
+    <string name="storage_sd">كارت الذاكرة</string>
+    <string name="music_swipe_excluded">الفولدر اتشال من الموسيقى. ترجّعه من الإعدادات.</string>
+    <string name="music_swipe_book">اتنقل للكتب الصوتية</string>
+    <string name="music_swipe_unbook">رجع للموسيقى</string>
+    <string name="music_swipe_back_to_music">رجّعه للموسيقى</string>
+    <string name="settings_video_excluded">فولدرات فيديو مستبعدة</string>
+    <string name="settings_music_excluded">فولدرات موسيقى مستبعدة</string>
+    <string name="settings_music_excluded_empty">مفيش. اسحب أي فولدر لليمين في الموسيقى ← الفولدرات عشان تستبعده.</string>
+    <string name="settings_audiobooks">فولدرات الكتب الصوتية</string>
+    <string name="settings_audiobooks_empty">مفيش. اسحب أي فولدر لليمين في الموسيقى ← الفولدرات واختار كتاب صوتي.</string>
 </resources>

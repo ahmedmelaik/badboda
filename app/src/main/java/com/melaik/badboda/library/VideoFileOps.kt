@@ -154,7 +154,8 @@ object VideoFileOps {
         return (folders + extra).distinct().sortedBy { it.substringAfterLast('/').lowercase() }
     }
 
-    fun shortPath(folder: String): String = folder.removePrefix(storageRoot).trimStart('/').ifBlank { "/" }
+    fun shortPath(folder: String): String =
+        folder.removePrefix(storageRoot).trimStart('/').ifBlank { com.melaik.badboda.core.common.StorageNames.label(folder) }
 }
 
 /** Video playlists, kept as lists of video addresses. */

@@ -15,7 +15,7 @@ enum class FolderView { FLAT, TREE }
 enum class FolderLayout { GRID, LIST }
 
 fun Settings.isExcluded(folder: String): Boolean =
-    excludedFolders.any { folder == it || folder.startsWith("$it/") }
+    com.melaik.badboda.core.common.StorageNames.excludedBy(excludedFolders, folder)
 
 data class Settings(
     val themeStyle: BadbodaThemeStyle = BadbodaThemeStyle.CINEMA,

@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -136,6 +137,10 @@ private fun MusicLibraryContent(
     MusicStore.init(context)
     val favoriteIds by MusicStore.favorites.collectAsState()
     val playlists by MusicStore.playlists.collectAsState()
+    var swipedFolder by remember { mutableStateOf<String?>(null) }
+    val excludedToast = stringResource(R.string.music_swipe_excluded)
+    val bookToast = stringResource(R.string.music_swipe_book)
+    val unbookToast = stringResource(R.string.music_swipe_unbook)
     val excludedFolders by MusicStore.excludedFolders.collectAsState()
     val audiobookFolders by MusicStore.audiobookFolders.collectAsState()
     val songs = remember(allSongs, excludedFolders, audiobookFolders) { MusicLibrary.visible(allSongs) }
@@ -366,6 +371,18 @@ private fun MusicLibraryContent(
                         }
                         val chapterIndex = progress?.let { (id, _) -> book.songs.indexOfFirst { it.id == id } }
                             ?.takeIf { it >= 0 }
+                        com.melaik.badboda.library.SwipeReveal(
+                            revealed = swipedFolder == "book:" + book.key,
+                            onReveal = { open -> swipedFolder = if (open) "book:" + book.key else null },
+                            vertical = false,
+                            actions = listOf(
+                                Triple(AppIcons.Music, stringResource(R.string.music_swipe_back_to_music)) {
+                                    swipedFolder = null
+                                    MusicStore.setAudiobookFolder(book.key, false)
+                                    android.widget.Toast.makeText(context, unbookToast, android.widget.Toast.LENGTH_SHORT).show()
+                                },
+                            ),
+                        ) {
                         MusicGroupRow(
                             title = book.title,
                             subtitle = if (chapterIndex != null && progress != null) {
@@ -378,8 +395,12 @@ private fun MusicLibraryContent(
                                 stringResource(R.string.music_song_count_short, book.songs.size)
                             },
                             icon = AppIcons.Audiobook,
-                            onClick = { onOpenCollection("audiobook", book.key, book.title) },
+                            onClick = {
+                                if (swipedFolder != null) swipedFolder = null
+                                else onOpenCollection("audiobook", book.key, book.title)
+                            },
                         )
+                        }
                     }
                 }
 
@@ -388,13 +409,35 @@ private fun MusicLibraryContent(
                     key = { "folder_" + it.key },
                     span = { GridItemSpan(maxLineSpan) },
                 ) { folder ->
-                    MusicGroupRow(
-                        title = folder.title,
-                        subtitle = stringResource(R.string.music_song_count_short, folder.songs.size) +
-                            " • " + folder.subtitle,
-                        icon = AppIcons.Folder,
-                        onClick = { onOpenCollection("folder", folder.key, folder.title) },
-                    )
+                    // pull to the right: exclude, or treat as an audiobook
+                    com.melaik.badboda.library.SwipeReveal(
+                        revealed = swipedFolder == folder.key,
+                        onReveal = { open -> swipedFolder = if (open) folder.key else null },
+                        vertical = false,
+                        actions = listOf(
+                            Triple(androidx.compose.material.icons.Icons.Rounded.VisibilityOff, stringResource(CoreR.string.lib_exclude)) {
+                                swipedFolder = null
+                                MusicStore.setFolderExcluded(folder.key, true)
+                                android.widget.Toast.makeText(context, excludedToast, android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                            Triple(AppIcons.Audiobook, stringResource(CoreR.string.badboda_audiobooks)) {
+                                swipedFolder = null
+                                MusicStore.setAudiobookFolder(folder.key, true)
+                                android.widget.Toast.makeText(context, bookToast, android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                        ),
+                    ) {
+                        MusicGroupRow(
+                            title = folder.title,
+                            subtitle = stringResource(R.string.music_song_count_short, folder.songs.size) +
+                                " • " + folder.subtitle,
+                            icon = AppIcons.Folder,
+                            onClick = {
+                                if (swipedFolder != null) swipedFolder = null
+                                else onOpenCollection("folder", folder.key, folder.title)
+                            },
+                        )
+                    }
                 }
 
                 MusicTab.ALBUMS -> items(items = albums, key = { "album_" + it.key }) { album ->
