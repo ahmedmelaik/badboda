@@ -51,7 +51,7 @@ jobs:
             -t 40 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest test-portrait.mp4
           ffmpeg -loglevel error -f lavfi -i sine=frequency=500 -t 60 -c:a aac -metadata title="Test Song" test-song.m4a
           ffmpeg -loglevel error -f lavfi -i "gradients=s=500x500:c0=0xE8784A:c1=0x7A2E1E:x0=0:y0=0:x1=500:y1=500" -frames:v 1 cover.png || ffmpeg -loglevel error -f lavfi -i "color=c=0xE8784A:s=500x500" -frames:v 1 cover.png
-          ffmpeg -loglevel error -f lavfi -i sine=frequency=600 -t 90 -i cover.png -map 0:a -map 1:v -c:a aac -c:v mjpeg -disposition:v attached_pic -metadata title="Cover Song" -metadata artist="Badboda" -metadata album="Sunset Album" cover-song.m4a || true
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=600 -i cover.png -t 90 -map 0:a -map 1:v -c:a aac -c:v mjpeg -disposition:v attached_pic -metadata title="Cover Song" -metadata artist="Badboda" -metadata album="Sunset Album" cover-song.m4a || true
           ls -la cover-song.m4a || true
           ls -la test.mp4
 
