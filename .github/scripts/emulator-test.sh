@@ -225,6 +225,18 @@ adb shell input swipe 160 560 160 200 300; sleep 2
 shot PURPLEHOME2
 tapd "Music"; sleep 4
 shot PURPLEMUSIC
+# ---- now playing with a cover in the background ----
+adb push cover-song.m4a /sdcard/Music/cover-song.m4a >/dev/null 2>&1
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
+sleep 3
+adb shell am force-stop com.melaik.badboda.player
+adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 6
+tapd "Music"; sleep 4
+for i in 1 2 3; do adb shell input swipe 160 500 160 250 300; sleep 1; done
+tapt "Cover Song"; sleep 4
+shot MINI
+tapt "Cover Song"; sleep 4
+shot NOWPLAYING
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
