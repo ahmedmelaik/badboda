@@ -266,4 +266,5 @@
     <string name="settings_music_excluded_empty">مفيش. اسحب أي فولدر لليمين في الموسيقى ← الفولدرات عشان تستبعده.</string>
     <string name="settings_audiobooks">فولدرات الكتب الصوتية</string>
     <string name="settings_audiobooks_empty">مفيش. اسحب أي فولدر لليمين في الموسيقى ← الفولدرات واختار كتاب صوتي.</string>
+    <string name="badboda_theme_purple">ليل بنفسجي</string>
 </resources>

@@ -77,6 +77,7 @@ fun BadbodaSpaceBackground(
                     BadbodaThemeStyle.DUNES -> drawDunes()
                     BadbodaThemeStyle.SOFT -> drawSoft()
                     BadbodaThemeStyle.BREEZE -> drawBreeze(dots = stars)
+                    BadbodaThemeStyle.PURPLE -> drawPurple()
                 }
             },
     ) {

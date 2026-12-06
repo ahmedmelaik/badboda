@@ -29,5 +29,6 @@ fun BadbodaThemeStyle.displayName(): String = stringResource(
         BadbodaThemeStyle.DUNES -> R.string.badboda_theme_dunes
         BadbodaThemeStyle.SOFT -> R.string.badboda_theme_soft
         BadbodaThemeStyle.BREEZE -> R.string.badboda_theme_breeze
+        BadbodaThemeStyle.PURPLE -> R.string.badboda_theme_purple
     },
 )

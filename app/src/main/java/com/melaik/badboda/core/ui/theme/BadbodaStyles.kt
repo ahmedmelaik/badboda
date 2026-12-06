@@ -323,7 +323,21 @@ private val BreezeSpec = BadbodaStyleSpec(
     artShape = BadbodaArtShape.CAPSULE,
 )
 
+private val PurpleSpec = BadbodaStyleSpec(
+    style = BadbodaThemeStyle.PURPLE,
+    glossyColors = listOf(
+        Color(0xFFC9B8FF), Color(0xFF8F7CFF), Color(0xFFFF9FD2), Color(0xFF7FD3FF), Color(0xFFFFD27F),
+        Color(0xFF9FF0C8),
+    ),
+    folderBackTop = Color(0xFF5A4596),
+    folderBackBottom = Color(0xFF4A3884),
+    folderFrontTop = Color(0xFFC9B8FF),
+    folderFrontBottom = Color(0xFFB3A0F5),
+    iconStyle = BadbodaIconStyle.SOFT_TILE,
+)
+
 fun BadbodaThemeStyle.spec(): BadbodaStyleSpec = when (this) {
+    BadbodaThemeStyle.PURPLE -> PurpleSpec
     BadbodaThemeStyle.SOFT -> SoftSpec
     BadbodaThemeStyle.BREEZE -> BreezeSpec
     BadbodaThemeStyle.TWILIGHT -> TwilightSpec
@@ -374,6 +388,7 @@ fun BadbodaThemeStyle.isDark(darkModeSetting: Boolean): Boolean = when (this) {
     BadbodaThemeStyle.DUNES -> true
     BadbodaThemeStyle.SOFT -> false
     BadbodaThemeStyle.BREEZE -> false
+    BadbodaThemeStyle.PURPLE -> true
 }
 
 /** Builds a full Material scheme from a small set of colors. */
@@ -569,6 +584,17 @@ fun BadbodaThemeStyle.colorScheme(): ColorScheme? = when (this) {
     )
 
     // white with sky-teal and a warm peach accent
+    // Badboda IPTV look: deep purple night, see-through lavender cards, lavender accent
+    BadbodaThemeStyle.PURPLE -> badbodaScheme(
+        dark = true,
+        primary = Color(0xFFC9B8FF), onPrimary = Color(0xFF241550),
+        primaryContainer = Color(0xFFE8DFFF), onPrimaryContainer = Color(0xFF241550),
+        secondary = Color(0xFF9C8CFF), onSecondary = Color(0xFF16102E),
+        tertiary = Color(0xFFFF9FD2), onTertiary = Color(0xFF3A0F2A),
+        background = Color(0xFF261C42), card = Color(0xFF34295C), cardHigh = Color(0xFF41346C),
+        text = Color(0xFFF5F1FF), subText = Color(0xFFB4A9D8), outline = Color(0xFF5D5091),
+    )
+
     BadbodaThemeStyle.BREEZE -> badbodaScheme(
         dark = false,
         primary = Color(0xFFE9A27C), onPrimary = Color.White,

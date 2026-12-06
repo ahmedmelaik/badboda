@@ -474,3 +474,21 @@ internal fun DrawScope.drawBreeze(dots: List<Star>) {
         )
     }
 }
+
+/** PURPLE: deep violet at the top fading to a near-black night, with a soft lavender glow. */
+internal fun DrawScope.drawPurple() {
+    drawRect(
+        brush = Brush.verticalGradient(
+            listOf(Color(0xFF3F2577), Color(0xFF30205E), Color(0xFF241B42), Color(0xFF1C1928)),
+        ),
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFF7B5CD6).copy(alpha = 0.35f), Color.Transparent),
+            center = Offset(size.width * 0.5f, 0f),
+            radius = size.maxDimension * 0.55f,
+        ),
+        radius = size.maxDimension * 0.55f,
+        center = Offset(size.width * 0.5f, 0f),
+    )
+}

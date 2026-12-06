@@ -266,4 +266,5 @@
     <string name="settings_music_excluded_empty">None. Swipe a folder to the right in Music → Folders to exclude it.</string>
     <string name="settings_audiobooks">Audiobook folders</string>
     <string name="settings_audiobooks_empty">None. Swipe a folder to the right in Music → Folders and choose Audiobook.</string>
+    <string name="badboda_theme_purple">Purple Night</string>
 </resources>

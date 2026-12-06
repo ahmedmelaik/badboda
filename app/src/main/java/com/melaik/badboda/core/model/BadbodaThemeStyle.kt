@@ -64,4 +64,7 @@ enum class BadbodaThemeStyle {
 
     /** Fresh white with a sky-teal header, peach accent and capsule artwork. */
     BREEZE,
+
+    /** Deep purple night with lavender accents, like Badboda IPTV. */
+    PURPLE,
 }

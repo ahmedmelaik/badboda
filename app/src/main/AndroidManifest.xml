@@ -282,6 +282,19 @@
         </activity-alias>
 
         <activity-alias
+            android:name=".Launcher_PURPLE"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_purple"
+            android:roundIcon="@mipmap/ic_launcher_purple"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
             android:name=".Launcher_BREEZE"
             android:enabled="false"
             android:exported="true"
