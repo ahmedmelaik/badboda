@@ -63,6 +63,8 @@ shot MUSIC
 tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
 shot SETTINGS
+echo "=== FFMPEG ==="
+adb logcat -d | grep -iE "Ffmpeg" | head -5
 echo "=== FATAL ==="
 adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -40
 echo "=== APP LOG ==="

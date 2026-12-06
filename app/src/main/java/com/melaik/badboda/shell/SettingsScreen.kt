@@ -109,6 +109,12 @@ fun SettingsScreen(
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.shell_about_desc), style = MaterialTheme.typography.bodyMedium)
                 Text(
+                    stringResource(R.string.shell_ffmpeg_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+                Text(
                     stringResource(R.string.shell_version, version),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

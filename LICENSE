@@ -6,3 +6,9 @@ modified, distributed or used without written permission from the copyright hold
 Third-party libraries used by this app keep their own licenses (Android Jetpack,
 AndroidX Media3 and Coil: Apache License 2.0; Ubuntu font: Ubuntu Font Licence;
 Noto Kufi Arabic: SIL Open Font License 1.1).
+
+FFmpeg: the audio decoders are built from FFmpeg (https://ffmpeg.org) configured
+under the GNU LGPL 2.1 (no GPL or non-free parts), unmodified, from
+https://github.com/FFmpeg/FFmpeg (branch release/6.0). The exact build script
+is .github/scripts/build-ffmpeg.sh.
+jaudiotagger (song tag editing) is used unmodified under the GNU LGPL 2.1.

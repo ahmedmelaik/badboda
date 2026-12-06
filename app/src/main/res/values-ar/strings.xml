@@ -145,4 +145,5 @@
     <string name="shell_about_desc">بدبودة — فيديوهاتك وأغانيك على مزاجك.</string>
     <string name="shell_version">إصدار %1$s</string>
     <string name="shell_theme_hint">أيقونة التطبيق بتتغير مع الثيم بعد ما تخرج من التطبيق.</string>
+    <string name="shell_ffmpeg_notice">فك تشفير الصوت بيستخدم FFmpeg (ffmpeg.org) برخصة LGPL 2.1. الكود المصدري: github.com/FFmpeg/FFmpeg</string>
 </resources>

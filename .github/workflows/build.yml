@@ -27,6 +27,19 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Restore FFmpeg decoder
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: app/libs/media3-decoder-ffmpeg.aar
+          key: ffmpeg-lgpl-${{ hashFiles('gradle/libs.versions.toml', '.github/scripts/build-ffmpeg.sh') }}
+
+      - name: Build FFmpeg decoder (LGPL)
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: |
+          MEDIA3=$(grep -E '^media3 = ' gradle/libs.versions.toml | cut -d'"' -f2)
+          bash .github/scripts/build-ffmpeg.sh "$MEDIA3" "$GITHUB_WORKSPACE/app/libs/media3-decoder-ffmpeg.aar"
+
       - name: Build release APK
         run: |
           chmod +x gradlew

@@ -5,7 +5,7 @@ composeBom = "2026.09.00"
 activity = "1.13.0"
 core = "1.19.1"
 lifecycle = "2.11.0"
-media3 = "1.12.0-beta01"
+media3 = "1.12.0-rc01"
 coil = "3.6.3"
 coroutines = "1.11.0"
 splash = "1.2.0"
@@ -41,6 +41,8 @@ serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serializ
 accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 coil-network = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+
+media3-decoder = { group = "androidx.media3", name = "media3-decoder", version.ref = "media3" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

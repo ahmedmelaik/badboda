@@ -145,4 +145,5 @@
     <string name="shell_about_desc">Badboda — your videos and music, your way.</string>
     <string name="shell_version">Version %1$s</string>
     <string name="shell_theme_hint">The app icon changes with the theme after you leave the app.</string>
+    <string name="shell_ffmpeg_notice">Audio decoding uses FFmpeg (ffmpeg.org) under the LGPL 2.1 license. Source: github.com/FFmpeg/FFmpeg</string>
 </resources>
