@@ -12,6 +12,8 @@ enum class VideoLayout { LIST, GRID, CARDS }
 /** FLAT: every folder with videos in one list. TREE: browse folders inside folders. */
 enum class FolderView { FLAT, TREE }
 
+enum class FolderLayout { GRID, LIST }
+
 data class Settings(
     val themeStyle: BadbodaThemeStyle = BadbodaThemeStyle.CINEMA,
     val onboardingDone: Boolean = false,
@@ -19,6 +21,7 @@ data class Settings(
     val autoPip: Boolean = true,
     val resumePlayback: Boolean = true,
     val folderView: FolderView = FolderView.FLAT,
+    val folderLayout: FolderLayout = FolderLayout.GRID,
 )
 
 /** App settings kept in one small preferences file, observable from the UI. */
@@ -49,6 +52,8 @@ object AppSettings {
             resumePlayback = p.getBoolean("resume", true),
             folderView = runCatching { FolderView.valueOf(p.getString("folder_view", null)!!) }
                 .getOrDefault(FolderView.FLAT),
+            folderLayout = runCatching { FolderLayout.valueOf(p.getString("folder_layout", null)!!) }
+                .getOrDefault(FolderLayout.GRID),
         )
     }
 
@@ -62,6 +67,7 @@ object AppSettings {
             ?.putBoolean("auto_pip", new.autoPip)
             ?.putBoolean("resume", new.resumePlayback)
             ?.putString("folder_view", new.folderView.name)
+            ?.putString("folder_layout", new.folderLayout.name)
             ?.apply()
     }
 }

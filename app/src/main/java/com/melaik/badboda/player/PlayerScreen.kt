@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -258,7 +259,8 @@ fun PlayerScreen(
                                 if (player.isPlaying) player.pause() else player.play()
                                 interaction++
                             },
-                            onSeek = { player.seekTo(it); scrubbing = it; interaction++ },
+                            onSeek = { player.seekTo(it); interaction++ },
+                            previewUri = player.currentMediaItem?.localConfiguration?.uri,
                             onSeekEnd = { scrubbing = null },
                             onPrev = { player.seekToPreviousMediaItem() },
                             onNext = { player.seekToNextMediaItem() },
@@ -461,6 +463,7 @@ private fun Controls(
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
+    previewUri: android.net.Uri?,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onLock: () -> Unit,
@@ -520,17 +523,53 @@ private fun Controls(
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(formatDuration(position), color = Color.White, style = MaterialTheme.typography.labelLarge)
-                Slider(
-                    value = if (duration > 0) position.toFloat() / duration else 0f,
-                    onValueChange = { onSeek((it * duration).toLong()) },
-                    onValueChangeFinished = onSeekEnd,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Palette.Accent,
-                        activeTrackColor = Palette.Accent,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                    ),
-                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                )
+                var dragValue by remember { mutableStateOf<Float?>(null) }
+                val fraction = dragValue ?: if (duration > 0) position.toFloat() / duration else 0f
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Slider(
+                        value = fraction,
+                        onValueChange = {
+                            dragValue = it
+                            onSeek((it * duration).toLong())
+                        },
+                        onValueChangeFinished = {
+                            dragValue = null
+                            onSeekEnd()
+                        },
+                        colors = SliderDefaults.colors(
+                            thumbColor = Palette.Accent,
+                            activeTrackColor = Palette.Accent,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    // the picture of that moment follows the slider's knob, above it
+                    val drag = dragValue
+                    if (drag != null && previewUri != null && duration > 0) {
+                        val bubbleWidth = 200.dp
+                        val knob = 10.dp
+                        val center = knob + (maxWidth - knob * 2) * drag
+                        val left = (center - bubbleWidth / 2).coerceIn(-48.dp, (maxWidth - bubbleWidth + 48.dp).coerceAtLeast(-48.dp))
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        com.melaik.badboda.feature.player.ui.SeekPreviewBubble(
+                            uri = previewUri,
+                            positionMs = (drag * duration).toLong(),
+                            durationMs = duration,
+                            modifier = Modifier
+                                .layout { measurable, _ ->
+                                    val placeable = measurable.measure(
+                                        androidx.compose.ui.unit.Constraints.fixedWidth(with(density) { bubbleWidth.roundToPx() }),
+                                    )
+                                    layout(0, 0) {
+                                        placeable.place(
+                                            with(density) { left.roundToPx() },
+                                            -placeable.height - with(density) { 6.dp.roundToPx() },
+                                        )
+                                    }
+                                },
+                        )
+                    }
+                }
                 Text(formatDuration(duration), color = Color.White, style = MaterialTheme.typography.labelLarge)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

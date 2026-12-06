@@ -85,6 +85,9 @@ object VideoSearchRoute : NavKey
 @Serializable
 object VideoPlaylistsRoute : NavKey
 
+@Serializable
+data class VideoEditRoute(val uri: String, val title: String, val durationMs: Long) : NavKey
+
 /** The main app: Video and Music tabs, a round play button, and every other page. */
 @Composable
 fun AppShell(
@@ -95,8 +98,12 @@ fun AppShell(
     val backStack = rememberNavBackStack(VideoRoute)
     var barVisible by remember { mutableStateOf(true) }
     val top = backStack.lastOrNull()
-    val onTab = top == VideoRoute || top == MusicRoute
-    val currentTab = if (backStack.contains(MusicRoute)) TopLevelFabKey.MUSIC else TopLevelFabKey.VIDEO
+    val onTab = top == VideoRoute || top == MusicRoute || top == MusicRadioRoute
+    val currentTab = when {
+        top == MusicRadioRoute && backStack.size == 2 -> ShellTab.RADIO
+        backStack.contains(MusicRoute) -> ShellTab.MUSIC
+        else -> ShellTab.VIDEO
+    }
 
     fun switchTo(route: NavKey) {
         backStack.clear()
@@ -124,7 +131,16 @@ fun AppShell(
                             onStats = { backStack.add(StatsRoute) },
                             onPlaylists = { backStack.add(VideoPlaylistsRoute) },
                             onSearch = { backStack.add(VideoSearchRoute) },
+                            onEdit = { v -> backStack.add(VideoEditRoute(v.uri.toString(), v.title, v.durationMs)) },
                             onSettings = { backStack.add(SettingsRoute) },
+                        )
+                    }
+                    entry<VideoEditRoute> { r ->
+                        com.melaik.badboda.library.VideoEditScreen(
+                            uri = Uri.parse(r.uri),
+                            title = r.title,
+                            durationMs = r.durationMs,
+                            onBack = navigateUp,
                         )
                     }
                     entry<VideoSearchRoute> { VideoSearchScreen(onBack = navigateUp, onPlay = onPlayVideos) }
@@ -152,16 +168,23 @@ fun AppShell(
                     current = currentTab,
                     onVideo = { switchTo(VideoRoute) },
                     onMusic = { switchTo(MusicRoute) },
+                    onRadio = { switchTo(MusicRadioRoute) },
                 )
             }
         }
     }
 }
 
+private enum class ShellTab { VIDEO, MUSIC, RADIO }
+
 @Composable
-private fun TabBar(current: TopLevelFabKey, onVideo: () -> Unit, onMusic: () -> Unit) {
+private fun TabBar(current: ShellTab, onVideo: () -> Unit, onMusic: () -> Unit, onRadio: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val fab = TopLevelFabs.states[current]
+    val fab = when (current) {
+        ShellTab.VIDEO -> TopLevelFabs.states[TopLevelFabKey.VIDEO]
+        ShellTab.MUSIC -> TopLevelFabs.states[TopLevelFabKey.MUSIC]
+        ShellTab.RADIO -> null
+    }
     Row(
         modifier = Modifier.navigationBarsPadding().padding(bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -171,8 +194,9 @@ private fun TabBar(current: TopLevelFabKey, onVideo: () -> Unit, onMusic: () -> 
                 .background(colors.surfaceContainerHigh).padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Tab(AppIcons.Video, stringResource(R.string.videos), current == TopLevelFabKey.VIDEO, onVideo)
-            Tab(AppIcons.Music, stringResource(R.string.music), current == TopLevelFabKey.MUSIC, onMusic)
+            Tab(AppIcons.Video, stringResource(R.string.videos), current == ShellTab.VIDEO, onVideo)
+            Tab(AppIcons.Music, stringResource(R.string.music), current == ShellTab.MUSIC, onMusic)
+            Tab(AppIcons.Radio, stringResource(R.string.badboda_radio), current == ShellTab.RADIO, onRadio)
         }
         AnimatedVisibility(visible = fab != null) {
             Row {
@@ -220,6 +244,7 @@ private fun VideoHome(
     onStats: () -> Unit,
     onPlaylists: () -> Unit,
     onSearch: () -> Unit,
+    onEdit: (Video) -> Unit,
     onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -240,6 +265,7 @@ private fun VideoHome(
         onSearch = onSearch,
         onContinue = recent?.let { r -> { onPlayUri(Uri.parse(r.uriString)) } },
         onPickFile = onPickFile,
+        onEdit = onEdit,
         header = {
             VideoHomeHeader(
                 recentlyPlayedVideo = recent,

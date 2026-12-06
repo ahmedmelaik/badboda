@@ -203,13 +203,13 @@ private fun QuickActions(
     val iconStyle = LocalBadbodaStyle.current.iconStyle
     Column(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         actions.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { action ->
                     val tileColor = action.color
-                    val shape = RoundedCornerShape(26.dp)
+                    val shape = RoundedCornerShape(20.dp)
                     val scheme = MaterialTheme.colorScheme
                     val iconTint: Color
                     val labelColor: Color
@@ -254,7 +254,7 @@ private fun QuickActions(
                             iconTint = content
                             labelColor = content
                             look = Modifier
-                                .raised(color = tileColor, colors = colors, cornerRadius = 26.dp)
+                                .raised(color = tileColor, colors = colors, cornerRadius = 20.dp)
                                 .clip(shape)
                         }
 
@@ -303,7 +303,7 @@ private fun QuickActions(
                             iconTint = tileColor
                             labelColor = scheme.onSurface
                             look = Modifier
-                                .raised(color = scheme.surfaceContainer, colors = colors, cornerRadius = 26.dp)
+                                .raised(color = scheme.surfaceContainer, colors = colors, cornerRadius = 20.dp)
                                 .clip(shape)
                         }
 
@@ -337,14 +337,14 @@ private fun QuickActions(
                             .weight(1f)
                             .then(look)
                             .clickable(onClick = action.onClick)
-                            .padding(vertical = 18.dp, horizontal = 8.dp),
+                            .padding(vertical = 11.dp, horizontal = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (iconStyle == BadbodaIconStyle.CUTOUT) {
                             Box(
                                 modifier = Modifier
-                                    .size(50.dp)
+                                    .size(38.dp)
                                     .clip(CircleShape)
                                     .background(Color.White),
                                 contentAlignment = Alignment.Center,
@@ -353,7 +353,7 @@ private fun QuickActions(
                                     imageVector = action.icon,
                                     contentDescription = null,
                                     tint = iconTint,
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier.size(22.dp),
                                 )
                             }
                         } else {
@@ -361,12 +361,12 @@ private fun QuickActions(
                                 imageVector = action.icon,
                                 contentDescription = null,
                                 tint = iconTint,
-                                modifier = Modifier.size(34.dp),
+                                modifier = Modifier.size(26.dp),
                             )
                         }
                         Text(
                             text = stringResource(action.label),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             color = labelColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
