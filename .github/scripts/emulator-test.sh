@@ -92,6 +92,7 @@ shot PORTRAIT
 adb shell dumpsys window | grep -m2 -E "mCurrentRotation|mRotation="
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot AFTERPLAY
+adb shell run-as com.melaik.badboda.player cat shared_prefs/playback_memory.xml 2>/dev/null | head -20
 tapd "Search"; sleep 2
 adb shell input text "portrait"; sleep 3
 shot SEARCH

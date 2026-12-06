@@ -634,20 +634,27 @@ private fun androidx.compose.foundation.layout.BoxScope.ThumbOverlay(
                 .padding(horizontal = 7.dp, vertical = 2.dp),
         )
     }
+    val showBar = progress > 0.01f && status != PlaybackMemory.Status.WATCHED
+    val pad = if (compact) 4.dp else 8.dp
     Text(
         formatDuration(video.durationMs),
         style = MaterialTheme.typography.labelSmall,
         color = Color.White,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(if (compact) 4.dp else 8.dp)
+        modifier = Modifier.align(Alignment.BottomEnd)
+            .padding(start = pad, end = pad, top = pad, bottom = if (showBar) pad + 10.dp else pad)
             .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f))
             .padding(horizontal = 7.dp, vertical = 2.dp),
     )
-    if (progress > 0.01f && status != PlaybackMemory.Status.WATCHED) {
+    if (showBar) {
         Box(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
-                .background(Color.Black.copy(alpha = 0.45f)),
+            Modifier.align(Alignment.BottomStart).padding(horizontal = pad + 4.dp, vertical = pad)
+                .fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.35f)),
         ) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp).background(colors.primary))
+            Box(
+                Modifier.fillMaxWidth(progress.coerceIn(0.04f, 1f)).height(5.dp)
+                    .clip(RoundedCornerShape(50)).background(colors.primary),
+            )
         }
     }
 }
