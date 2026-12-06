@@ -52,6 +52,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.lerp
@@ -84,10 +88,13 @@ fun NowPlayingScreen(onNavigateUp: () -> Unit) {
 
     // Page color follows the cover of the song that's playing.
     val themePrimary = MaterialTheme.colorScheme.primary
-    val coverColor by produceState<Color?>(null, state.mediaId) {
-        val song = state.currentSong ?: return@produceState
-        val bitmap = AlbumArtLoader.load(context, song)
-        value = bitmap?.let { withContext(Dispatchers.Default) { it.dominantColor() } }
+    // the cover itself, shown big and faint behind everything
+    val cover by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, state.mediaId) {
+        val song = state.currentSong
+        value = if (song == null) null else AlbumArtLoader.load(context, song)
+    }
+    val coverColor by produceState<Color?>(null, cover) {
+        value = cover?.let { withContext(Dispatchers.Default) { it.dominantColor() } }
     }
     val base by animateColorAsState(
         targetValue = coverColor ?: lerp(themePrimary, Color.Black, 0.35f),
@@ -107,16 +114,50 @@ fun NowPlayingScreen(onNavigateUp: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
+            .background(lerp(base, Color.Black, 0.12f)),
+    ) {
+        // 1) the cover, very see-through, fading away towards the middle of the screen
+        androidx.compose.animation.Crossfade(
+            targetState = cover,
+            animationSpec = tween(durationMillis = 900),
+            label = "cover_background",
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.72f),
+        ) { bmp ->
+            if (bmp != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = bmp,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = 0.38f
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.Black,
+                                    0.45f to Color.Black.copy(alpha = 0.7f),
+                                    1f to Color.Transparent,
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
+                )
+            }
+        }
+        // 2) the cover's color, getting darker going down, so text stays easy to read
+        Box(
+            Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(
-                        lerp(base, Color.Black, 0.12f),
-                        lerp(base, Color.Black, 0.55f),
-                        lerp(base, Color.Black, 0.82f),
-                    ),
+                    0f to Color.Transparent,
+                    0.45f to lerp(base, Color.Black, 0.45f).copy(alpha = 0.6f),
+                    1f to lerp(base, Color.Black, 0.85f),
                 ),
             ),
-    ) {
+        )
         MaterialTheme(colorScheme = coverScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
             CompositionLocalProvider(LocalContentColor provides Color.White) {
                 NowPlayingContent(
