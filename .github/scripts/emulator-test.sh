@@ -43,6 +43,13 @@ if [ -n "$PB" ]; then
   shot SEEKDRAG
   adb shell input motionevent UP $X2 $Y; sleep 1
 fi
+# A-B repeat
+adb shell input tap 320 120; sleep 0.8
+tapd0() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  local B=$(grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1); echo "TAP $1: $B"; [ -n "$B" ] && tapb "$B"; }
+tapd0 "A-B"; sleep 1.5
+tapd0 "A-B"; sleep 0.5
+shot AB
 SIZE=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1)
 adb shell input tap 300 150; sleep 1.5
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
@@ -109,8 +116,7 @@ if [ -n "$V" ]; then
   adb shell input keyevent KEYCODE_BACK; sleep 2
 fi
 tapd "View"; sleep 2
-tapt "List with details"; sleep 1
-tapt "Folder list with details"; sleep 1
+shot LAYOUT
 tapt "OK"; sleep 3
 shot LIST
 tapt "Portrait clip"; sleep 8
@@ -129,6 +135,48 @@ adb shell input swipe 160 560 160 150 300; sleep 2
 shot FOLDERLIST
 tapd "Radio"; sleep 4
 shot RADIOTAB
+# ---- Locker: hide the "test" video ----
+tapd "Videos"; sleep 3
+for i in 1 2 3; do adb shell input swipe 160 560 160 200 300; sleep 1; done
+tapt "Download"; sleep 3
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+V=$(grep -o 'text="test"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+echo "TEST VIDEO: $V"
+if [ -n "$V" ]; then
+  X=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1/'); Y=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/')
+  adb shell input swipe $((X+5)) $((Y+5)) $((X+5)) $((Y+5)) 900; sleep 2
+  tapt "Locker"; sleep 2
+  shot PINSET
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  grep -o 'class="android.widget.EditText"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' > fields.txt
+  cat fields.txt
+  for F in $(cat fields.txt); do tapb "$F"; sleep 0.5; adb shell input text 1234; sleep 0.5; done
+  adb shell input keyevent KEYCODE_BACK; sleep 0.5
+  tapt "OK"; sleep 6
+  shot CONSENT
+  tapt "Allow"; sleep 4
+  shot LOCKED
+fi
+adb shell input keyevent KEYCODE_BACK; sleep 2
+for i in 1 2 3; do adb shell input swipe 160 200 160 560 300; sleep 1; done
+tapt "Locker"; sleep 3
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+F=$(grep -o 'class="android.widget.EditText"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+[ -n "$F" ] && { tapb "$F"; adb shell input text 1234; adb shell input keyevent KEYCODE_BACK; sleep 0.5; tapt "Open"; sleep 3; }
+shot LOCKERSCREEN
+adb shell input keyevent KEYCODE_BACK; sleep 2
+# ---- swipe a folder to the right, then exclude it ----
+for i in 1 2 3; do adb shell input swipe 160 560 160 200 300; sleep 1; done
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+D=$(grep -o 'text="Download"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+echo "FOLDER ROW: $D"
+if [ -n "$D" ]; then
+  X=$(echo $D | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1/'); Y=$(echo $D | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2/')
+  adb shell input swipe $((X-40)) $((Y+8)) $((X+150)) $((Y+8)) 400; sleep 2
+  shot SWIPE
+  tapd "Exclude"; sleep 3
+  shot EXCLUDED
+fi
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
