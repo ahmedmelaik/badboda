@@ -150,8 +150,12 @@ if [ -n "$V" ]; then
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
   grep -o 'class="android.widget.EditText"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' > fields.txt
   cat fields.txt
-  for F in $(cat fields.txt); do tapb "$F"; sleep 0.5; adb shell input text 1234; sleep 0.5; done
-  adb shell input keyevent KEYCODE_BACK; sleep 0.5
+  for n in 1 2; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+    F=$(grep -o 'class="android.widget.EditText"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | sed -n "${n}p")
+    echo "FIELD $n: $F"; tapb "$F"; sleep 0.8; adb shell input text 1234; sleep 0.8
+  done
+  adb shell input keyevent KEYCODE_BACK; sleep 1
   tapt "OK"; sleep 6
   shot CONSENT
   tapt "Allow"; sleep 4
