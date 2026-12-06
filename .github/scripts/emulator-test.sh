@@ -191,6 +191,9 @@ sleep 3
 adb shell am force-stop com.melaik.badboda.player
 adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 6
 tapd "Music"; sleep 4
+for i in 1 2 3; do adb shell input swipe 160 500 160 250 300; sleep 1; done
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+grep -o '\(text\|content-desc\)="[^"]*"' u.xml | grep -v '""' | head -40
 tapd "Folders"; sleep 1; tapt "Folders"; sleep 3
 shot MUSICFOLDERS
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
@@ -205,7 +208,7 @@ if [ -n "$B" ]; then
 fi
 tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
-for i in 1 2; do adb shell input swipe 160 560 160 160 300; sleep 1; done
+adb shell input swipe 160 560 160 260 300; sleep 1
 shot SETTINGS2
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
