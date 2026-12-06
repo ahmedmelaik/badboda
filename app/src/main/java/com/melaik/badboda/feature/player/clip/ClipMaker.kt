@@ -39,9 +39,9 @@ object ClipMaker {
         source: Uri,
         startMs: Long,
         endMs: Long,
-        onProgress: (Float) -> Unit,
         audioOnly: Boolean = false,
         name: String? = null,
+        onProgress: (Float) -> Unit,
     ): Result<Uri> = runCatching {
         val dir = File(context.cacheDir, "clips").apply { mkdirs() }
         val base = (name ?: "badboda-clip").replace(Regex("[\\/:*?\"<>|]"), "_") + "-${System.currentTimeMillis() % 100000}"

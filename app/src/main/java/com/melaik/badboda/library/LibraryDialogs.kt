@@ -236,12 +236,12 @@ fun VideoEditDialog(video: Video, onDismiss: () -> Unit) {
                 } else {
                     OptionRow(Icons.Rounded.AudioFile, stringResource(R.string.edit_audio), false) {
                         run(savedAudio) { cb ->
-                            ClipMaker.exportVideo(context, video.uri, startMs, endMs, cb, audioOnly = true, name = video.title)
+                            ClipMaker.exportVideo(context, video.uri, startMs, endMs, audioOnly = true, name = video.title, onProgress = cb)
                         }
                     }
                     OptionRow(Icons.Rounded.ContentCut, stringResource(R.string.edit_cut), false) {
                         run(savedVideo) { cb ->
-                            ClipMaker.exportVideo(context, video.uri, startMs, endMs, cb, name = video.title)
+                            ClipMaker.exportVideo(context, video.uri, startMs, endMs, name = video.title, onProgress = cb)
                         }
                     }
                     OptionRow(Icons.Rounded.Gif, stringResource(R.string.edit_gif), false) {
