@@ -68,10 +68,20 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         })
         player = exo
         exo.addListener(object : Player.Listener {
-            override fun onVideoSizeChanged(videoSize: VideoSize) = updatePipParams()
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                updatePipParams()
+                fitOrientation(videoSize)
+            }
             override fun onIsPlayingChanged(isPlaying: Boolean) = updatePipParams()
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // the previous video played to its end: mark it as watched
+                val previous = currentKey
+                if (previous != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                    PlaybackMemory.save(this@PlayerActivity, previous, 1L, 1L, null, asLastPlayed = false)
+                }
+                currentKey = mediaItem?.mediaId
                 mediaItem?.let { item ->
+                    folders[item.mediaId]?.let { PlaybackMemory.saveFolder(this@PlayerActivity, it, item.mediaId) }
                     val saved = if (com.melaik.badboda.settings.AppSettings.current.resumePlayback) PlaybackMemory.position(this@PlayerActivity, item.mediaId) else 0L
                     if (saved > 0 && reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) exo.seekTo(saved)
                 }
@@ -100,6 +110,11 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     private fun load(intent: Intent, exo: ExoPlayer) {
         val uris = intent.getStringArrayListExtra(EXTRA_URIS)
+        folders = uris?.let { u ->
+            val f = intent.getStringArrayListExtra(EXTRA_FOLDERS)
+            if (f != null && f.size == u.size) u.zip(f).toMap() else null
+        }.orEmpty()
+        manualOrientation = false
         val titles = intent.getStringArrayListExtra(EXTRA_TITLES)
         val items: List<MediaItem>
         val start: Int
@@ -129,8 +144,25 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         }
     }.getOrNull() ?: uri.lastPathSegment?.substringBeforeLast('.')
 
+    private var folders: Map<String, String> = emptyMap()
+    private var currentKey: String? = null
+
+    /** True after the rotate button was used, so the video's shape doesn't override it. */
+    var manualOrientation = false
+
+    private fun fitOrientation(size: VideoSize) {
+        if (manualOrientation || size.width == 0 || size.height == 0 || isInPictureInPictureMode) return
+        val w = size.width * size.pixelWidthHeightRatio
+        requestedOrientation = if (size.height > w) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
     private fun saveCurrent(exo: ExoPlayer) {
         val item = exo.currentMediaItem ?: return
+        folders[item.mediaId]?.let { PlaybackMemory.saveFolder(this, it, item.mediaId) }
         PlaybackMemory.save(this, item.mediaId, exo.currentPosition, exo.duration.coerceAtLeast(0), item.mediaMetadata.title?.toString())
     }
 
@@ -256,10 +288,12 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         private const val EXTRA_URIS = "uris"
         private const val EXTRA_TITLES = "titles"
         private const val EXTRA_INDEX = "index"
+        private const val EXTRA_FOLDERS = "folders"
 
         fun intent(context: Context, videos: List<Video>, index: Int) = Intent(context, PlayerActivity::class.java)
             .putStringArrayListExtra(EXTRA_URIS, ArrayList(videos.map { it.uri.toString() }))
             .putStringArrayListExtra(EXTRA_TITLES, ArrayList(videos.map { it.title }))
             .putExtra(EXTRA_INDEX, index)
+            .putStringArrayListExtra(EXTRA_FOLDERS, ArrayList(videos.map { it.folderPath }))
     }
 }

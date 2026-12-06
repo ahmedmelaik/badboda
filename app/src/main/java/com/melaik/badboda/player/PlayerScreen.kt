@@ -311,6 +311,7 @@ fun PlayerScreen(
 }
 
 private fun rotate(activity: Activity) {
+    (activity as? PlayerActivity)?.manualOrientation = true
     val landscape = activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     activity.requestedOrientation = if (landscape) {
         ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT

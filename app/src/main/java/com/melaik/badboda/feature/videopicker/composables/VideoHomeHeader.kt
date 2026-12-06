@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.video.videoFramePercent
 import coil3.request.crossfade
 import com.melaik.badboda.core.common.Utils
 import com.melaik.badboda.R
@@ -85,7 +86,7 @@ fun VideoHomeHeader(
     onMusic: () -> Unit,
     onRadio: () -> Unit,
     onStats: () -> Unit,
-    onBackup: () -> Unit,
+    onPlaylists: () -> Unit,
     onPickFile: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -104,7 +105,7 @@ fun VideoHomeHeader(
             onMusic = onMusic,
             onRadio = onRadio,
             onStats = onStats,
-            onBackup = onBackup,
+            onPlaylists = onPlaylists,
             onPickFile = onPickFile,
             onSettings = onSettings,
         )
@@ -176,7 +177,7 @@ private fun QuickActions(
     onMusic: () -> Unit,
     onRadio: () -> Unit,
     onStats: () -> Unit,
-    onBackup: () -> Unit,
+    onPlaylists: () -> Unit,
     onPickFile: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -195,7 +196,7 @@ private fun QuickActions(
         QuickAction(AppIcons.Music, R.string.music, c(1), onMusic),
         QuickAction(AppIcons.Radio, R.string.badboda_radio, c(2), onRadio),
         QuickAction(AppIcons.DashBoard, R.string.badboda_stats, c(3), onStats),
-        QuickAction(AppIcons.Backup, R.string.badboda_backup, c(4), onBackup),
+        QuickAction(AppIcons.Playlist, R.string.playlists, c(4), onPlaylists),
         QuickAction(AppIcons.Settings, R.string.settings, c(5), onSettings),
     )
     val colors = raisedColors()
@@ -462,7 +463,7 @@ private fun VideoThumb(
             modifier = Modifier.align(Alignment.Center).size(36.dp),
         )
         AsyncImage(
-            model = ImageRequest.Builder(context).data(uri.toString()).crossfade(true).build(),
+            model = ImageRequest.Builder(context).data(uri.toString()).videoFramePercent(com.melaik.badboda.library.thumbFramePercent(uri.toString())).crossfade(true).build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),

@@ -18,7 +18,36 @@ data class Video(
     val sizeBytes: Long,
     val height: Int,
     val dateAdded: Long,
-)
+    val width: Int = 0,
+    val fileName: String = "",
+) {
+    val extension: String get() = fileName.substringAfterLast('.', "").uppercase()
+}
+
+/** A frame from somewhere inside the video (different for each video, always the same for one video). */
+fun thumbFramePercent(key: String): Double {
+    val h = (key.hashCode().toLong() * 2654435761L) and 0x7FFFFFFF
+    return 0.15 + (h % 1000) / 1000.0 * 0.6
+}
+
+fun formatSize(bytes: Long): String = when {
+    bytes >= 1L shl 30 -> "%.2f GB".format(bytes / (1L shl 30).toDouble())
+    bytes >= 1L shl 20 -> "%.1f MB".format(bytes / (1L shl 20).toDouble())
+    else -> "%d KB".format((bytes / 1024).coerceAtLeast(1))
+}
+
+fun resolutionLabel(width: Int, height: Int): String {
+    val short = minOf(width, height).takeIf { it > 0 } ?: height
+    return when {
+        short <= 0 -> ""
+        short >= 2160 -> "4K"
+        short >= 1440 -> "1440p"
+        short >= 1080 -> "1080p"
+        short >= 720 -> "720p"
+        short >= 480 -> "480p"
+        else -> "${short}p"
+    }
+}
 
 data class Folder(
     val path: String,
@@ -44,6 +73,7 @@ object VideoLibrary {
             MediaStore.Video.Media.SIZE,
             MediaStore.Video.Media.HEIGHT,
             MediaStore.Video.Media.DATE_ADDED,
+            MediaStore.Video.Media.WIDTH,
         )
         val list = mutableListOf<Video>()
         runCatching {
@@ -56,6 +86,7 @@ object VideoLibrary {
                     val sizeC = c.getColumnIndexOrThrow(columns[4])
                     val hC = c.getColumnIndexOrThrow(columns[5])
                     val dateC = c.getColumnIndexOrThrow(columns[6])
+                    val wC = c.getColumnIndexOrThrow(columns[7])
                     while (c.moveToNext()) {
                         val id = c.getLong(idC)
                         val path = c.getString(dataC).orEmpty()
@@ -70,6 +101,8 @@ object VideoLibrary {
                             sizeBytes = c.getLong(sizeC),
                             height = c.getInt(hC),
                             dateAdded = c.getLong(dateC),
+                            width = c.getInt(wC),
+                            fileName = name,
                         )
                     }
                 }

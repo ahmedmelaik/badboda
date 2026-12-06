@@ -67,6 +67,9 @@ import com.melaik.badboda.feature.videopicker.composables.VideoHomeHeader
 import com.melaik.badboda.library.LibraryScreen
 import com.melaik.badboda.library.PermissionScreen
 import com.melaik.badboda.library.Video
+import com.melaik.badboda.library.VideoPlaylistsScreen
+import com.melaik.badboda.library.VideoSearchScreen
+import androidx.compose.runtime.collectAsState
 import com.melaik.badboda.player.PlaybackMemory
 import kotlinx.serialization.Serializable
 
@@ -75,6 +78,12 @@ object VideoRoute : NavKey
 
 @Serializable
 object SettingsRoute : NavKey
+
+@Serializable
+object VideoSearchRoute : NavKey
+
+@Serializable
+object VideoPlaylistsRoute : NavKey
 
 /** The main app: Video and Music tabs, a round play button, and every other page. */
 @Composable
@@ -113,10 +122,13 @@ fun AppShell(
                             onMusic = { switchTo(MusicRoute) },
                             onRadio = { backStack.add(MusicRadioRoute) },
                             onStats = { backStack.add(StatsRoute) },
-                            onBackup = { backStack.add(BackupRoute) },
+                            onPlaylists = { backStack.add(VideoPlaylistsRoute) },
+                            onSearch = { backStack.add(VideoSearchRoute) },
                             onSettings = { backStack.add(SettingsRoute) },
                         )
                     }
+                    entry<VideoSearchRoute> { VideoSearchScreen(onBack = navigateUp, onPlay = onPlayVideos) }
+                    entry<VideoPlaylistsRoute> { VideoPlaylistsScreen(onBack = navigateUp, onPlay = onPlayVideos) }
                     musicNavGraph(backStack)
                     entry<BackupRoute> { BackupScreen(onNavigateUp = navigateUp) }
                     entry<MusicSettingsRoute> { MusicSettingsScreen(onNavigateUp = navigateUp) }
@@ -206,7 +218,8 @@ private fun VideoHome(
     onMusic: () -> Unit,
     onRadio: () -> Unit,
     onStats: () -> Unit,
-    onBackup: () -> Unit,
+    onPlaylists: () -> Unit,
+    onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -220,14 +233,13 @@ private fun VideoHome(
         PermissionScreen(onAllow = { ask.launch(permission) })
         return
     }
-    val recent = remember { PlaybackMemory.lastPlayed(context) }
-    com.melaik.badboda.core.ui.components.BindTopLevelFab(
-        key = TopLevelFabKey.VIDEO,
-        icon = AppIcons.Play,
-        onClick = { recent?.let { onPlayUri(Uri.parse(it.uriString)) } ?: onPickFile() },
-    )
+    val changes by PlaybackMemory.changes.collectAsState()
+    val recent = remember(changes) { PlaybackMemory.lastPlayed(context) }
     LibraryScreen(
         onPlay = onPlay,
+        onSearch = onSearch,
+        onContinue = recent?.let { r -> { onPlayUri(Uri.parse(r.uriString)) } },
+        onPickFile = onPickFile,
         header = {
             VideoHomeHeader(
                 recentlyPlayedVideo = recent,
@@ -235,7 +247,7 @@ private fun VideoHome(
                 onMusic = onMusic,
                 onRadio = onRadio,
                 onStats = onStats,
-                onBackup = onBackup,
+                onPlaylists = onPlaylists,
                 onPickFile = onPickFile,
                 onSettings = onSettings,
             )

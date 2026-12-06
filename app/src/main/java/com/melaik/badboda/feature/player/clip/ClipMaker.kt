@@ -40,9 +40,12 @@ object ClipMaker {
         startMs: Long,
         endMs: Long,
         onProgress: (Float) -> Unit,
+        audioOnly: Boolean = false,
+        name: String? = null,
     ): Result<Uri> = runCatching {
         val dir = File(context.cacheDir, "clips").apply { mkdirs() }
-        val output = File(dir, "badboda-clip-${System.currentTimeMillis()}.mp4")
+        val base = (name ?: "badboda-clip").replace(Regex("[\\/:*?\"<>|]"), "_") + "-${System.currentTimeMillis() % 100000}"
+        val output = File(dir, base + if (audioOnly) ".m4a" else ".mp4")
         withContext(Dispatchers.Main) {
             coroutineScope {
                 val item = MediaItem.Builder()
@@ -67,6 +70,7 @@ object ClipMaker {
                 try {
                     suspendCancellableCoroutine { cont ->
                         val t = Transformer.Builder(context)
+                            .apply { if (audioOnly) setAudioMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC) }
                             .addListener(object : Transformer.Listener {
                                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                                     if (cont.isActive) cont.resume(Unit)
@@ -83,7 +87,7 @@ object ClipMaker {
                             .build()
                         transformer = t
                         cont.invokeOnCancellation { runCatching { t.cancel() } }
-                        t.start(EditedMediaItem.Builder(item).build(), output.absolutePath)
+                        t.start(EditedMediaItem.Builder(item).setRemoveVideo(audioOnly).build(), output.absolutePath)
                     }
                 } finally {
                     poll.cancel()
@@ -92,7 +96,7 @@ object ClipMaker {
         }
         onProgress(1f)
         withContext(Dispatchers.IO) {
-            saveToGallery(context, output, "video/mp4").also { output.delete() }
+            saveToGallery(context, output, if (audioOnly) "audio/mp4" else "video/mp4").also { output.delete() }
         }
     }
 
@@ -146,7 +150,9 @@ object ClipMaker {
     @Suppress("DEPRECATION")
     private fun saveToGallery(context: Context, file: File, mime: String): Uri {
         val isGif = mime == "image/gif"
+        val isAudio = mime.startsWith("audio/")
         val resolver = context.contentResolver
+        if (isAudio) return saveAudio(context, file, mime)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val collection = if (isGif) {
                 MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -184,6 +190,36 @@ object ClipMaker {
         }
         val collection = if (isGif) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         return resolver.insert(collection, values) ?: error("insert failed")
+    }
+
+    /** Copies a sound file into Music/Badboda. */
+    @Suppress("DEPRECATION")
+    private fun saveAudio(context: Context, file: File, mime: String): Uri {
+        val resolver = context.contentResolver
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Badboda")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            val uri = resolver.insert(collection, values) ?: error("insert failed")
+            resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            return uri
+        }
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Badboda").apply { mkdirs() }
+        val target = File(dir, file.name)
+        file.copyTo(target, overwrite = true)
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DATA, target.absolutePath)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, target.name)
+            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+        }
+        return resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values) ?: error("insert failed")
     }
 
     fun share(context: Context, uri: Uri, mime: String) {

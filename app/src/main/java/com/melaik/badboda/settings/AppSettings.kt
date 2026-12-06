@@ -9,12 +9,16 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class VideoLayout { LIST, GRID, CARDS }
 
+/** FLAT: every folder with videos in one list. TREE: browse folders inside folders. */
+enum class FolderView { FLAT, TREE }
+
 data class Settings(
     val themeStyle: BadbodaThemeStyle = BadbodaThemeStyle.CINEMA,
     val onboardingDone: Boolean = false,
     val videoLayout: VideoLayout = VideoLayout.CARDS,
     val autoPip: Boolean = true,
     val resumePlayback: Boolean = true,
+    val folderView: FolderView = FolderView.FLAT,
 )
 
 /** App settings kept in one small preferences file, observable from the UI. */
@@ -43,6 +47,8 @@ object AppSettings {
                 .getOrDefault(VideoLayout.CARDS),
             autoPip = p.getBoolean("auto_pip", true),
             resumePlayback = p.getBoolean("resume", true),
+            folderView = runCatching { FolderView.valueOf(p.getString("folder_view", null)!!) }
+                .getOrDefault(FolderView.FLAT),
         )
     }
 
@@ -55,6 +61,7 @@ object AppSettings {
             ?.putString("video_layout", new.videoLayout.name)
             ?.putBoolean("auto_pip", new.autoPip)
             ?.putBoolean("resume", new.resumePlayback)
+            ?.putString("folder_view", new.folderView.name)
             ?.apply()
     }
 }

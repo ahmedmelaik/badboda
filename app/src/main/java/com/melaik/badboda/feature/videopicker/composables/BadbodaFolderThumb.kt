@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.video.videoFramePercent
 import com.melaik.badboda.core.ui.theme.LocalBadbodaStyle
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,9 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_PREVIEWS = 3
 private val folderPreviewCache = ConcurrentHashMap<String, List<String>>()
+
+/** Forget the folder pictures (after videos were copied, moved or deleted). */
+fun clearFolderPreviewCache() = folderPreviewCache.clear()
 
 
 /**
@@ -110,6 +114,7 @@ fun BadbodaFolderThumb(
                 AsyncImage(
                     model = ImageRequest.Builder(context = context)
                         .data(uri)
+                        .videoFramePercent(com.melaik.badboda.library.thumbFramePercent(uri))
                         .crossfade(enable = true)
                         .build(),
                     contentDescription = null,
