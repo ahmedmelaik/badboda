@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -84,6 +85,7 @@ fun VideoHomeHeader(
     excludedFolders: List<String> = emptyList(),
     onPlay: (Uri) -> Unit,
     onMusic: () -> Unit,
+    onPhotos: () -> Unit,
     onLocker: () -> Unit,
     onStats: () -> Unit,
     onPlaylists: () -> Unit,
@@ -91,10 +93,11 @@ fun VideoHomeHeader(
     onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    val recent by produceState(initialValue = emptyList<HomeVideo>(), excludedFolders) {
+    val recent by produceState(initialValue = RecentCache.list, excludedFolders) {
         value = withContext(Dispatchers.IO) {
             queryRecentVideos(context.applicationContext, excludedFolders)
         }
+        RecentCache.list = value
     }
 
     Column(
@@ -103,6 +106,7 @@ fun VideoHomeHeader(
     ) {
         QuickActions(
             onMusic = onMusic,
+            onPhotos = onPhotos,
             onLocker = onLocker,
             onStats = onStats,
             onPlaylists = onPlaylists,
@@ -175,6 +179,7 @@ private data class QuickAction(
 @Composable
 private fun QuickActions(
     onMusic: () -> Unit,
+    onPhotos: () -> Unit,
     onLocker: () -> Unit,
     onStats: () -> Unit,
     onPlaylists: () -> Unit,
@@ -192,8 +197,8 @@ private fun QuickActions(
     }
     fun c(i: Int) = palette[i % palette.size]
     val actions = listOf(
-        QuickAction(AppIcons.FileOpen, R.string.badboda_pick_file, c(0), onPickFile),
-        QuickAction(AppIcons.Music, R.string.music, c(1), onMusic),
+        QuickAction(AppIcons.Music, R.string.music, c(0), onMusic),
+        QuickAction(androidx.compose.material.icons.Icons.Rounded.PhotoLibrary, R.string.photos, c(1), onPhotos),
         QuickAction(AppIcons.Lock, R.string.locker, c(2), onLocker),
         QuickAction(AppIcons.DashBoard, R.string.badboda_stats, c(3), onStats),
         QuickAction(AppIcons.Playlist, R.string.playlists, c(4), onPlaylists),
@@ -525,3 +530,8 @@ private fun queryRecentVideos(context: Context, excluded: List<String>): List<Ho
         }
     }.orEmpty()
 }.getOrDefault(emptyList())
+
+/** The last "recently added" list, shown at once when the home page opens again. */
+private object RecentCache {
+    @Volatile var list: List<HomeVideo> = emptyList()
+}

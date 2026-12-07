@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -134,6 +135,15 @@ fun AppShell(
             NavDisplay(
                 backStack = backStack,
                 onBack = navigateUp,
+                // short, light fades between pages
+                transitionSpec = {
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) togetherWith
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                },
+                popTransitionSpec = {
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) togetherWith
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                },
                 entryProvider = entryProvider {
                     entry<VideoRoute> {
                         VideoHome(
@@ -142,6 +152,7 @@ fun AppShell(
                             onPickFile = onPickFile,
                             onMusic = { switchTo(MusicRoute) },
                             onLocker = { backStack.add(LockerRoute) },
+                            onPhotos = { switchTo(PhotosRoute) },
                             onStats = { backStack.add(StatsRoute) },
                             onPlaylists = { backStack.add(VideoPlaylistsRoute) },
                             onSearch = { backStack.add(VideoSearchRoute) },
@@ -272,6 +283,7 @@ private fun VideoHome(
     onPickFile: () -> Unit,
     onMusic: () -> Unit,
     onLocker: () -> Unit,
+    onPhotos: () -> Unit,
     onStats: () -> Unit,
     onPlaylists: () -> Unit,
     onSearch: () -> Unit,
@@ -304,6 +316,7 @@ private fun VideoHome(
                 onPlay = onPlayUri,
                 onMusic = onMusic,
                 onLocker = onLocker,
+                onPhotos = onPhotos,
                 onStats = onStats,
                 onPlaylists = onPlaylists,
                 onPickFile = onPickFile,

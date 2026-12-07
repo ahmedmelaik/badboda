@@ -85,7 +85,7 @@ fun GalleryScreen(onOpen: (album: String?, photoId: Long) -> Unit) {
         return
     }
 
-    var photos by remember { mutableStateOf<List<Photo>?>(null) }
+    var photos by remember { mutableStateOf(PhotoLibrary.cachedOrNull()) }
     var reload by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) {
         reload++

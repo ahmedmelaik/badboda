@@ -15,6 +15,7 @@ class BadbodaApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         com.melaik.badboda.settings.AppSettings.init(this)
         com.melaik.badboda.core.common.StorageNames.init(this)
+        com.melaik.badboda.core.common.MediaChanges.watch(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

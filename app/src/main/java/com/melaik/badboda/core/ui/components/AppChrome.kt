@@ -25,8 +25,9 @@ fun BindTopLevelFab(
     onClick: () -> Unit,
 ) {
     val latest = androidx.compose.runtime.rememberUpdatedState(onClick)
+    val fab = androidx.compose.runtime.remember(key, icon) { TopLevelFab(icon) { latest.value() } }
     androidx.compose.runtime.SideEffect {
-        TopLevelFabs.states[key] = TopLevelFab(icon) { latest.value() }
+        if (TopLevelFabs.states[key] !== fab) TopLevelFabs.states[key] = fab
     }
     androidx.compose.runtime.DisposableEffect(key) {
         onDispose { TopLevelFabs.states.remove(key) }

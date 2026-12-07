@@ -30,7 +30,16 @@ object PhotoLibrary {
     /** The last loaded list (for the full-screen viewer). */
     val cached: List<Photo> get() = cache.orEmpty()
 
-    suspend fun load(context: Context): List<Photo> = withContext(Dispatchers.IO) {
+    /** null until the first load. */
+    fun cachedOrNull(): List<Photo>? = cache
+
+    suspend fun load(context: Context): List<Photo> {
+        val c = cache
+        if (c != null && !com.melaik.badboda.core.common.MediaChanges.images.getAndSet(false)) return c
+        return query(context)
+    }
+
+    private suspend fun query(context: Context): List<Photo> = withContext(Dispatchers.IO) {
         val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         } else {
@@ -85,6 +94,7 @@ object PhotoLibrary {
     val version: kotlinx.coroutines.flow.StateFlow<Int> = _version
 
     fun changed() {
+        com.melaik.badboda.core.common.MediaChanges.images.set(true)
         _version.value++
     }
 

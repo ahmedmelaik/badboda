@@ -149,7 +149,7 @@ fun LibraryScreen(
     val context = LocalContext.current
     val settings by AppSettings.flow.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
-    var videos by remember { mutableStateOf<List<Video>?>(null) }
+    var videos by remember { mutableStateOf(VideoLibrary.cached()) }
     LaunchedEffect(reload) { videos = VideoLibrary.load(context) }
     var path by rememberSaveable { mutableStateOf<String?>(null) }
     var showView by remember { mutableStateOf(false) }
@@ -196,6 +196,7 @@ fun LibraryScreen(
         pendingCancel = null
     }
     fun refresh() {
+        VideoLibrary.invalidate()
         clearFolderPreviewCache()
         selected = emptySet()
         reload++

@@ -211,6 +211,7 @@ fun PhotoCollection(
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_SHORT).show()
     fun done() {
         selected = emptySet()
+        com.melaik.badboda.core.common.MediaChanges.images.set(true)
         onChanged()
     }
 

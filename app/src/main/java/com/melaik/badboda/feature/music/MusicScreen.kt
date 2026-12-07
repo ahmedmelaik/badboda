@@ -149,7 +149,7 @@ private fun MusicLibraryContent(
     }
 
     LaunchedEffect(Unit) {
-        allSongs = MusicLibrary.loadSongs(context, forceRefresh = true)
+        allSongs = MusicLibrary.loadSongs(context, forceRefresh = com.melaik.badboda.core.common.MediaChanges.audio.getAndSet(false))
         loaded = true
     }
     // the round play button next to the tab bar plays the songs list

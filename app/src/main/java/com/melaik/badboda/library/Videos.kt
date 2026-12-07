@@ -61,10 +61,29 @@ object VideoLibrary {
 
     @Suppress("DEPRECATION")
     /** Every video, without the excluded folders. */
+    @Volatile private var cachedAll: List<Video>? = null
+    @Volatile private var cachedHidden: List<Video> = emptyList()
+
+    /** What was loaded last time (shown at once while a fresh list loads). */
+    fun cached(): List<Video>? {
+        val all = cachedAll ?: return null
+        val settings = com.melaik.badboda.settings.AppSettings.current
+        val list = all + if (settings.showHidden) cachedHidden else emptyList()
+        return list.distinctBy { it.path }.filterNot { settings.isExcluded(it.folderPath) }
+    }
+
     suspend fun load(context: Context): List<Video> {
         val settings = com.melaik.badboda.settings.AppSettings.current
-        val all = loadAll(context) + if (settings.showHidden) HiddenVideos.scan(context) else emptyList()
-        return all.distinctBy { it.path }.filterNot { settings.isExcluded(it.folderPath) }
+        if (com.melaik.badboda.core.common.MediaChanges.videos.getAndSet(false) || cachedAll == null) {
+            cachedAll = loadAll(context)
+        }
+        cachedHidden = if (settings.showHidden) HiddenVideos.scan(context) else emptyList()
+        return cached().orEmpty()
+    }
+
+    /** Forget the list so the next load reads it again (after copying, moving, deleting…). */
+    fun invalidate() {
+        com.melaik.badboda.core.common.MediaChanges.videos.set(true)
     }
 
     suspend fun loadAll(context: Context): List<Video> = withContext(Dispatchers.IO) {
