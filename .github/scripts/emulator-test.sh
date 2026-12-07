@@ -277,6 +277,27 @@ if [ -n "$M" ]; then
   tapt "Grid"; sleep 2
   adb shell input tap 40 $((MY+40)); sleep 4
   shot VIEWER
+  # ---- photo editor ----
+  tapd "Edit"; sleep 5
+  shot EDCROP
+  tapt "1:1"; sleep 3
+  shot EDCROP11
+  tapt "Filters"; sleep 3
+  tapt "Sepia"; sleep 3
+  shot EDFILTER
+  tapt "Adjust"; sleep 2
+  shot EDADJUST
+  tapt "Text"; sleep 2
+  tapt "Add text"; sleep 2
+  adb shell input text "Badboda"; sleep 1
+  tapt "OK"; sleep 3
+  tapt "Lobster  أب"; sleep 4
+  shot EDTEXT
+  tapt "Draw"; sleep 2
+  adb shell input swipe 80 250 240 330 600; sleep 2
+  shot EDDRAW
+  tapt "Save"; sleep 8
+  shot EDSAVED
   adb shell input swipe 280 320 40 320 250; sleep 2
   shot VIEWER2
   adb shell input keyevent KEYCODE_BACK; sleep 2
