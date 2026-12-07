@@ -274,13 +274,14 @@ shot ALBUMS
 # ---- Arabic ----
 tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
-for i in $(seq 1 30); do
+for i in $(seq 1 40); do
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
-  grep -q 'text="العربية"' u.xml && break
+  grep -q "text=\"Phone's language\"" u.xml && break
   adb shell input swipe 160 520 160 220 300; sleep 1
 done
 shot SUBSETTINGS
-tapt "العربية"; sleep 5
+AR=$(grep -o 'text="العربية"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tail -1)
+echo "APP LANGUAGE ARABIC: $AR"; [ -n "$AR" ] && tapb "$AR"; sleep 5
 for i in 1 2 3 4 5 6; do adb shell input swipe 160 200 160 560 200; done; sleep 1
 shot ARSETTINGS
 adb shell input keyevent KEYCODE_BACK; sleep 3
