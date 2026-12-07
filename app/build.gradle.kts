@@ -68,6 +68,7 @@ dependencies {
     implementation(libs.coroutines)
     implementation(libs.coil.network)
     implementation(libs.media3.transformer)
+    implementation(libs.compose.google.fonts)
     // FFmpeg audio decoders (DTS, TrueHD, AC3...), built in CI from Media3 + LGPL FFmpeg
     implementation(libs.media3.decoder)
     if (file("libs/media3-decoder-ffmpeg.aar").exists()) {

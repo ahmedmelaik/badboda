@@ -72,7 +72,7 @@ import java.util.Date
 
 /** Full-screen photos: swipe between them, pinch or double-tap to zoom. */
 @Composable
-fun PhotoViewer(album: String?, startId: Long, onBack: () -> Unit) {
+fun PhotoViewer(album: String?, startId: Long, onBack: () -> Unit, onEdit: (Photo) -> Unit = {}) {
     val context = LocalContext.current
     val setBar = LocalTopLevelBottomBarVisibleSetter.current
     DisposableEffect(Unit) {
@@ -156,19 +156,7 @@ fun PhotoViewer(album: String?, startId: Long, onBack: () -> Unit) {
                         )
                     }
                 }
-                BarButton(Icons.Rounded.Edit, stringResource(R.string.lib_edit)) {
-                    if (p != null) {
-                        runCatching {
-                            context.startActivity(
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_EDIT).setDataAndType(p.uri, p.mime.ifBlank { "image/*" })
-                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                                    null,
-                                ),
-                            )
-                        }
-                    }
-                }
+                BarButton(Icons.Rounded.Edit, stringResource(R.string.lib_edit)) { if (p != null) onEdit(p) }
                 BarButton(Icons.Rounded.Wallpaper, stringResource(R.string.photo_set_as)) {
                     if (p != null) {
                         runCatching {

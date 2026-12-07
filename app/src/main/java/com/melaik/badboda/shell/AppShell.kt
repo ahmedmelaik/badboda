@@ -96,6 +96,9 @@ object PhotosRoute : NavKey
 data class PhotoViewerRoute(val album: String?, val photoId: Long) : NavKey
 
 @Serializable
+data class PhotoEditorRoute(val uri: String, val name: String) : NavKey
+
+@Serializable
 data class VideoEditRoute(val uri: String, val title: String, val durationMs: Long) : NavKey
 
 /** The main app: Video and Music tabs, a round play button, and every other page. */
@@ -158,7 +161,15 @@ fun AppShell(
                         com.melaik.badboda.gallery.GalleryScreen(onOpen = { album, id -> backStack.add(PhotoViewerRoute(album, id)) })
                     }
                     entry<PhotoViewerRoute> { r ->
-                        com.melaik.badboda.gallery.PhotoViewer(album = r.album, startId = r.photoId, onBack = navigateUp)
+                        com.melaik.badboda.gallery.PhotoViewer(
+                            album = r.album,
+                            startId = r.photoId,
+                            onBack = navigateUp,
+                            onEdit = { p -> backStack.add(PhotoEditorRoute(p.uri.toString(), p.name)) },
+                        )
+                    }
+                    entry<PhotoEditorRoute> { r ->
+                        com.melaik.badboda.gallery.editor.PhotoEditorScreen(uri = Uri.parse(r.uri), name = r.name, onBack = navigateUp)
                     }
                     entry<LockerRoute> { com.melaik.badboda.library.LockerScreen(onBack = navigateUp, onPlay = onPlayVideos) }
                     entry<VideoSearchRoute> { VideoSearchScreen(onBack = navigateUp, onPlay = onPlayVideos) }

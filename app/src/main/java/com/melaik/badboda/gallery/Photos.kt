@@ -79,6 +79,15 @@ object PhotoLibrary {
             .map { (path, items) -> Album(path, com.melaik.badboda.core.common.StorageNames.label(path), items) }
             .sortedWith(compareByDescending<Album> { it.name.equals("Camera", true) }.thenByDescending { it.photos.first().dateTaken })
 
+    private val _version = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** Goes up when photos were added (for example an edited copy was saved). */
+    val version: kotlinx.coroutines.flow.StateFlow<Int> = _version
+
+    fun changed() {
+        _version.value++
+    }
+
     fun forget(ids: Set<Long>) {
         cache = cache?.filterNot { it.id in ids }
     }

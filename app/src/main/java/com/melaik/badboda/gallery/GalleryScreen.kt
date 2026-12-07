@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,7 +91,8 @@ fun GalleryScreen(onOpen: (album: String?, photoId: Long) -> Unit) {
         reload++
         onPauseOrDispose { }
     }
-    LaunchedEffect(reload) { photos = PhotoLibrary.load(context) }
+    val version by PhotoLibrary.version.collectAsState()
+    LaunchedEffect(reload, version) { photos = PhotoLibrary.load(context) }
     var albumsTab by rememberSaveable { mutableStateOf(false) }
     var openAlbum by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = openAlbum != null) { openAlbum = null }

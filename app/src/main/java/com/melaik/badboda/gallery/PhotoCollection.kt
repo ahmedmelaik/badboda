@@ -226,33 +226,36 @@ fun PhotoCollection(
     }
 
     Column(Modifier.fillMaxSize()) {
-        // top: header or the selection bar
+        // top: the header stays the same height while selecting (the selection bar is drawn over it),
+        // so the photos don't jump away from under the finger
         Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+            Column(Modifier.graphicsLayer { alpha = if (selecting) 0f else 1f }) {
+                if (header != null) header()
+                if (title != null) {
+                    Row(Modifier.statusBarsPadding().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (onBack != null) IconButton(onClick = onBack, enabled = !selecting) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
+                        Column(Modifier.weight(1f)) {
+                            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                stringResource(R.string.photos_count, photos.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                LayoutPicker(enabled = !selecting)
+            }
             if (selecting) {
-                Row(Modifier.statusBarsPadding().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.matchParentSize().statusBarsPadding().background(MaterialTheme.colorScheme.background.copy(alpha = 0f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Rounded.Close, null) }
                     Text(stringResource(R.string.lib_selected, selected.size), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = { selected = photos.map { it.id }.toSet() }) {
                         Icon(Icons.Rounded.SelectAll, stringResource(R.string.lib_select_all))
                     }
-                }
-            } else {
-                Column {
-                    if (header != null) header()
-                    if (title != null) {
-                        Row(Modifier.statusBarsPadding().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
-                            Column(Modifier.weight(1f)) {
-                                Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    stringResource(R.string.photos_count, photos.size),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    LayoutPicker()
                 }
             }
         }
@@ -462,7 +465,7 @@ fun PhotoCollection(
 }
 
 @Composable
-private fun LayoutPicker() {
+private fun LayoutPicker(enabled: Boolean = true) {
     val context = LocalContext.current
     Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(
@@ -474,7 +477,7 @@ private fun LayoutPicker() {
             Row(
                 Modifier.clip(RoundedCornerShape(50))
                     .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable {
+                    .clickable(enabled = enabled) {
                         GalleryPrefs.layout = layout
                         GalleryPrefs.save(context)
                     }
