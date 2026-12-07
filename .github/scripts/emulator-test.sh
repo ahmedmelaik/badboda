@@ -239,6 +239,52 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml
 MB=$(grep -o 'text="Cover Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tail -1)
 echo "MINI PLAYER: $MB"; [ -n "$MB" ] && tapb "$MB"; sleep 5
 shot NOWPLAYING
+# ---- resume question when a watched video is opened again ----
+adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/test.mp4 -t video/mp4 -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity >/dev/null
+sleep 5
+shot RESUME
+tapt "Continue"; sleep 3
+adb shell input tap 320 120; sleep 1
+shot PLAYERBAR
+adb shell input keyevent KEYCODE_BACK; sleep 2
+# ---- photos tab ----
+adb shell mkdir -p /sdcard/Pictures/Trip /sdcard/DCIM/Camera
+for i in 1 2 3; do adb push pic$i.jpg /sdcard/DCIM/Camera/IMG_$i.jpg >/dev/null; done
+for i in 4 5; do adb push pic$i.jpg /sdcard/Pictures/Trip/trip_$i.jpg >/dev/null; done
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
+sleep 3
+adb shell am force-stop com.melaik.badboda.player
+adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 6
+tapd "Photos"; sleep 4
+tapt "Allow"; sleep 3
+shot PHOTOS
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+M=$(grep -o 'text="[A-Z][a-z]* 20[0-9][0-9]"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+echo "MONTH: $M"
+if [ -n "$M" ]; then
+  MY=$(echo $M | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\4/')
+  adb shell input tap 60 $((MY+50)); sleep 4
+  shot VIEWER
+  adb shell input swipe 280 320 40 320 250; sleep 2
+  shot VIEWER2
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+fi
+tapt "Albums"; sleep 3
+shot ALBUMS
+# ---- Arabic ----
+tapd "Videos"; sleep 3
+tapt "Settings"; sleep 3
+for i in $(seq 1 30); do
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  grep -q 'text="العربية"' u.xml && break
+  adb shell input swipe 160 520 160 220 300; sleep 1
+done
+shot SUBSETTINGS
+tapt "العربية"; sleep 5
+for i in 1 2 3 4 5 6; do adb shell input swipe 160 200 160 560 200; done; sleep 1
+shot ARSETTINGS
+adb shell input keyevent KEYCODE_BACK; sleep 3
+shot ARHOME
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
