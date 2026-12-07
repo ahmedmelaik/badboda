@@ -89,6 +89,12 @@ object VideoPlaylistsRoute : NavKey
 object LockerRoute : NavKey
 
 @Serializable
+object PhotosRoute : NavKey
+
+@Serializable
+data class PhotoViewerRoute(val album: String?, val photoId: Long) : NavKey
+
+@Serializable
 data class VideoEditRoute(val uri: String, val title: String, val durationMs: Long) : NavKey
 
 /** The main app: Video and Music tabs, a round play button, and every other page. */
@@ -101,9 +107,10 @@ fun AppShell(
     val backStack = rememberNavBackStack(VideoRoute)
     var barVisible by remember { mutableStateOf(true) }
     val top = backStack.lastOrNull()
-    val onTab = top == VideoRoute || top == MusicRoute || top == MusicRadioRoute
+    val onTab = top == VideoRoute || top == MusicRoute || top == MusicRadioRoute || top == PhotosRoute
     val currentTab = when {
         top == MusicRadioRoute && backStack.size == 2 -> ShellTab.RADIO
+        backStack.contains(PhotosRoute) -> ShellTab.PHOTOS
         backStack.contains(MusicRoute) -> ShellTab.MUSIC
         else -> ShellTab.VIDEO
     }
@@ -146,6 +153,12 @@ fun AppShell(
                             onBack = navigateUp,
                         )
                     }
+                    entry<PhotosRoute> {
+                        com.melaik.badboda.gallery.GalleryScreen(onOpen = { album, id -> backStack.add(PhotoViewerRoute(album, id)) })
+                    }
+                    entry<PhotoViewerRoute> { r ->
+                        com.melaik.badboda.gallery.PhotoViewer(album = r.album, startId = r.photoId, onBack = navigateUp)
+                    }
                     entry<LockerRoute> { com.melaik.badboda.library.LockerScreen(onBack = navigateUp, onPlay = onPlayVideos) }
                     entry<VideoSearchRoute> { VideoSearchScreen(onBack = navigateUp, onPlay = onPlayVideos) }
                     entry<VideoPlaylistsRoute> { VideoPlaylistsScreen(onBack = navigateUp, onPlay = onPlayVideos) }
@@ -173,21 +186,22 @@ fun AppShell(
                     onVideo = { switchTo(VideoRoute) },
                     onMusic = { switchTo(MusicRoute) },
                     onRadio = { switchTo(MusicRadioRoute) },
+                    onPhotos = { switchTo(PhotosRoute) },
                 )
             }
         }
     }
 }
 
-private enum class ShellTab { VIDEO, MUSIC, RADIO }
+private enum class ShellTab { VIDEO, MUSIC, RADIO, PHOTOS }
 
 @Composable
-private fun TabBar(current: ShellTab, onVideo: () -> Unit, onMusic: () -> Unit, onRadio: () -> Unit) {
+private fun TabBar(current: ShellTab, onVideo: () -> Unit, onMusic: () -> Unit, onRadio: () -> Unit, onPhotos: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val fab = when (current) {
         ShellTab.VIDEO -> TopLevelFabs.states[TopLevelFabKey.VIDEO]
         ShellTab.MUSIC -> TopLevelFabs.states[TopLevelFabKey.MUSIC]
-        ShellTab.RADIO -> null
+        ShellTab.RADIO, ShellTab.PHOTOS -> null
     }
     Row(
         modifier = Modifier.navigationBarsPadding().padding(bottom = 14.dp),
@@ -201,6 +215,7 @@ private fun TabBar(current: ShellTab, onVideo: () -> Unit, onMusic: () -> Unit, 
             Tab(AppIcons.Video, stringResource(R.string.videos), current == ShellTab.VIDEO, onVideo)
             Tab(AppIcons.Music, stringResource(R.string.music), current == ShellTab.MUSIC, onMusic)
             Tab(AppIcons.Radio, stringResource(R.string.badboda_radio), current == ShellTab.RADIO, onRadio)
+            Tab(androidx.compose.material.icons.Icons.Rounded.PhotoLibrary, stringResource(R.string.photos), current == ShellTab.PHOTOS, onPhotos)
         }
         AnimatedVisibility(visible = fab != null) {
             Row {
@@ -223,7 +238,7 @@ private fun Tab(icon: ImageVector, label: String, selected: Boolean, onClick: ()
     Row(
         modifier = Modifier.height(48.dp).clip(RoundedCornerShape(50))
             .background(if (selected) colors.primary.copy(alpha = 0.18f) else colors.surfaceContainerHigh)
-            .clickable(onClick = onClick).padding(horizontal = 18.dp),
+            .clickable(onClick = onClick).padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, label, tint = if (selected) colors.primary else colors.onSurfaceVariant)

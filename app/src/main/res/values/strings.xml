@@ -303,4 +303,16 @@
     <string name="sub_encoding_hint">Leave on Auto. If Arabic subtitles show strange letters, try windows-1256.</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Phone\'s language</string>
+    <string name="photos">Photos</string>
+    <string name="photos_all">All photos</string>
+    <string name="photos_albums">Albums</string>
+    <string name="photos_count">%1$d photos</string>
+    <string name="photos_empty">No photos here</string>
+    <string name="photos_permission">Allow access to your photos to see them here</string>
+    <string name="photo_set_as">Set as</string>
+    <string name="photo_info">Photo details</string>
+    <string name="photo_taken">Taken</string>
+    <string name="photo_type">Type</string>
+    <string name="photo_deleted">Deleted</string>
+    <string name="photo_delete_confirm">Delete this photo from the phone?</string>
 </resources>

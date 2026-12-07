@@ -303,4 +303,16 @@
     <string name="sub_encoding_hint">خليه تلقائي. لو الترجمة العربي طلعت حروف غريبة جرّب windows-1256.</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_system">لغة الموبايل</string>
+    <string name="photos">الصور</string>
+    <string name="photos_all">كل الصور</string>
+    <string name="photos_albums">الألبومات</string>
+    <string name="photos_count">%1$d صورة</string>
+    <string name="photos_empty">مفيش صور هنا</string>
+    <string name="photos_permission">اسمح بالوصول للصور عشان تظهر هنا</string>
+    <string name="photo_set_as">استخدمها كـ</string>
+    <string name="photo_info">تفاصيل الصورة</string>
+    <string name="photo_taken">اتصورت</string>
+    <string name="photo_type">النوع</string>
+    <string name="photo_deleted">اتحذفت</string>
+    <string name="photo_delete_confirm">تحذف الصورة دي من الموبايل؟</string>
 </resources>
