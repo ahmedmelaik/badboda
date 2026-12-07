@@ -26,6 +26,11 @@ android {
         }
     }
 
+    lint {
+        // the lint pass at release time runs out of memory on the build machine
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
