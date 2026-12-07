@@ -101,16 +101,19 @@ fun GalleryScreen(onOpen: (album: String?, photoId: Long) -> Unit) {
         return
     }
     val bottom = LocalNavigationBottomPadding.current
+    val albumPaths = remember(all) { all.map { it.folderPath }.distinct() }
     val album = openAlbum
     if (album != null) {
         val list = remember(all, album) { all.filter { it.folderPath == album } }
-        PhotoGrid(
+        PhotoCollection(
             title = com.melaik.badboda.core.common.StorageNames.label(album),
             photos = list,
+            albums = albumPaths,
             onBack = { openAlbum = null },
             bottomPadding = bottom,
             header = null,
             onOpen = { onOpen(album, it.id) },
+            onChanged = { reload++ },
         )
         return
     }
@@ -138,13 +141,15 @@ fun GalleryScreen(onOpen: (album: String?, photoId: Long) -> Unit) {
             }
         }
     } else {
-        PhotoGrid(
+        PhotoCollection(
             title = null,
             photos = all,
+            albums = albumPaths,
             onBack = null,
             bottomPadding = bottom,
             header = { GalleryHeader(albumsTab) { albumsTab = it } },
             onOpen = { onOpen(null, it.id) },
+            onChanged = { reload++ },
         )
     }
 }
@@ -188,64 +193,6 @@ fun Thumb(photo: Photo, modifier: Modifier, sizePx: Int = 300) {
                 modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
                     .clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.5f)),
             )
-        }
-    }
-}
-
-/** A grid of pictures with a month title above each month. */
-@Composable
-private fun PhotoGrid(
-    title: String?,
-    photos: List<Photo>,
-    onBack: (() -> Unit)?,
-    bottomPadding: androidx.compose.ui.unit.Dp,
-    header: (@Composable () -> Unit)?,
-    onOpen: (Photo) -> Unit,
-) {
-    val months = remember(photos) {
-        val f = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
-        photos.groupBy { f.format(Date(it.dateTaken)) }.toList()
-    }
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(100.dp),
-        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = bottomPadding + 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        if (header != null) item(span = { GridItemSpan(maxLineSpan) }) { header() }
-        if (title != null) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.statusBarsPadding().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, null) }
-                    Column {
-                        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            stringResource(R.string.photos_count, photos.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-        if (photos.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(stringResource(R.string.photos_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp))
-            }
-        }
-        months.forEach { (month, list) ->
-            item(span = { GridItemSpan(maxLineSpan) }, key = "m:$month") {
-                Text(
-                    month,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
-                )
-            }
-            items(list, key = { it.id }) { p ->
-                Thumb(p, Modifier.aspectRatio(1f).clip(RoundedCornerShape(6.dp)).clickable { onOpen(p) })
-            }
         }
     }
 }

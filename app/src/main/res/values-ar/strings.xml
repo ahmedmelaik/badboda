@@ -315,4 +315,10 @@
     <string name="photo_type">النوع</string>
     <string name="photo_deleted">اتحذفت</string>
     <string name="photo_delete_confirm">تحذف الصورة دي من الموبايل؟</string>
+    <string name="photo_move">نقل</string>
+    <string name="photos_new_album">ألبوم جديد</string>
+    <string name="photos_delete_confirm">تحذف %1$d صورة من الموبايل؟</string>
+    <string name="photos_layout_grid">شبكة</string>
+    <string name="photos_layout_masonry">ماسونري</string>
+    <string name="photos_layout_metro">مترو</string>
 </resources>
