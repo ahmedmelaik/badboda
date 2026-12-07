@@ -14,6 +14,16 @@ enum class FolderView { FLAT, TREE }
 
 enum class FolderLayout { GRID, LIST }
 
+/** What to do when a video that was watched before is opened again. */
+enum class ResumeMode { ASK, RESUME, START }
+
+/** HARDWARE: the phone's decoders only. HYBRID: phone first, FFmpeg when it can't (AC3, DTS…). SOFTWARE: software first. */
+enum class DecoderMode { HYBRID, HARDWARE, SOFTWARE }
+
+enum class SubtitleFont { DEFAULT, SANS, SERIF, MONO, BOLD }
+
+enum class SubtitleBackground { NONE, OUTLINE, SHADOW, BOX }
+
 fun Settings.isExcluded(folder: String): Boolean =
     com.melaik.badboda.core.common.StorageNames.excludedBy(excludedFolders, folder)
 
@@ -27,6 +37,19 @@ data class Settings(
     val folderLayout: FolderLayout = FolderLayout.LIST,
     /** Folders the library skips (with everything inside them). */
     val excludedFolders: List<String> = emptyList(),
+    val resumeMode: ResumeMode = ResumeMode.ASK,
+    val decoderMode: DecoderMode = DecoderMode.HYBRID,
+    /** Also list videos in hidden folders (names starting with a dot) or folders with .nomedia. */
+    val showHidden: Boolean = false,
+    /** "" = follow the phone's language. */
+    val language: String = "",
+    /** Subtitles: preferred language code ("" = none), look and the text encoding of subtitle files. */
+    val subLanguage: String = "",
+    val subFont: SubtitleFont = SubtitleFont.DEFAULT,
+    val subColor: Int = 0xFFFFFFFF.toInt(),
+    val subBackground: SubtitleBackground = SubtitleBackground.OUTLINE,
+    val subSize: Float = 1f,
+    val subEncoding: String = "auto",
 )
 
 /** App settings kept in one small preferences file, observable from the UI. */
@@ -60,6 +83,18 @@ object AppSettings {
             folderLayout = runCatching { FolderLayout.valueOf(p.getString("folder_layout", null)!!) }
                 .getOrDefault(FolderLayout.LIST),
             excludedFolders = p.getString("excluded", "").orEmpty().split('\n').filter { it.isNotBlank() },
+            resumeMode = runCatching { ResumeMode.valueOf(p.getString("resume_mode", null)!!) }
+                .getOrDefault(if (p.getBoolean("resume", true)) ResumeMode.ASK else ResumeMode.START),
+            decoderMode = runCatching { DecoderMode.valueOf(p.getString("decoder", null)!!) }.getOrDefault(DecoderMode.HYBRID),
+            showHidden = p.getBoolean("show_hidden", false),
+            language = p.getString("language", "").orEmpty(),
+            subLanguage = p.getString("sub_lang", "").orEmpty(),
+            subFont = runCatching { SubtitleFont.valueOf(p.getString("sub_font", null)!!) }.getOrDefault(SubtitleFont.DEFAULT),
+            subColor = p.getInt("sub_color", 0xFFFFFFFF.toInt()),
+            subBackground = runCatching { SubtitleBackground.valueOf(p.getString("sub_bg", null)!!) }
+                .getOrDefault(SubtitleBackground.OUTLINE),
+            subSize = p.getFloat("sub_size", 1f),
+            subEncoding = p.getString("sub_encoding", "auto") ?: "auto",
         )
     }
 
@@ -75,6 +110,16 @@ object AppSettings {
             ?.putString("folder_view", new.folderView.name)
             ?.putString("folder_layout", new.folderLayout.name)
             ?.putString("excluded", new.excludedFolders.joinToString("\n"))
+            ?.putString("resume_mode", new.resumeMode.name)
+            ?.putString("decoder", new.decoderMode.name)
+            ?.putBoolean("show_hidden", new.showHidden)
+            ?.putString("language", new.language)
+            ?.putString("sub_lang", new.subLanguage)
+            ?.putString("sub_font", new.subFont.name)
+            ?.putInt("sub_color", new.subColor)
+            ?.putString("sub_bg", new.subBackground.name)
+            ?.putFloat("sub_size", new.subSize)
+            ?.putString("sub_encoding", new.subEncoding)
             ?.apply()
     }
 }

@@ -60,6 +60,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -98,7 +105,7 @@ private enum class Fit(val mode: Int, val label: Int) {
     STRETCH(AspectRatioFrameLayout.RESIZE_MODE_FILL, R.string.zoom_stretch),
 }
 
-private enum class Panel { NONE, TRACKS, SPEED, CLIP, ONLINE_SUBS }
+private enum class Panel { NONE, TRACKS, SPEED, CLIP, ONLINE_SUBS, DECODER }
 
 /** Video surface + our own controls and gestures. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -109,9 +116,13 @@ fun PlayerScreen(
     onBack: () -> Unit,
     onEnterPip: () -> Unit,
     onCastConnected: () -> Unit = {},
+    resumeAt: Long? = null,
+    onResumeAnswer: (resume: Boolean, remember: Boolean) -> Unit = { _, _ -> },
+    onSwitchDecoder: (com.melaik.badboda.settings.DecoderMode) -> Unit = {},
 ) {
     val context = LocalContext.current
     val activity = context as Activity
+    val appSettings by com.melaik.badboda.settings.AppSettings.flow.collectAsState()
     var showControls by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     var fit by remember { mutableStateOf(Fit.FIT) }
@@ -195,7 +206,10 @@ fun PlayerScreen(
                         this.player = player
                     }
                 },
-                update = { it.resizeMode = fit.mode },
+                update = {
+                    it.resizeMode = fit.mode
+                    it.subtitleView?.let { sv -> applySubtitleStyle(sv, appSettings) }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -207,6 +221,10 @@ fun PlayerScreen(
                     onHint = ::flash,
                     onScrub = { scrubbing = it },
                 )
+            }
+
+            if (resumeAt != null && !inPip) {
+                ResumeDialog(positionMs = resumeAt, onAnswer = onResumeAnswer)
             }
 
             hint?.let {
@@ -279,6 +297,7 @@ fun PlayerScreen(
                                 interaction++
                             },
                             onSeek = { player.seekTo(it); interaction++ },
+                            onInteract = { interaction++ },
                             previewUri = player.currentMediaItem?.localConfiguration?.uri,
                             onSeekEnd = { scrubbing = null },
                             onPrev = { player.seekToPreviousMediaItem() },
@@ -313,6 +332,8 @@ fun PlayerScreen(
                             onSpeed = { panel = Panel.SPEED },
                             onClip = { panel = Panel.CLIP },
                             onCastConnected = onCastConnected,
+                            decoderLabel = decoderShort(appSettings.decoderMode),
+                            onDecoder = { panel = Panel.DECODER },
                         )
                     }
                 }
@@ -335,6 +356,18 @@ fun PlayerScreen(
                         },
                         onClose = { panel = Panel.NONE },
                     )
+                    Panel.DECODER -> SidePanel(title = stringResource(R.string.decoder_title), onClose = { panel = Panel.NONE }) {
+                        listOf(
+                            com.melaik.badboda.settings.DecoderMode.HYBRID to R.string.decoder_hybrid,
+                            com.melaik.badboda.settings.DecoderMode.HARDWARE to R.string.decoder_hardware,
+                            com.melaik.badboda.settings.DecoderMode.SOFTWARE to R.string.decoder_software,
+                        ).forEach { (mode, label) ->
+                            PanelRow(stringResource(label), selected = mode == appSettings.decoderMode) {
+                                panel = Panel.NONE
+                                if (mode != appSettings.decoderMode) onSwitchDecoder(mode)
+                            }
+                        }
+                    }
                     Panel.NONE -> Unit
                 }
                 ClipMakerView(
@@ -375,7 +408,9 @@ internal fun addSubtitle(context: Context, player: ExoPlayer, uri: Uri) {
     runCatching {
         context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    val sub = MediaItem.SubtitleConfiguration.Builder(uri)
+    // text subtitles are re-saved as UTF-8 in the chosen (or detected) encoding, so Arabic shows right
+    val readable = if (mime == MimeTypes.APPLICATION_TTML) uri else SubtitleEncoding.toUtf8(context, uri, name) ?: uri
+    val sub = MediaItem.SubtitleConfiguration.Builder(readable)
         .setMimeType(mime)
         .setSelectionFlags(androidx.media3.common.C.SELECTION_FLAG_DEFAULT)
         .build()
@@ -510,6 +545,7 @@ private fun Controls(
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
+    onInteract: () -> Unit,
     previewUri: android.net.Uri?,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -524,6 +560,8 @@ private fun Controls(
     onSpeed: () -> Unit,
     onClip: () -> Unit,
     onCastConnected: () -> Unit,
+    decoderLabel: String,
+    onDecoder: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).safeDrawingPadding()) {
         Row(
@@ -546,6 +584,16 @@ private fun Controls(
             IconButton(onClick = onClip) {
                 Icon(Icons.Rounded.ContentCut, stringResource(R.string.badboda_clip_short), tint = Color.White)
             }
+            Text(
+                decoderLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                    .clickable(onClick = onDecoder)
+                    .semantics { contentDescription = "decoder" }
+                    .padding(horizontal = 7.dp, vertical = 3.dp),
+            )
             IconButton(onClick = onSpeed) { Icon(Icons.Rounded.Speed, stringResource(R.string.speed), tint = Color.White) }
             IconButton(onClick = onTracks) { Icon(Icons.Rounded.Subtitles, stringResource(R.string.tracks), tint = Color.White) }
         }
@@ -572,30 +620,29 @@ private fun Controls(
 
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(formatDuration(position), color = Color.White, style = MaterialTheme.typography.labelLarge)
                 var dragValue by remember { mutableStateOf<Float?>(null) }
+                val shownPosition = dragValue?.let { (it * duration).toLong() } ?: position
+                Text(formatDuration(shownPosition), color = Color.White, style = MaterialTheme.typography.labelLarge)
                 val fraction = dragValue ?: if (duration > 0) position.toFloat() / duration else 0f
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Slider(
-                        value = fraction,
-                        onValueChange = {
+                    // seeking happens once, when the finger is lifted: no lag while dragging
+                    MinimalSeekBar(
+                        fraction = fraction,
+                        dragging = dragValue != null,
+                        onDrag = {
                             dragValue = it
-                            onSeek((it * duration).toLong())
+                            onInteract()
                         },
-                        onValueChangeFinished = {
+                        onDragEnd = {
+                            dragValue?.let { onSeek((it * duration).toLong()) }
                             dragValue = null
                             onSeekEnd()
                         },
-                        colors = SliderDefaults.colors(
-                            thumbColor = Palette.Accent,
-                            activeTrackColor = Palette.Accent,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                        ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     // marks for the repeated part
                     if (duration > 0) {
-                        val knob = 10.dp
+                        val knob = 8.dp
                         listOfNotNull(abA, abB).forEach { mark ->
                             val x = knob + (maxWidth - knob * 2) * (mark.toFloat() / duration).coerceIn(0f, 1f)
                             Box(
@@ -609,7 +656,7 @@ private fun Controls(
                     val drag = dragValue
                     if (drag != null && previewUri != null && duration > 0) {
                         val bubbleWidth = 200.dp
-                        val knob = 10.dp
+                        val knob = 8.dp
                         val center = knob + (maxWidth - knob * 2) * drag
                         val left = (center - bubbleWidth / 2).coerceIn(-48.dp, (maxWidth - bubbleWidth + 48.dp).coerceAtLeast(-48.dp))
                         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -703,4 +750,153 @@ fun PanelRow(text: String, selected: Boolean, onClick: () -> Unit) {
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
     )
+}
+
+fun decoderShort(mode: com.melaik.badboda.settings.DecoderMode): String = when (mode) {
+    com.melaik.badboda.settings.DecoderMode.HYBRID -> "HW+"
+    com.melaik.badboda.settings.DecoderMode.HARDWARE -> "HW"
+    com.melaik.badboda.settings.DecoderMode.SOFTWARE -> "SW"
+}
+
+/** Applies the subtitle look from the settings (font, color, background, size). */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+fun applySubtitleStyle(view: androidx.media3.ui.SubtitleView, s: com.melaik.badboda.settings.Settings) {
+    val typeface = when (s.subFont) {
+        com.melaik.badboda.settings.SubtitleFont.DEFAULT -> android.graphics.Typeface.DEFAULT
+        com.melaik.badboda.settings.SubtitleFont.SANS -> android.graphics.Typeface.SANS_SERIF
+        com.melaik.badboda.settings.SubtitleFont.SERIF -> android.graphics.Typeface.SERIF
+        com.melaik.badboda.settings.SubtitleFont.MONO -> android.graphics.Typeface.MONOSPACE
+        com.melaik.badboda.settings.SubtitleFont.BOLD -> android.graphics.Typeface.DEFAULT_BOLD
+    }
+    val (edge, background) = when (s.subBackground) {
+        com.melaik.badboda.settings.SubtitleBackground.NONE ->
+            androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE to android.graphics.Color.TRANSPARENT
+        com.melaik.badboda.settings.SubtitleBackground.OUTLINE ->
+            androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE to android.graphics.Color.TRANSPARENT
+        com.melaik.badboda.settings.SubtitleBackground.SHADOW ->
+            androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW to android.graphics.Color.TRANSPARENT
+        com.melaik.badboda.settings.SubtitleBackground.BOX ->
+            androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE to 0xB3000000.toInt()
+    }
+    view.setStyle(
+        androidx.media3.ui.CaptionStyleCompat(
+            s.subColor,
+            background,
+            android.graphics.Color.TRANSPARENT,
+            edge,
+            android.graphics.Color.BLACK,
+            typeface,
+        ),
+    )
+    view.setApplyEmbeddedStyles(false)
+    view.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * s.subSize)
+}
+
+/** "Continue from 12:34 or start over?" with a "remember my choice" box. */
+@Composable
+private fun ResumeDialog(positionMs: Long, onAnswer: (resume: Boolean, remember: Boolean) -> Unit) {
+    var remember by remember { mutableStateOf(false) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { onAnswer(true, false) },
+        title = { Text(stringResource(R.string.resume_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.resume_text, formatDuration(positionMs)))
+                Row(
+                    Modifier.padding(top = 10.dp).clickable { remember = !remember },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Checkbox(checked = remember, onCheckedChange = { remember = it })
+                    Text(stringResource(R.string.resume_remember))
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onAnswer(true, remember) }) {
+                Text(stringResource(R.string.resume_continue))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { onAnswer(false, remember) }) {
+                Text(stringResource(R.string.resume_start_over))
+            }
+        },
+    )
+}
+
+/** A thin, quiet seek bar: a line and a small dot that grows while you drag it. */
+@Composable
+private fun MinimalSeekBar(
+    fraction: Float,
+    dragging: Boolean,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = Palette.Accent
+    val thumb by androidx.compose.animation.core.animateDpAsState(if (dragging) 8.dp else 5.dp, label = "thumb")
+    val line by androidx.compose.animation.core.animateDpAsState(if (dragging) 5.dp else 3.dp, label = "line")
+    val latestDrag by androidx.compose.runtime.rememberUpdatedState(onDrag)
+    val latestEnd by androidx.compose.runtime.rememberUpdatedState(onDragEnd)
+    androidx.compose.foundation.Canvas(
+        modifier
+            .height(32.dp)
+            .pointerInput(Unit) {
+                val pad = 8.dp.toPx()
+                fun at(x: Float) = ((x - pad) / (size.width - pad * 2)).coerceIn(0f, 1f)
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    latestDrag(at(down.position.x))
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        latestDrag(at(change.position.x))
+                    }
+                    latestEnd()
+                }
+            },
+    ) {
+        val pad = 8.dp.toPx()
+        val y = size.height / 2
+        val w = size.width - pad * 2
+        val x = pad + w * fraction.coerceIn(0f, 1f)
+        val stroke = line.toPx()
+        drawLine(Color.White.copy(alpha = 0.28f), Offset(pad, y), Offset(pad + w, y), stroke, StrokeCap.Round)
+        drawLine(accent, Offset(pad, y), Offset(x, y), stroke, StrokeCap.Round)
+        drawCircle(accent, thumb.toPx(), Offset(x, y))
+    }
+}
+
+/** Reads subtitle files in the right text encoding (auto-detected unless chosen in the settings). */
+object SubtitleEncoding {
+    val choices = listOf("auto", "UTF-8", "windows-1256", "ISO-8859-6", "windows-1252", "ISO-8859-1", "windows-1251", "windows-1254", "UTF-16")
+
+    fun detect(bytes: ByteArray): java.nio.charset.Charset {
+        if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) return Charsets.UTF_8
+        if (bytes.size >= 2 && (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() || bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte())) {
+            return Charsets.UTF_16
+        }
+        val utf8 = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+        if (runCatching { utf8.decode(java.nio.ByteBuffer.wrap(bytes)) }.isSuccess) return Charsets.UTF_8
+        // not UTF-8: Arabic files are almost always Windows-1256; bytes in 0xC1..0xFE are Arabic letters there
+        val high = bytes.count { (it.toInt() and 0xFF) in 0xC1..0xFE }
+        return if (high > bytes.size / 20) java.nio.charset.Charset.forName("windows-1256") else java.nio.charset.Charset.forName("windows-1252")
+    }
+
+    fun toUtf8(context: Context, uri: Uri, name: String): Uri? = runCatching {
+        val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        val chosen = com.melaik.badboda.settings.AppSettings.current.subEncoding
+        val charset = if (chosen == "auto") detect(bytes) else java.nio.charset.Charset.forName(chosen)
+        val text = String(bytes, charset).removePrefix("\uFEFF")
+        val ext = name.substringAfterLast('.', "srt").take(4)
+        val dir = java.io.File(context.cacheDir, "subs").apply { mkdirs() }
+        val out = java.io.File(dir, "sub_${System.currentTimeMillis()}.$ext")
+        out.writeText(text, Charsets.UTF_8)
+        Uri.fromFile(out)
+    }.getOrNull()
 }

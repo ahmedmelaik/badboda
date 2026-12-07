@@ -1,6 +1,9 @@
 package com.melaik.badboda.shell
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,8 +76,145 @@ fun SettingsScreen(
         }
         item(span = full) { Section(stringResource(R.string.shell_player)) }
         item(span = full) {
-            Toggle(stringResource(R.string.shell_resume), settings.resumePlayback) { on ->
-                AppSettings.update { it.copy(resumePlayback = on) }
+            Choices(
+                title = stringResource(R.string.shell_resume),
+                options = listOf(
+                    com.melaik.badboda.settings.ResumeMode.ASK to stringResource(R.string.resume_mode_ask),
+                    com.melaik.badboda.settings.ResumeMode.RESUME to stringResource(R.string.resume_mode_resume),
+                    com.melaik.badboda.settings.ResumeMode.START to stringResource(R.string.resume_mode_start),
+                ),
+                selected = settings.resumeMode,
+            ) { m -> AppSettings.update { it.copy(resumeMode = m) } }
+        }
+        item(span = full) {
+            Choices(
+                title = stringResource(R.string.decoder_title),
+                options = listOf(
+                    com.melaik.badboda.settings.DecoderMode.HYBRID to stringResource(R.string.decoder_hybrid_short),
+                    com.melaik.badboda.settings.DecoderMode.HARDWARE to stringResource(R.string.decoder_hardware_short),
+                    com.melaik.badboda.settings.DecoderMode.SOFTWARE to stringResource(R.string.decoder_software_short),
+                ),
+                selected = settings.decoderMode,
+                hint = stringResource(R.string.decoder_hint),
+            ) { m -> AppSettings.update { it.copy(decoderMode = m) } }
+        }
+        item(span = full) {
+            Toggle(stringResource(R.string.settings_show_hidden), settings.showHidden) { on ->
+                com.melaik.badboda.library.HiddenVideos.forget()
+                AppSettings.update { it.copy(showHidden = on) }
+            }
+        }
+        item(span = full) { Section(stringResource(R.string.sub_settings)) }
+        item(span = full) {
+            Choices(
+                title = stringResource(R.string.sub_language),
+                options = listOf("" to stringResource(R.string.sub_language_none)) +
+                    listOf("ar", "en", "fr", "es", "de", "tr", "it", "pt", "ru", "fa", "ur", "hi", "id", "ja", "ko", "zh")
+                        .map { it to java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.forLanguageTag(it)) },
+                selected = settings.subLanguage,
+            ) { l -> AppSettings.update { it.copy(subLanguage = l) } }
+        }
+        item(span = full) {
+            Choices(
+                title = stringResource(R.string.sub_font),
+                options = listOf(
+                    com.melaik.badboda.settings.SubtitleFont.DEFAULT to stringResource(R.string.sub_font_default),
+                    com.melaik.badboda.settings.SubtitleFont.BOLD to stringResource(R.string.sub_font_bold),
+                    com.melaik.badboda.settings.SubtitleFont.SANS to "Sans",
+                    com.melaik.badboda.settings.SubtitleFont.SERIF to "Serif",
+                    com.melaik.badboda.settings.SubtitleFont.MONO to "Mono",
+                ),
+                selected = settings.subFont,
+            ) { f -> AppSettings.update { it.copy(subFont = f) } }
+        }
+        item(span = full) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp)) {
+                Text(stringResource(R.string.sub_color), style = MaterialTheme.typography.bodyLarge)
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(0xFFFFFFFF, 0xFFFFEB3B, 0xFF4DD0E1, 0xFF69F0AE, 0xFFFF8A80, 0xFFB39DDB).forEach { c ->
+                        val color = c.toInt()
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(androidx.compose.ui.graphics.Color(color))
+                                .then(
+                                    if (settings.subColor == color) {
+                                        Modifier.border(3.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .clickable { AppSettings.update { it.copy(subColor = color) } },
+                        )
+                    }
+                }
+            }
+        }
+        item(span = full) {
+            Choices(
+                title = stringResource(R.string.sub_background),
+                options = listOf(
+                    com.melaik.badboda.settings.SubtitleBackground.OUTLINE to stringResource(R.string.sub_bg_outline),
+                    com.melaik.badboda.settings.SubtitleBackground.SHADOW to stringResource(R.string.sub_bg_shadow),
+                    com.melaik.badboda.settings.SubtitleBackground.BOX to stringResource(R.string.sub_bg_box),
+                    com.melaik.badboda.settings.SubtitleBackground.NONE to stringResource(R.string.sub_bg_none),
+                ),
+                selected = settings.subBackground,
+            ) { b -> AppSettings.update { it.copy(subBackground = b) } }
+        }
+        item(span = full) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp)) {
+                Text(
+                    stringResource(R.string.sub_size) + "  " + (settings.subSize * 100).toInt() + "%",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                androidx.compose.material3.Slider(
+                    value = settings.subSize,
+                    onValueChange = { v -> AppSettings.update { it.copy(subSize = (v * 20).toInt() / 20f) } },
+                    valueRange = 0.6f..2f,
+                )
+                // a preview of how subtitles will look
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color(0xFF30343A)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { ctx ->
+                            androidx.media3.ui.SubtitleView(ctx)
+                        },
+                        update = { v ->
+                            com.melaik.badboda.player.applySubtitleStyle(v, settings)
+                            v.setCues(listOf(androidx.media3.common.text.Cue.Builder().setText(context.getString(R.string.sub_preview)).build()))
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        item(span = full) {
+            Choices(
+                title = stringResource(R.string.sub_encoding),
+                options = com.melaik.badboda.player.SubtitleEncoding.choices.map { it to if (it == "auto") context.getString(R.string.sub_encoding_auto) else it },
+                selected = settings.subEncoding,
+                hint = stringResource(R.string.sub_encoding_hint),
+            ) { e -> AppSettings.update { it.copy(subEncoding = e) } }
+        }
+        item(span = full) { Section(stringResource(R.string.settings_language)) }
+        item(span = full) {
+            val activity = context as? android.app.Activity
+            Choices(
+                title = stringResource(R.string.settings_language),
+                options = listOf(
+                    "" to stringResource(R.string.settings_language_system),
+                    "ar" to "العربية",
+                    "en" to "English",
+                ),
+                selected = settings.language,
+            ) { l ->
+                if (l != settings.language) {
+                    AppSettings.update { it.copy(language = l) }
+                    com.melaik.badboda.core.common.AppLanguage.applySystem(context, l)
+                    activity?.recreate()
+                }
             }
         }
         item(span = full) {
@@ -219,6 +359,49 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.folderList(
                 )
             }
             androidx.compose.material3.TextButton(onClick = { onAction(folder) }) { Text(stringResource(action)) }
+        }
+    }
+}
+
+/** A title with a row of choices that wrap onto more lines when needed. */
+@Composable
+private fun <T> Choices(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    hint: String? = null,
+    onPick: (T) -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        if (hint != null) {
+            Text(
+                hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.forEach { (value, label) ->
+                val on = value == selected
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.clip(RoundedCornerShape(50))
+                        .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable { onPick(value) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
         }
     }
 }

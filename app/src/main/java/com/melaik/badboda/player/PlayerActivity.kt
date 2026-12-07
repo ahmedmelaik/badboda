@@ -33,21 +33,61 @@ import com.melaik.badboda.ui.BadbodaTheme
 class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     private var player: ExoPlayer? = null
+    private var session: androidx.media3.session.MediaSession? = null
     val inPip = mutableStateOf(false)
 
+    /** Saved position of the video that was opened, while we ask "resume or start over?". */
+    val resumeAsk = mutableStateOf<Long?>(null)
+
+    /** Set when the player was rebuilt (decoder changed): continue without asking. */
+    private var forceResume = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.melaik.badboda.core.common.AppLanguage.wrap(newBase))
+    }
+
+    private fun renderersFactory(): DefaultRenderersFactory {
+        val mode = com.melaik.badboda.settings.AppSettings.current.decoderMode
+        val factory = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+        return when (mode) {
+            // the phone's own decoders only
+            com.melaik.badboda.settings.DecoderMode.HARDWARE ->
+                factory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
+            // phone first, FFmpeg for what it can't play (AC3, DTS, TrueHD…)
+            com.melaik.badboda.settings.DecoderMode.HYBRID ->
+                factory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            // software first: FFmpeg for sound, the phone's software video decoders before hardware ones
+            com.melaik.badboda.settings.DecoderMode.SOFTWARE ->
+                factory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
+                    .setMediaCodecSelector { mime, secure, tunneling ->
+                        androidx.media3.exoplayer.mediacodec.MediaCodecUtil
+                            .getDecoderInfos(mime, secure, tunneling)
+                            .sortedBy { if (it.softwareOnly) 0 else 1 }
+                    }
+        }
+    }
+
+    /** Rebuilds the player with another decoder mode and continues where it was. */
+    fun switchDecoder(mode: com.melaik.badboda.settings.DecoderMode) {
+        com.melaik.badboda.settings.AppSettings.update { it.copy(decoderMode = mode) }
+        player?.let(::saveCurrent)
+        recreate()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("force_resume", true)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        forceResume = savedInstanceState?.getBoolean("force_resume") == true
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
         val exo = ExoPlayer.Builder(this)
-            .setRenderersFactory(
-                DefaultRenderersFactory(this)
-                    // software decoders (FFmpeg) are used when the phone can't decode a format
-                    .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-                    .setEnableDecoderFallback(true),
-            )
+            .setRenderersFactory(renderersFactory())
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
                 true,
@@ -56,6 +96,12 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build()
+        // preferred subtitle language from the settings
+        com.melaik.badboda.settings.AppSettings.current.subLanguage.takeIf { it.isNotBlank() }?.let { lang ->
+            exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
+                .setPreferredTextLanguage(lang)
+                .build()
+        }
         exo.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
             override fun onAudioDecoderInitialized(
                 eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
@@ -67,6 +113,10 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             }
         })
         player = exo
+        // Bluetooth / headset buttons (play, pause, next, previous) control the video
+        session = runCatching {
+            androidx.media3.session.MediaSession.Builder(this, exo).setId("badboda_video").build()
+        }.getOrNull()
         exo.addListener(object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 updatePipParams()
@@ -82,7 +132,11 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                 currentKey = mediaItem?.mediaId
                 mediaItem?.let { item ->
                     folders[item.mediaId]?.let { PlaybackMemory.saveFolder(this@PlayerActivity, it, item.mediaId) }
-                    val saved = if (com.melaik.badboda.settings.AppSettings.current.resumePlayback) PlaybackMemory.position(this@PlayerActivity, item.mediaId) else 0L
+                    val saved = if (com.melaik.badboda.settings.AppSettings.current.resumeMode != com.melaik.badboda.settings.ResumeMode.START) {
+                        PlaybackMemory.position(this@PlayerActivity, item.mediaId)
+                    } else {
+                        0L
+                    }
                     if (saved > 0 && reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) exo.seekTo(saved)
                 }
             }
@@ -97,6 +151,21 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                     onBack = { finish() },
                     onEnterPip = { enterPip() },
                     onCastConnected = { castCurrentVideo() },
+                    resumeAt = resumeAsk.value,
+                    onResumeAnswer = { resume, remember ->
+                        val exo2 = player
+                        if (exo2 != null) {
+                            if (!resume) exo2.seekTo(0)
+                            exo2.play()
+                        }
+                        if (remember) {
+                            com.melaik.badboda.settings.AppSettings.update {
+                                it.copy(resumeMode = if (resume) com.melaik.badboda.settings.ResumeMode.RESUME else com.melaik.badboda.settings.ResumeMode.START)
+                            }
+                        }
+                        resumeAsk.value = null
+                    },
+                    onSwitchDecoder = { switchDecoder(it) },
                 )
             }
         }
@@ -126,10 +195,21 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             items = listOf(item(data, displayName(data)))
             start = 0
         }
-        val startPos = if (com.melaik.badboda.settings.AppSettings.current.resumePlayback) PlaybackMemory.position(this, items[start].mediaId) else 0L
+        val saved = PlaybackMemory.position(this, items[start].mediaId)
+        val mode = com.melaik.badboda.settings.AppSettings.current.resumeMode
+        val ask = saved > 0 && !forceResume && mode == com.melaik.badboda.settings.ResumeMode.ASK
+        val startPos = when {
+            saved <= 0 -> 0L
+            forceResume -> saved
+            mode == com.melaik.badboda.settings.ResumeMode.START -> 0L
+            else -> saved
+        }
+        forceResume = false
         exo.setMediaItems(items, start, startPos)
         exo.prepare()
-        exo.playWhenReady = true
+        // wait for the answer before playing
+        exo.playWhenReady = !ask
+        resumeAsk.value = if (ask) saved else null
     }
 
     private fun item(uri: Uri, title: String?) = MediaItem.Builder()
@@ -263,6 +343,11 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip.value = isInPictureInPictureMode
+        // the small window was closed (swiped away or X): stop the video, don't keep playing sound
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            player?.let { saveCurrent(it); it.pause() }
+            finish()
+        }
     }
 
     override fun onPause() {
@@ -279,6 +364,8 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
     }
 
     override fun onDestroy() {
+        session?.release()
+        session = null
         player?.let { saveCurrent(it); it.release() }
         player = null
         super.onDestroy()

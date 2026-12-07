@@ -42,6 +42,10 @@ class MainActivity : FragmentActivity() {
 
     private var iconStyle: BadbodaThemeStyle? = null
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.melaik.badboda.core.common.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge(

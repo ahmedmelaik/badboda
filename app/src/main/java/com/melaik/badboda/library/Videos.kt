@@ -63,7 +63,8 @@ object VideoLibrary {
     /** Every video, without the excluded folders. */
     suspend fun load(context: Context): List<Video> {
         val settings = com.melaik.badboda.settings.AppSettings.current
-        return loadAll(context).filterNot { settings.isExcluded(it.folderPath) }
+        val all = loadAll(context) + if (settings.showHidden) HiddenVideos.scan(context) else emptyList()
+        return all.distinctBy { it.path }.filterNot { settings.isExcluded(it.folderPath) }
     }
 
     suspend fun loadAll(context: Context): List<Video> = withContext(Dispatchers.IO) {
@@ -131,4 +132,68 @@ fun formatDuration(ms: Long): String {
     val m = (total % 3600) / 60
     val s = total % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+}
+
+/**
+ * Videos Android's media list leaves out: in folders whose name starts with a dot, folders that
+ * have a .nomedia file, or files whose name starts with a dot. Found by walking the storage.
+ */
+object HiddenVideos {
+    private val extensions = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp", "ts", "m4v", "wmv", "flv", "mpg", "mpeg", "m2ts")
+    @Volatile private var cache: Pair<Long, List<Video>>? = null
+
+    suspend fun scan(context: Context): List<Video> = withContext(Dispatchers.IO) {
+        cache?.let { (time, list) -> if (System.currentTimeMillis() - time < 60_000) return@withContext list }
+        val root = android.os.Environment.getExternalStorageDirectory()
+        val found = mutableListOf<java.io.File>()
+        fun walk(dir: java.io.File, hidden: Boolean, depth: Int) {
+            if (depth > 12 || found.size > 2000) return
+            val children = dir.listFiles() ?: return
+            val here = hidden || children.any { it.name == ".nomedia" }
+            for (f in children) {
+                if (f.isDirectory) {
+                    if (depth == 0 && f.name == "Android") continue
+                    walk(f, here || f.name.startsWith("."), depth + 1)
+                } else if (f.extension.lowercase() in extensions && (here || f.name.startsWith("."))) {
+                    found += f
+                }
+            }
+        }
+        runCatching { walk(root, false, 0) }
+        val list = found.map { f ->
+            var duration = 0L
+            var w = 0
+            var h = 0
+            runCatching {
+                val r = android.media.MediaMetadataRetriever()
+                try {
+                    r.setDataSource(f.absolutePath)
+                    duration = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                    w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                    h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                } finally {
+                    r.release()
+                }
+            }
+            Video(
+                id = -(f.absolutePath.hashCode().toLong().let { if (it < 0) -it else it } + 1),
+                uri = android.net.Uri.fromFile(f),
+                title = f.nameWithoutExtension.trimStart('.'),
+                path = f.absolutePath,
+                folderPath = f.parent.orEmpty(),
+                durationMs = duration,
+                sizeBytes = f.length(),
+                height = h,
+                dateAdded = f.lastModified() / 1000,
+                width = w,
+                fileName = f.name,
+            )
+        }
+        cache = System.currentTimeMillis() to list
+        list
+    }
+
+    fun forget() {
+        cache = null
+    }
 }
