@@ -53,7 +53,7 @@ jobs:
           ffmpeg -loglevel error -f lavfi -i "gradients=s=500x500:c0=0xE8784A:c1=0x7A2E1E:x0=0:y0=0:x1=500:y1=500" -frames:v 1 cover.png || ffmpeg -loglevel error -f lavfi -i "color=c=0xE8784A:s=500x500" -frames:v 1 cover.png
           ffmpeg -loglevel error -f lavfi -i sine=frequency=600 -i cover.png -t 90 -map 0:a -map 1:v -c:a aac -c:v mjpeg -disposition:v attached_pic -metadata title="Cover Song" -metadata artist="Badboda" -metadata album="Sunset Album" cover-song.m4a || true
           ls -la cover-song.m4a || true
-          for i in 1 2 3 4 5; do ffmpeg -loglevel error -f lavfi -i "testsrc2=size=800x600:rate=1" -ss $i -frames:v 1 pic$i.jpg; done
+          for i in 1 2 3 4 5 6 7 8; do if [ $((i % 3)) = 0 ]; then S=600x900; else S=800x600; fi; ffmpeg -loglevel error -f lavfi -i "testsrc2=size=$S:rate=1" -ss $i -frames:v 1 pic$i.jpg; done
           ls -la test.mp4
 
       - name: Run on emulator

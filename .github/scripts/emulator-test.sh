@@ -249,7 +249,7 @@ shot PLAYERBAR
 adb shell input keyevent KEYCODE_BACK; sleep 2
 # ---- photos tab ----
 adb shell mkdir -p /sdcard/Pictures/Trip /sdcard/DCIM/Camera
-for i in 1 2 3; do adb push pic$i.jpg /sdcard/DCIM/Camera/IMG_$i.jpg >/dev/null; done
+for i in 1 2 3 6 7 8; do adb push pic$i.jpg /sdcard/DCIM/Camera/IMG_$i.jpg >/dev/null; done
 for i in 4 5; do adb push pic$i.jpg /sdcard/Pictures/Trip/trip_$i.jpg >/dev/null; done
 adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
 sleep 3
@@ -263,7 +263,19 @@ M=$(grep -o 'text="[A-Z][a-z]* 20[0-9][0-9]"[^>]*bounds="[^"]*"' u.xml | grep -o
 echo "MONTH: $M"
 if [ -n "$M" ]; then
   MY=$(echo $M | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\4/')
-  adb shell input tap 60 $((MY+50)); sleep 4
+  adb shell input motionevent DOWN 40 $((MY+40)); sleep 1.2
+  adb shell input motionevent MOVE 150 $((MY+40)); sleep 0.4
+  adb shell input motionevent MOVE 260 $((MY+40)); sleep 0.4
+  adb shell input motionevent MOVE 120 $((MY+120)); sleep 0.8
+  shot SELECTDRAG
+  adb shell input motionevent UP 120 $((MY+120)); sleep 1
+  adb shell input keyevent KEYCODE_BACK; sleep 1
+  tapt "Masonry"; sleep 3
+  shot MASONRY
+  tapt "Metro"; sleep 3
+  shot METRO
+  tapt "Grid"; sleep 2
+  adb shell input tap 40 $((MY+40)); sleep 4
   shot VIEWER
   adb shell input swipe 280 320 40 320 250; sleep 2
   shot VIEWER2
