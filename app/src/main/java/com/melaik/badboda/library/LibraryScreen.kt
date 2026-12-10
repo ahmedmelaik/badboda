@@ -187,7 +187,11 @@ fun LibraryScreen(
     val settings by AppSettings.flow.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
     var videos by remember { mutableStateOf(VideoLibrary.cached()) }
-    LaunchedEffect(reload) { videos = VideoLibrary.load(context) }
+    var refreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(reload) {
+        videos = VideoLibrary.load(context)
+        refreshing = false
+    }
     var path by rememberSaveable { mutableStateOf<String?>(null) }
     var showView by remember { mutableStateOf(false) }
 
@@ -223,7 +227,9 @@ fun LibraryScreen(
     // ---- selection and actions ----
     var selected by remember { mutableStateOf(setOf<Long>()) }
     val selecting = selected.isNotEmpty()
-    val chosen = shown.filter { it.id in selected }
+    // a video whose swipe actions were used, acted on alone
+    var swipeTarget by remember { mutableStateOf<Video?>(null) }
+    val chosen = swipeTarget?.let { listOf(it) } ?: shown.filter { it.id in selected }
     LaunchedEffect(dir) { selected = emptySet() }
     BackHandler(enabled = selecting) { selected = emptySet() }
     val setBar = LocalTopLevelBottomBarVisibleSetter.current
@@ -296,6 +302,7 @@ fun LibraryScreen(
     }
 
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
+    LaunchedEffect(dialog) { if (dialog == null) swipeTarget = null }
     var folderInfo by remember { mutableStateOf<String?>(null) }
     val folderPaths = remember(all) { byFolder.keys.toList() }
     val copiedText = stringResource(R.string.lib_done_copied)
@@ -339,6 +346,15 @@ fun LibraryScreen(
                 VideoLayout.LIST -> (width.value / 420).toInt().coerceIn(1, 3)
             }
             val bottom = LocalNavigationBottomPadding.current
+            // pull down to look for new videos
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    refresh()
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) {
             LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = if (selecting) 170.dp else bottom + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -381,7 +397,7 @@ fun LibraryScreen(
                                     folder = f,
                                     asRow = folderList,
                                     modifier = Modifier.weight(1f),
-                                    isLast = lastFolder != null && (lastFolder == f.path || lastFolder.startsWith(f.path + "/")),
+                                    isLast = lastFolder == f.path,
                                     newCount = remember(f.path, all, seenChanges) { FolderSeen.newCount(context, f.path, all, exact = !tree) },
                                     onClick = { if (swiped != null) swiped = null else path = f.path },
                                     onInfo = { folderInfo = f.path; swiped = null },
@@ -409,6 +425,29 @@ fun LibraryScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(if (settings.videoLayout == VideoLayout.GRID) 8.dp else 14.dp)) {
                             row.forEach { v ->
                                 val i = shown.indexOf(v)
+                                val swipeKey = "v:" + v.id
+                                SwipeReveal(
+                                    revealed = swiped == swipeKey && !selecting,
+                                    onReveal = { open -> swiped = if (open && !selecting) swipeKey else null },
+                                    vertical = settings.videoLayout != VideoLayout.LIST,
+                                    actions = listOf(
+                                        Triple(Icons.Rounded.Delete, stringResource(R.string.lib_delete)) {
+                                            swiped = null
+                                            swipeTarget = v
+                                            dialog = LibraryDialog.Delete
+                                        },
+                                        Triple(Icons.Rounded.Lock, stringResource(R.string.locker)) {
+                                            swiped = null
+                                            hideInLocker(listOf(v))
+                                        },
+                                        Triple(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist)) {
+                                            swiped = null
+                                            swipeTarget = v
+                                            dialog = LibraryDialog.Playlist
+                                        },
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                ) {
                                 VideoItem(
                                     video = v,
                                     layout = settings.videoLayout,
@@ -416,9 +455,11 @@ fun LibraryScreen(
                                     isLast = v.uri.toString() == lastKey,
                                     selecting = selecting,
                                     checked = v.id in selected,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.fillMaxWidth(),
                                     onClick = {
-                                        if (selecting) {
+                                        if (swiped != null) {
+                                            swiped = null
+                                        } else if (selecting) {
                                             selected = if (v.id in selected) selected - v.id else selected + v.id
                                         } else {
                                             onPlay(shown, i)
@@ -426,11 +467,13 @@ fun LibraryScreen(
                                     },
                                     onLongClick = { selected = selected + v.id },
                                 )
+                                }
                             }
                             repeat(videoCols - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
+            }
             }
         }
         // actions for the selected videos, at the bottom so they're always in reach
