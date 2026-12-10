@@ -300,10 +300,31 @@ if [ -n "$M" ]; then
   shot EDSAVED
   adb shell input swipe 280 320 40 320 250; sleep 2
   shot VIEWER2
+  echo "=== AI ENHANCE ==="
+  tapd "AI enhance"; sleep 2
+  shot AIMENU
+  tapt "Denoise"; sleep 20
+  shot AIRUN
+  for i in $(seq 1 30); do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+    grep -q "AI enhance" u.xml || break
+    sleep 10
+  done
+  shot AIDONE
+  adb logcat -d | grep -iE "onnx|ort" | grep -vE "port|sort|short|effort" | tail -15
+  shot VIEWER2
   adb shell input keyevent KEYCODE_BACK; sleep 2
 fi
 tapt "Albums"; sleep 3
 shot ALBUMS
+echo "=== SORT ==="
+tapd "Videos"; sleep 3
+tapd "Sort by"; sleep 2
+tapt "Size"; sleep 1
+tapt "Largest first"; sleep 1
+shot SORTDIALOG
+tapt "OK"; sleep 2
+shot SORTED
 # ---- Arabic ----
 tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3

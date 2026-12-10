@@ -26,6 +26,21 @@ android {
         }
     }
 
+    // one APK per CPU type: the AI runtime is large, so a universal APK would carry it four times
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
+    packaging {
+        // compressed native libraries keep the download small
+        jniLibs.useLegacyPackaging = true
+    }
+
     androidResources {
         // the AI models are memory-mapped straight from the APK
         noCompress += "onnx"
