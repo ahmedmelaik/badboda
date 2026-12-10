@@ -239,6 +239,13 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml
 MB=$(grep -o 'text="Cover Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tail -1)
 echo "MINI PLAYER: $MB"; [ -n "$MB" ] && tapb "$MB"; sleep 5
 shot NOWPLAYING
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tapd "Videos"; sleep 3
+shot MINIVIDEO
+tapd "Photos"; sleep 3
+shot MINIPHOTOS
+tapd "Close player"; sleep 2
+shot MINICLOSED
 # ---- resume question when a watched video is opened again ----
 adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/test.mp4 -t video/mp4 -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity >/dev/null
 sleep 5
