@@ -26,26 +26,6 @@ android {
         }
     }
 
-    // one APK per CPU type: the AI runtime is large, so a universal APK would carry it four times
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = false
-        }
-    }
-
-    packaging {
-        // compressed native libraries keep the download small
-        jniLibs.useLegacyPackaging = true
-    }
-
-    androidResources {
-        // the AI models are memory-mapped straight from the APK
-        noCompress += "onnx"
-    }
-
     lint {
         // the lint pass at release time runs out of memory on the build machine
         checkReleaseBuilds = false
@@ -94,7 +74,6 @@ dependencies {
     implementation(libs.coil.network)
     implementation(libs.media3.transformer)
     implementation(libs.compose.google.fonts)
-    implementation(libs.onnxruntime.android)
     // FFmpeg audio decoders (DTS, TrueHD, AC3...), built in CI from Media3 + LGPL FFmpeg
     implementation(libs.media3.decoder)
     if (file("libs/media3-decoder-ffmpeg.aar").exists()) {

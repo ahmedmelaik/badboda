@@ -379,15 +379,7 @@
     <string name="sort_longest">Longest first</string>
     <string name="sort_smallest">Smallest first</string>
     <string name="sort_largest">Largest first</string>
-    <string name="ai_title">AI enhance</string>
-    <string name="ai_denoise">Denoise</string>
-    <string name="ai_denoise_desc">Clean up grain and noise</string>
-    <string name="ai_upscale">Upscale ×4</string>
-    <string name="ai_upscale_desc">4× the resolution, sharper details</string>
-    <string name="ai_on_device">Runs on your phone, nothing is uploaded. A new copy is saved in Pictures/Badboda.</string>
-    <string name="ai_wait">This can take a minute or two on big photos.</string>
-    <string name="ai_saved">Saved to Pictures/Badboda</string>
-    <string name="ai_failed">Couldn\'t enhance this photo</string>
     <string name="about_credits">Open-source credits</string>
     <string name="about_credits_note">Tap an item to open its source and full license.</string>
+    <string name="music_close_player">Close player</string>
 </resources>

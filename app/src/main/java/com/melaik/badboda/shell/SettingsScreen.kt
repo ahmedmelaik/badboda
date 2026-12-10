@@ -409,22 +409,6 @@ private fun <T> Choices(
 
 /** Third-party models and libraries, with their licenses and where they come from. */
 private val CREDITS = listOf(
-    Triple(
-        "1xDeNoise_realplksr_otf — Philip Hofmann (Phhofm)",
-        "AI Denoise model · CC BY 4.0 · converted to ONNX, unmodified weights",
-        "https://openmodeldb.info/models/1x-DeNoise-realplksr-otf",
-    ),
-    Triple(
-        "RealPLKSR architecture — Helaman / dslisleedh",
-        "MIT License",
-        "https://github.com/dslisleedh/PLKSR",
-    ),
-    Triple(
-        "Real-ESRGAN x4plus — © 2021 Xintao Wang et al.",
-        "AI Upscale ×4 model · BSD 3-Clause License",
-        "https://github.com/xinntao/Real-ESRGAN",
-    ),
-    Triple("ONNX Runtime — © Microsoft Corporation", "MIT License", "https://github.com/microsoft/onnxruntime"),
     Triple("FFmpeg", "LGPL v2.1+ · audio decoders", "https://ffmpeg.org"),
     Triple("AndroidX Media3, Jetpack Compose", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
     Triple("Coil", "Apache License 2.0", "https://github.com/coil-kt/coil"),

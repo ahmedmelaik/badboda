@@ -6,6 +6,3 @@
 -dontwarn org.jaudiotagger.**
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
-
-# ONNX Runtime calls into these from native code
--keep class ai.onnxruntime.** { *; }

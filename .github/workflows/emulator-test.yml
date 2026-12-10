@@ -36,7 +36,7 @@ jobs:
         run: |
           TAG="${{ inputs.tag }}"
           if [ -z "$TAG" ]; then TAG=$(gh release view -R ${{ github.repository }} --json tagName -q .tagName); fi
-          gh release download "$TAG" -R ${{ github.repository }} -p "*-x86_64.apk" -O app.apk
+          gh release download "$TAG" -R ${{ github.repository }} -p "*.apk" -O app.apk
           ls -la app.apk
 
       - name: Make a test video

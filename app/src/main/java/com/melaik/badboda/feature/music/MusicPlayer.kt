@@ -228,6 +228,14 @@ class MusicPlayerState {
     }
 
     fun next() = controller?.seekToNextMediaItem()
+
+    /** Stops the music and clears the queue, which hides the mini player. */
+    fun close() {
+        controller?.run {
+            stop()
+            clearMediaItems()
+        }
+    }
     fun previous() = controller?.seekToPreviousMediaItem()
     fun seekTo(ms: Long) = controller?.seekTo(ms)
     fun playAt(index: Int) = controller?.run {

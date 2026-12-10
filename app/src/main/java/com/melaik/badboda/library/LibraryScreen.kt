@@ -1000,7 +1000,15 @@ private fun VideoItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(if (layout == VideoLayout.GRID) 14.dp else 20.dp)
-    val titleColor = if (isLast) colors.primary else colors.onSurface
+    val context = LocalContext.current
+    val status = remember(video.uri, changes) { PlaybackMemory.status(context, video.uri.toString()) }
+    // where you are at a glance: last played, half-watched, finished
+    val titleColor = when {
+        isLast -> colors.primary
+        status == PlaybackMemory.Status.IN_PROGRESS -> colors.tertiary
+        status == PlaybackMemory.Status.WATCHED -> colors.onSurface.copy(alpha = 0.45f)
+        else -> colors.onSurface
+    }
     val border = if (checked) Modifier.border(3.dp, colors.primary, shape) else Modifier
     val click = Modifier.pressAndStretch(onClick = onClick, onLongClick = onLongClick).clip(shape)
 

@@ -127,8 +127,14 @@ fun AppShell(
     }
     val navigateUp: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
 
+    // keep the music mini player in reach on the other tabs too
+    val musicController by com.melaik.badboda.feature.music.BadbodaMusic.controller.collectAsState()
+    val showMini = musicController != null && (top == VideoRoute || top == PhotosRoute) && barVisible
+    val musicState = if (musicController != null) com.melaik.badboda.feature.music.rememberMusicPlayerState() else null
+    val miniVisible = showMini && musicState?.hasMedia == true
+
     CompositionLocalProvider(
-        LocalNavigationBottomPadding provides if (onTab) 96.dp else 0.dp,
+        LocalNavigationBottomPadding provides if (onTab) (if (miniVisible) 172.dp else 96.dp) else 0.dp,
         LocalTopLevelBottomBarVisibleSetter provides { barVisible = it },
     ) {
         Box(Modifier.fillMaxSize()) {
@@ -198,6 +204,14 @@ fun AppShell(
                     }
                 },
             )
+            if (miniVisible && musicState != null) {
+                com.melaik.badboda.feature.music.MiniPlayer(
+                    state = musicState,
+                    onOpen = { backStack.add(com.melaik.badboda.feature.music.MusicNowPlayingRoute) },
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                        .padding(horizontal = 12.dp).padding(bottom = 96.dp + 8.dp),
+                )
+            }
             AnimatedVisibility(
                 visible = onTab && barVisible,
                 enter = fadeIn() + slideInVertically { it },

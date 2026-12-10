@@ -1,5 +1,6 @@
 package com.melaik.badboda.feature.music
 
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -190,6 +191,13 @@ fun MiniPlayer(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 iconTint = MaterialTheme.colorScheme.onSurface,
             )
+            androidx.compose.material3.IconButton(onClick = state::close, modifier = Modifier.size(34.dp)) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Close,
+                    contentDescription = androidx.compose.ui.res.stringResource(com.melaik.badboda.R.string.music_close_player),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Box(
             modifier = Modifier
