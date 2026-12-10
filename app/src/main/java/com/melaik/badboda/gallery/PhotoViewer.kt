@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -91,6 +92,7 @@ fun PhotoViewer(album: String?, startId: Long, onBack: () -> Unit, onEdit: (Phot
     var bars by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<Photo?>(null) }
+    var enhance by remember { mutableStateOf<Photo?>(null) }
     val current = photos.getOrNull(pager.currentPage)
     val deletedText = stringResource(R.string.photo_deleted)
 
@@ -157,6 +159,7 @@ fun PhotoViewer(album: String?, startId: Long, onBack: () -> Unit, onEdit: (Phot
                     }
                 }
                 BarButton(Icons.Rounded.Edit, stringResource(R.string.lib_edit)) { if (p != null) onEdit(p) }
+                BarButton(Icons.Rounded.AutoAwesome, stringResource(R.string.ai_title)) { enhance = p }
                 BarButton(Icons.Rounded.Wallpaper, stringResource(R.string.photo_set_as)) {
                     if (p != null) {
                         runCatching {
@@ -185,6 +188,8 @@ fun PhotoViewer(album: String?, startId: Long, onBack: () -> Unit, onEdit: (Phot
             }
         }
     }
+
+    enhance?.let { p -> com.melaik.badboda.gallery.ai.AiEnhanceDialog(p) { enhance = null } }
 
     confirmDelete?.let { p ->
         AlertDialog(

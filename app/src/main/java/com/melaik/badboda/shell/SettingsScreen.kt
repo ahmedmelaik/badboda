@@ -277,6 +277,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 6.dp),
                 )
+                Credits()
                 Text(
                     stringResource(R.string.shell_version, version),
                     style = MaterialTheme.typography.bodySmall,
@@ -404,4 +405,60 @@ private fun <T> Choices(
             }
         }
     }
+}
+
+/** Third-party models and libraries, with their licenses and where they come from. */
+private val CREDITS = listOf(
+    Triple(
+        "1xDeNoise_realplksr_otf — Philip Hofmann (Phhofm)",
+        "AI Denoise model · CC BY 4.0 · converted to ONNX, unmodified weights",
+        "https://openmodeldb.info/models/1x-DeNoise-realplksr-otf",
+    ),
+    Triple(
+        "RealPLKSR architecture — Helaman / dslisleedh",
+        "MIT License",
+        "https://github.com/dslisleedh/PLKSR",
+    ),
+    Triple(
+        "Real-ESRGAN x4plus — © 2021 Xintao Wang et al.",
+        "AI Upscale ×4 model · BSD 3-Clause License",
+        "https://github.com/xinntao/Real-ESRGAN",
+    ),
+    Triple("ONNX Runtime — © Microsoft Corporation", "MIT License", "https://github.com/microsoft/onnxruntime"),
+    Triple("FFmpeg", "LGPL v2.1+ · audio decoders", "https://ffmpeg.org"),
+    Triple("AndroidX Media3, Jetpack Compose", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
+    Triple("Coil", "Apache License 2.0", "https://github.com/coil-kt/coil"),
+    Triple("jaudiotagger", "LGPL v2.1", "https://bitbucket.org/ijabz/jaudiotagger"),
+    Triple("Google Fonts", "SIL Open Font License / Apache 2.0", "https://fonts.google.com"),
+)
+
+@androidx.compose.runtime.Composable
+private fun Credits() {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Text(
+        stringResource(R.string.about_credits),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    )
+    CREDITS.forEach { (name, license, url) ->
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                .clickable { runCatching { uri.openUri(url) } }
+                .padding(vertical = 5.dp),
+        ) {
+            Text(name, style = MaterialTheme.typography.bodySmall)
+            Text(
+                license,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.about_credits_note),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 6.dp),
+    )
 }

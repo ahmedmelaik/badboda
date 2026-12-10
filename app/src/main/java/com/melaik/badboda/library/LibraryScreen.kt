@@ -35,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -126,7 +127,15 @@ fun PermissionScreen(onAllow: () -> Unit) {
 }
 
 /** One folder on screen: where it is, its name and how many videos are inside (and below it). */
-private data class FolderEntry(val path: String, val name: String, val count: Int, val size: Long = 0, val latest: Long = 0)
+private data class FolderEntry(
+    val path: String,
+    val name: String,
+    val count: Int,
+    val size: Long = 0,
+    val latest: Long = 0,
+    val durationMs: Long = 0,
+    val keys: List<String> = emptyList(),
+)
 
 private fun entryOf(path: String, videos: List<Video>) = FolderEntry(
     path = path,
@@ -134,7 +143,33 @@ private fun entryOf(path: String, videos: List<Video>) = FolderEntry(
     count = videos.size,
     size = videos.sumOf { it.sizeBytes },
     latest = videos.maxOfOrNull { it.dateAdded } ?: 0,
+    durationMs = videos.sumOf { it.durationMs },
+    keys = videos.map { it.uri.toString() },
 )
+
+/** Orders videos by the chosen sort. */
+private fun sortVideos(context: android.content.Context, list: List<Video>, by: com.melaik.badboda.settings.VideoSort, asc: Boolean): List<Video> {
+    val sorted = when (by) {
+        com.melaik.badboda.settings.VideoSort.NAME -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        com.melaik.badboda.settings.VideoSort.DATE -> list.sortedBy { it.dateAdded }
+        com.melaik.badboda.settings.VideoSort.PLAYED -> list.sortedBy { PlaybackMemory.lastPlayedAt(context, it.uri.toString()) }
+        com.melaik.badboda.settings.VideoSort.DURATION -> list.sortedBy { it.durationMs }
+        com.melaik.badboda.settings.VideoSort.TYPE -> list.sortedWith(compareBy<Video> { it.extension }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        com.melaik.badboda.settings.VideoSort.SIZE -> list.sortedBy { it.sizeBytes }
+    }
+    return if (asc) sorted else sorted.reversed()
+}
+
+private fun sortFolders(context: android.content.Context, list: List<FolderEntry>, by: com.melaik.badboda.settings.VideoSort, asc: Boolean): List<FolderEntry> {
+    val sorted = when (by) {
+        com.melaik.badboda.settings.VideoSort.DATE -> list.sortedBy { it.latest }
+        com.melaik.badboda.settings.VideoSort.PLAYED -> list.sortedBy { f -> f.keys.maxOfOrNull { PlaybackMemory.lastPlayedAt(context, it) } ?: 0L }
+        com.melaik.badboda.settings.VideoSort.DURATION -> list.sortedBy { it.durationMs }
+        com.melaik.badboda.settings.VideoSort.SIZE -> list.sortedBy { it.size }
+        else -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    }
+    return if (asc) sorted else sorted.reversed()
+}
 
 /** The video library: folders, then videos, in the layout the user picked. */
 @Composable
@@ -162,17 +197,23 @@ fun LibraryScreen(
 
     // what's on screen right now
     val dir = path ?: home
-    val folders: List<FolderEntry> = remember(all, dir, tree) {
-        when {
+    val playChanges by PlaybackMemory.changes.collectAsState()
+    val folders: List<FolderEntry> = remember(all, dir, tree, settings.sort, settings.sortAscending, playChanges) {
+        val raw = when {
             !tree && dir == null -> byFolder.map { (p, v) -> entryOf(p, v) }
             !tree -> emptyList()
             dir == null -> roots.map { r -> entryOf(r, all.filter { it.folderPath.startsWith(r) }) }
             else -> childFolders(dir, byFolder)
-        }.sortedBy { it.name.lowercase() }
+        }
+        sortFolders(context, raw, settings.sort, settings.sortAscending)
     }
-    val shown: List<Video> = remember(all, dir) {
-        if (dir == null) emptyList() else byFolder[dir].orEmpty().sortedBy { it.title.lowercase() }
+    val shown: List<Video> = remember(all, dir, settings.sort, settings.sortAscending, playChanges) {
+        if (dir == null) emptyList() else sortVideos(context, byFolder[dir].orEmpty(), settings.sort, settings.sortAscending)
     }
+    // opening a folder: its videos are no longer "new"
+    LaunchedEffect(dir, all) { if (dir != null && all.isNotEmpty()) FolderSeen.markSeen(context, dir) }
+    val seenChanges by FolderSeen.changes.collectAsState()
+    var showSort by remember { mutableStateOf(false) }
     val atTop = path == null || (tree && path == home)
 
     BackHandler(enabled = !atTop) { path = parentOf(dir, tree, home, roots) }
@@ -293,37 +334,12 @@ fun LibraryScreen(
             }
             val bottom = LocalNavigationBottomPadding.current
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = if (selecting) 170.dp else bottom + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             ) {
                 item(key = "header") {
-                    if (selecting) {
-                        SelectionBar(
-                            count = selected.size,
-                            onClose = { selected = emptySet() },
-                            onSelectAll = { selected = shown.map { it.id }.toSet() },
-                            single = chosen.size == 1,
-                            onCopy = { dialog = LibraryDialog.CopyTo },
-                            onCut = { dialog = LibraryDialog.MoveTo },
-                            onDelete = { dialog = LibraryDialog.Delete },
-                            onRename = { dialog = LibraryDialog.Rename },
-                            onEdit = {
-                                chosen.firstOrNull()?.let(onEdit)
-                                selected = emptySet()
-                            },
-                            onInfo = { dialog = LibraryDialog.Info },
-                            onPlaylist = { dialog = LibraryDialog.Playlist },
-                            onLocker = { hideInLocker(chosen) },
-                            onShare = {
-                                val send = Intent(Intent.ACTION_SEND_MULTIPLE)
-                                    .setType("video/*")
-                                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(chosen.map { it.uri }))
-                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                context.startActivity(Intent.createChooser(send, null))
-                            },
-                        )
-                    } else {
+                    run {
                         val title = when {
                             atTop -> stringResource(R.string.app_name)
                             else -> dir?.let { com.melaik.badboda.core.common.StorageNames.label(it) }.orEmpty()
@@ -336,10 +352,11 @@ fun LibraryScreen(
                             },
                             onSearch = onSearch,
                             onView = { showView = true },
+                            onSort = { showSort = true },
                         )
                     }
                 }
-                if (atTop && !selecting) item(key = "home") { header() }
+                if (atTop) item(key = "home") { header() }
                 if (all.isEmpty()) {
                     item(key = "empty") {
                         Text(
@@ -349,7 +366,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                if (folders.isNotEmpty() && !selecting) {
+                if (folders.isNotEmpty()) {
                     if (shown.isNotEmpty()) item(key = "fh") { SectionTitle(stringResource(R.string.lib_folders_section)) }
                     items(folders.chunked(folderCols), key = { "f:" + it.first().path }) { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(if (folderList) 12.dp else 10.dp)) {
@@ -358,6 +375,7 @@ fun LibraryScreen(
                                     folder = f,
                                     asRow = folderList,
                                     modifier = Modifier.weight(1f),
+                                    newCount = remember(f.path, all, seenChanges) { FolderSeen.newCount(context, f.path, all, exact = !tree) },
                                     onClick = { if (swiped != null) swiped = null else path = f.path },
                                     onInfo = { folderInfo = f.path; swiped = null },
                                     revealed = swiped == f.path,
@@ -379,7 +397,7 @@ fun LibraryScreen(
                     }
                 }
                 if (shown.isNotEmpty()) {
-                    if (folders.isNotEmpty() && !selecting) item(key = "vh") { SectionTitle(stringResource(R.string.lib_videos_section)) }
+                    if (folders.isNotEmpty()) item(key = "vh") { SectionTitle(stringResource(R.string.lib_videos_section)) }
                     items(shown.chunked(videoCols), key = { "v:" + it.first().id }) { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(if (settings.videoLayout == VideoLayout.GRID) 8.dp else 14.dp)) {
                             row.forEach { v ->
@@ -408,6 +426,48 @@ fun LibraryScreen(
                 }
             }
         }
+        // actions for the selected videos, at the bottom so they're always in reach
+        androidx.compose.animation.AnimatedVisibility(
+            visible = selecting,
+            enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            SelectionBar(
+                count = selected.size,
+                onClose = { selected = emptySet() },
+                onSelectAll = { selected = shown.map { it.id }.toSet() },
+                single = chosen.size == 1,
+                onCopy = { dialog = LibraryDialog.CopyTo },
+                onCut = { dialog = LibraryDialog.MoveTo },
+                onDelete = { dialog = LibraryDialog.Delete },
+                onRename = { dialog = LibraryDialog.Rename },
+                onEdit = {
+                    chosen.firstOrNull()?.let(onEdit)
+                    selected = emptySet()
+                },
+                onInfo = { dialog = LibraryDialog.Info },
+                onPlaylist = { dialog = LibraryDialog.Playlist },
+                onLocker = { hideInLocker(chosen) },
+                onShare = {
+                    val send = Intent(Intent.ACTION_SEND_MULTIPLE)
+                        .setType("video/*")
+                        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(chosen.map { it.uri }))
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.startActivity(Intent.createChooser(send, null))
+                },
+            )
+        }
+    }
+
+    if (showSort) {
+        SortDialog(
+            sort = settings.sort,
+            ascending = settings.sortAscending,
+            onSort = { v -> AppSettings.update { it.copy(sort = v) } },
+            onAscending = { a -> AppSettings.update { it.copy(sortAscending = a) } },
+            onDismiss = { showSort = false },
+        )
     }
 
     if (showView) {
@@ -600,6 +660,7 @@ private fun Header(
     onBack: (() -> Unit)?,
     onSearch: () -> Unit,
     onView: () -> Unit,
+    onSort: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 6.dp),
@@ -621,6 +682,7 @@ private fun Header(
             }
         }
         IconButton(onClick = onSearch) { Icon(Icons.Rounded.Search, stringResource(R.string.lib_search)) }
+        IconButton(onClick = onSort) { Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort_title)) }
         IconButton(onClick = onView) { Icon(Icons.Rounded.GridView, stringResource(R.string.lib_view)) }
     }
 }
@@ -641,32 +703,101 @@ private fun SelectionBar(
     onLocker: () -> Unit,
     onShare: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(10.dp)
+            .clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(vertical = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
             IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, null) }
             Text(
                 stringResource(R.string.lib_selected, count),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onSelectAll) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.lib_select_all)) }
         }
-        androidx.compose.foundation.layout.FlowRow(
-            Modifier.padding(top = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            ActionChip(Icons.Rounded.ContentCopy, stringResource(R.string.lib_copy), onCopy)
-            ActionChip(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.lib_cut), onCut)
-            ActionChip(Icons.Rounded.Delete, stringResource(R.string.lib_delete), onDelete)
-            if (single) ActionChip(Icons.Rounded.DriveFileRenameOutline, stringResource(R.string.lib_rename), onRename)
-            if (single) ActionChip(Icons.Rounded.Edit, stringResource(R.string.lib_edit), onEdit)
-            if (single) ActionChip(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo)
-            ActionChip(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist), onPlaylist)
-            ActionChip(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker)
-            ActionChip(Icons.Rounded.Share, stringResource(R.string.lib_share), onShare)
+            BarAction(Icons.Rounded.ContentCopy, stringResource(R.string.lib_copy), onCopy)
+            BarAction(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.lib_cut), onCut)
+            BarAction(Icons.Rounded.Delete, stringResource(R.string.lib_delete), onDelete)
+            if (single) BarAction(Icons.Rounded.DriveFileRenameOutline, stringResource(R.string.lib_rename), onRename)
+            if (single) BarAction(Icons.Rounded.Edit, stringResource(R.string.lib_edit), onEdit)
+            if (single) BarAction(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo)
+            BarAction(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist), onPlaylist)
+            BarAction(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker)
+            BarAction(Icons.Rounded.Share, stringResource(R.string.lib_share), onShare)
         }
     }
+}
+
+@Composable
+private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+/** Sort by name, date, last played, length, type or size, in either direction. */
+@Composable
+private fun SortDialog(
+    sort: com.melaik.badboda.settings.VideoSort,
+    ascending: Boolean,
+    onSort: (com.melaik.badboda.settings.VideoSort) -> Unit,
+    onAscending: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val S = com.melaik.badboda.settings.VideoSort
+    val options = listOf(
+        S.NAME to R.string.sort_name, S.DATE to R.string.sort_date, S.PLAYED to R.string.sort_played,
+        S.DURATION to R.string.sort_duration, S.TYPE to R.string.sort_type, S.SIZE to R.string.sort_size,
+    )
+    val directions = when (sort) {
+        S.NAME, S.TYPE -> R.string.sort_az to R.string.sort_za
+        S.DATE -> R.string.sort_oldest to R.string.sort_newest
+        S.PLAYED -> R.string.sort_played_long_ago to R.string.sort_played_recently
+        S.DURATION -> R.string.sort_shortest to R.string.sort_longest
+        S.SIZE -> R.string.sort_smallest to R.string.sort_largest
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.lib_ok)) } },
+        title = { Text(stringResource(R.string.sort_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    options.forEach { (value, label) -> SortChip(stringResource(label), value == sort) { onSort(value) } }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SortChip("↑ " + stringResource(directions.first), ascending) { onAscending(true) }
+                    SortChip("↓ " + stringResource(directions.second), !ascending) { onAscending(false) }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun SortChip(label: String, on: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.clip(RoundedCornerShape(50))
+            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
@@ -692,6 +823,7 @@ private fun FolderCard(
     onReveal: (Boolean) -> Unit,
     onExclude: () -> Unit,
     onLocker: () -> Unit,
+    newCount: Int = 0,
 ) {
     SwipeReveal(
         revealed = revealed,
@@ -704,12 +836,12 @@ private fun FolderCard(
         ),
         modifier = modifier,
     ) {
-        FolderCardFace(folder, asRow, onClick, onInfo)
+        FolderCardFace(folder, asRow, onClick, onInfo, newCount)
     }
 }
 
 @Composable
-private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> Unit, onInfo: () -> Unit) {
+private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> Unit, onInfo: () -> Unit, newCount: Int = 0) {
     val modifier = Modifier.fillMaxWidth()
     val press = Modifier.pressAndStretch(onClick = onClick, onLongClick = {}, onLongRelease = onInfo)
     val colors = MaterialTheme.colorScheme
@@ -725,7 +857,16 @@ private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> U
                 modifier = Modifier.width(64.dp).aspectRatio(1.2f),
             )
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(folder.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        folder.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (newCount > 0) NewBadge(newCount, Modifier.padding(start = 8.dp))
+                }
                 Text(
                     stringResource(R.string.videos_count, folder.count) + "  ·  " + formatSize(folder.size),
                     style = MaterialTheme.typography.bodySmall,
@@ -758,6 +899,7 @@ private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> U
                     .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f))
                     .padding(horizontal = 7.dp, vertical = 2.dp),
             )
+            if (newCount > 0) NewBadge(newCount, Modifier.align(Alignment.TopEnd).padding(7.dp))
         }
         Text(
             folder.name,
@@ -988,4 +1130,17 @@ fun VideoRow(video: Video, onClick: () -> Unit, trailing: @Composable () -> Unit
         }
         trailing()
     }
+}
+
+/** "3 new" pill on a folder with videos added since it was last opened. */
+@Composable
+private fun NewBadge(count: Int, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.lib_new_count, count),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onPrimary,
+        maxLines = 1,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }

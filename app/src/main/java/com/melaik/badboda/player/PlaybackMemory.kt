@@ -20,6 +20,9 @@ object PlaybackMemory {
 
     enum class Status { NEW, IN_PROGRESS, WATCHED }
 
+    /** When the video was last played (0 = never). */
+    fun lastPlayedAt(context: Context, key: String): Long = prefs(context).getLong("$key#t", 0L)
+
     fun status(context: Context, key: String): Status {
         val p = prefs(context)
         return when {
@@ -59,6 +62,7 @@ object PlaybackMemory {
         asLastPlayed: Boolean = true,
     ) {
         val e = prefs(context).edit()
+        if (asLastPlayed) e.putLong("$key#t", System.currentTimeMillis())
         if (asLastPlayed) e.putString("#last_uri", key).putString("#last_title", title ?: key.substringAfterLast('/'))
         // near the end counts as finished: start from the beginning next time
         if (durationMs > 0 && positionMs > durationMs - 3_000) {

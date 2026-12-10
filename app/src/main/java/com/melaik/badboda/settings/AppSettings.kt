@@ -20,6 +20,9 @@ enum class ResumeMode { ASK, RESUME, START }
 /** HARDWARE: the phone's decoders only. HYBRID: phone first, FFmpeg when it can't (AC3, DTS…). SOFTWARE: software first. */
 enum class DecoderMode { HYBRID, HARDWARE, SOFTWARE }
 
+/** How videos (and folders) are ordered. */
+enum class VideoSort { NAME, DATE, PLAYED, DURATION, TYPE, SIZE }
+
 enum class SubtitleFont { DEFAULT, SANS, SERIF, MONO, BOLD }
 
 enum class SubtitleBackground { NONE, OUTLINE, SHADOW, BOX }
@@ -50,6 +53,8 @@ data class Settings(
     val subBackground: SubtitleBackground = SubtitleBackground.OUTLINE,
     val subSize: Float = 1f,
     val subEncoding: String = "auto",
+    val sort: VideoSort = VideoSort.NAME,
+    val sortAscending: Boolean = true,
 )
 
 /** App settings kept in one small preferences file, observable from the UI. */
@@ -95,6 +100,8 @@ object AppSettings {
                 .getOrDefault(SubtitleBackground.OUTLINE),
             subSize = p.getFloat("sub_size", 1f),
             subEncoding = p.getString("sub_encoding", "auto") ?: "auto",
+            sort = runCatching { VideoSort.valueOf(p.getString("sort", null)!!) }.getOrDefault(VideoSort.NAME),
+            sortAscending = p.getBoolean("sort_asc", true),
         )
     }
 
@@ -120,6 +127,8 @@ object AppSettings {
             ?.putString("sub_bg", new.subBackground.name)
             ?.putFloat("sub_size", new.subSize)
             ?.putString("sub_encoding", new.subEncoding)
+            ?.putString("sort", new.sort.name)
+            ?.putBoolean("sort_asc", new.sortAscending)
             ?.apply()
     }
 }

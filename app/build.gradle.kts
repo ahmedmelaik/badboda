@@ -26,6 +26,11 @@ android {
         }
     }
 
+    androidResources {
+        // the AI models are memory-mapped straight from the APK
+        noCompress += "onnx"
+    }
+
     lint {
         // the lint pass at release time runs out of memory on the build machine
         checkReleaseBuilds = false
@@ -74,6 +79,7 @@ dependencies {
     implementation(libs.coil.network)
     implementation(libs.media3.transformer)
     implementation(libs.compose.google.fonts)
+    implementation(libs.onnxruntime.android)
     // FFmpeg audio decoders (DTS, TrueHD, AC3...), built in CI from Media3 + LGPL FFmpeg
     implementation(libs.media3.decoder)
     if (file("libs/media3-decoder-ffmpeg.aar").exists()) {
