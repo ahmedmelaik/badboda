@@ -328,6 +328,11 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".player.VlcPlayerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:exported="false"
+            android:theme="@style/Theme.Badboda.Player" />
         <service
             android:name=".feature.music.MusicService"
             android:exported="true"

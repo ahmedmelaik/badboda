@@ -44,6 +44,9 @@ object PlaybackMemory {
 
     data class Last(val uri: String, val title: String, val progress: Float?)
 
+    /** The last video that was played, finished or not. */
+    fun lastUri(context: Context): String? = prefs(context).getString("#last_uri", null)
+
     /** The last video that was played, for the "continue watching" card. */
     fun last(context: Context): Last? {
         val p = prefs(context)

@@ -6,3 +6,6 @@
 -dontwarn org.jaudiotagger.**
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
+
+# libVLC is called from native code
+-keep class org.videolan.libvlc.** { *; }

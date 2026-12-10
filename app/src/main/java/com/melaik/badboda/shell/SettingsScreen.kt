@@ -410,6 +410,7 @@ private fun <T> Choices(
 /** Third-party models and libraries, with their licenses and where they come from. */
 private val CREDITS = listOf(
     Triple("FFmpeg", "LGPL v2.1+ · audio decoders", "https://ffmpeg.org"),
+    Triple("libVLC (VLC engine) — VideoLAN", "LGPL v2.1+ · plays WMV, RMVB and other formats · unmodified", "https://code.videolan.org/videolan/vlc-android"),
     Triple("AndroidX Media3, Jetpack Compose", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
     Triple("Coil", "Apache License 2.0", "https://github.com/coil-kt/coil"),
     Triple("jaudiotagger", "LGPL v2.1", "https://bitbucket.org/ijabz/jaudiotagger"),

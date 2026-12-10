@@ -123,6 +123,26 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                 fitOrientation(videoSize)
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) = updatePipParams()
+
+            // formats the main player can't read or decode go to the VLC engine
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                val code = error.errorCode
+                val unsupported = code == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+                    code == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+                    code == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
+                    code == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
+                    code == androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+                    code == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED
+                if (unsupported) openInVlc(exo.currentMediaItem)
+            }
+
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                // a video track that no decoder here can show (e.g. WMV3 inside AVI/MKV)
+                val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+                if (video.isNotEmpty() && video.none { g -> (0 until g.length).any { g.isTrackSupported(it) } }) {
+                    openInVlc(exo.currentMediaItem)
+                }
+            }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 // the previous video played to its end: mark it as watched
                 val previous = currentKey
@@ -205,6 +225,10 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             else -> saved
         }
         forceResume = false
+        if (fileExtension(Uri.parse(items[start].mediaId)) in VlcPlayerActivity.VLC_ONLY) {
+            openInVlc(items[start])
+            return
+        }
         exo.setMediaItems(items, start, startPos)
         exo.prepare()
         // wait for the answer before playing
@@ -217,6 +241,26 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         .setMediaId(uri.toString())
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title ?: uri.lastPathSegment).build())
         .build()
+
+    private var sentToVlc = false
+
+    private fun openInVlc(item: MediaItem?) {
+        if (item == null || sentToVlc) return
+        sentToVlc = true
+        player?.stop()
+        val uri = item.localConfiguration?.uri ?: Uri.parse(item.mediaId)
+        startActivity(VlcPlayerActivity.intent(this, uri, item.mediaMetadata.title?.toString(), item.mediaId))
+        finish()
+    }
+
+    private fun fileExtension(uri: Uri): String {
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+        return name.substringAfterLast('.', "").lowercase()
+    }
 
     private fun displayName(uri: Uri): String? = runCatching {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {

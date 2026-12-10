@@ -13,3 +13,12 @@ https://github.com/FFmpeg/FFmpeg (branch release/6.0). The exact build script
 is .github/scripts/build-ffmpeg.sh.
 jaudiotagger (song tag editing) is used unmodified under the GNU LGPL 2.1.
 
+-------------------------------------------------------------------------------
+libVLC (org.videolan.android:libvlc-all 3.7.8)
+-------------------------------------------------------------------------------
+The VLC engine by VideoLAN and the VLC authors, used unmodified as separate
+shared libraries (libvlc*.so) under the GNU Lesser General Public License
+version 2.1 or later: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+Source code: https://code.videolan.org/videolan/vlc-android (tag 3.7.8) and
+https://code.videolan.org/videolan/vlc. You may replace these libraries with
+a modified version of your own.

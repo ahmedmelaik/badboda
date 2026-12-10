@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.Icons
 import com.melaik.badboda.settings.VideoSort
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -306,6 +307,10 @@ fun LibraryScreen(
     // ---- the round play button: last video of this folder ----
     val changes by PlaybackMemory.changes.collectAsState()
     val lastKey = remember(dir, changes) { dir?.let { PlaybackMemory.lastInFolder(context, it) } }
+    // the folder holding the last video played gets its own colour
+    val lastFolder = remember(all, changes) {
+        PlaybackMemory.lastUri(context)?.let { u -> all.firstOrNull { it.uri.toString() == u }?.folderPath }
+    }
     BindTopLevelFab(
         key = TopLevelFabKey.VIDEO,
         icon = AppIcons.Play,
@@ -376,6 +381,7 @@ fun LibraryScreen(
                                     folder = f,
                                     asRow = folderList,
                                     modifier = Modifier.weight(1f),
+                                    isLast = lastFolder != null && (lastFolder == f.path || lastFolder.startsWith(f.path + "/")),
                                     newCount = remember(f.path, all, seenChanges) { FolderSeen.newCount(context, f.path, all, exact = !tree) },
                                     onClick = { if (swiped != null) swiped = null else path = f.path },
                                     onInfo = { folderInfo = f.path; swiped = null },
@@ -824,6 +830,7 @@ private fun FolderCard(
     onExclude: () -> Unit,
     onLocker: () -> Unit,
     newCount: Int = 0,
+    isLast: Boolean = false,
 ) {
     SwipeReveal(
         revealed = revealed,
@@ -836,18 +843,27 @@ private fun FolderCard(
         ),
         modifier = modifier,
     ) {
-        FolderCardFace(folder, asRow, onClick, onInfo, newCount)
+        FolderCardFace(folder, asRow, onClick, onInfo, newCount, isLast)
     }
 }
 
 @Composable
-private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> Unit, onInfo: () -> Unit, newCount: Int = 0) {
+private fun FolderCardFace(
+    folder: FolderEntry,
+    asRow: Boolean,
+    onClick: () -> Unit,
+    onInfo: () -> Unit,
+    newCount: Int = 0,
+    isLast: Boolean = false,
+) {
     val modifier = Modifier.fillMaxWidth()
     val press = Modifier.pressAndStretch(onClick = onClick, onLongClick = {}, onLongRelease = onInfo)
     val colors = MaterialTheme.colorScheme
     if (asRow) {
         Row(
-            modifier.then(press).clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainer.copy(alpha = 0.6f))
+            modifier.then(press).clip(RoundedCornerShape(16.dp))
+                .background(if (isLast) colors.primary.copy(alpha = 0.18f) else colors.surfaceContainer.copy(alpha = 0.6f))
+                .then(if (isLast) Modifier.border(1.5.dp, colors.primary.copy(alpha = 0.7f), RoundedCornerShape(16.dp)) else Modifier)
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -855,17 +871,20 @@ private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> U
                 folderPath = folder.path,
                 showPreviews = true,
                 modifier = Modifier.width(64.dp).aspectRatio(1.2f),
-            )
+            ) {
+                if (newCount > 0) NewBadge(newCount, Modifier.align(Alignment.TopEnd).padding(3.dp))
+            }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         folder.name,
                         style = MaterialTheme.typography.titleSmall,
+                        color = if (isLast) colors.primary else androidx.compose.ui.graphics.Color.Unspecified,
+                        fontWeight = if (isLast) FontWeight.Bold else null,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (newCount > 0) NewBadge(newCount, Modifier.padding(start = 8.dp))
                 }
                 Text(
                     stringResource(R.string.videos_count, folder.count) + "  ·  " + formatSize(folder.size),
@@ -885,7 +904,10 @@ private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> U
         }
         return
     }
-    Column(modifier.then(press).clip(RoundedCornerShape(16.dp))) {
+    Column(
+        modifier.then(press).clip(RoundedCornerShape(16.dp))
+            .then(if (isLast) Modifier.background(colors.primary.copy(alpha = 0.18f)).border(1.5.dp, colors.primary.copy(alpha = 0.7f), RoundedCornerShape(16.dp)).padding(4.dp) else Modifier),
+    ) {
         BadbodaFolderThumb(
             folderPath = folder.path,
             showPreviews = true,
@@ -904,6 +926,8 @@ private fun FolderCardFace(folder: FolderEntry, asRow: Boolean, onClick: () -> U
         Text(
             folder.name,
             style = MaterialTheme.typography.labelLarge,
+            color = if (isLast) colors.primary else androidx.compose.ui.graphics.Color.Unspecified,
+            fontWeight = if (isLast) FontWeight.Bold else null,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 2.dp, top = 5.dp, bottom = 2.dp),
@@ -1140,15 +1164,23 @@ fun VideoRow(video: Video, onClick: () -> Unit, trailing: @Composable () -> Unit
     }
 }
 
-/** "3 new" pill on a folder with videos added since it was last opened. */
+/** Notification dot with the number of videos added since the folder was last opened. */
 @Composable
 private fun NewBadge(count: Int, modifier: Modifier = Modifier) {
-    Text(
-        stringResource(R.string.lib_new_count, count),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onPrimary,
-        maxLines = 1,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
+    Box(
+        modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+            .clip(RoundedCornerShape(50))
+            .background(androidx.compose.ui.graphics.Color(0xFFE53935))
+            .border(1.5.dp, androidx.compose.ui.graphics.Color.White, RoundedCornerShape(50))
+            .padding(horizontal = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (count > 99) "99+" else count.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = androidx.compose.ui.graphics.Color.White,
+            maxLines = 1,
+        )
+    }
 }
