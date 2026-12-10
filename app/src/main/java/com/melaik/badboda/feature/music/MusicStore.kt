@@ -256,6 +256,13 @@ object MusicStore {
 
     fun isRadioFavorite(station: RadioStation) = radioFavoritesState.value.any { it.id == station.id }
 
+    /** Saves favourites with their latest stream addresses. */
+    fun updateRadioFavorites(fresh: List<RadioStation>) {
+        if (fresh == radioFavoritesState.value) return
+        radioFavoritesState.value = fresh
+        prefs?.edit()?.putString("radio_favorites", json.encodeToString(fresh))?.apply()
+    }
+
     fun toggleRadioFavorite(station: RadioStation) {
         val list = radioFavoritesState.value
         val updated = if (list.any { it.id == station.id }) list.filterNot { it.id == station.id } else list + station

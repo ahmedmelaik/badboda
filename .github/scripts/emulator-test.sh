@@ -380,6 +380,8 @@ adb logcat -d | grep -iE "BadbodaVLC|VLC|libvlc|AndroidRuntime|DEBUG   :" | tail
 adb shell dumpsys activity activities | grep -o "VlcPlayerActivity" | head -1
 adb shell input tap 320 200; sleep 1
 shot WMVCONTROLS
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+echo "VLC CONTROLS: $(grep -o 'text="VLC"' u.xml | head -1) $(grep -o 'package="[^"]*"' u.xml | sort -u | tr '\n' ' ')"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null

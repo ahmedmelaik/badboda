@@ -127,6 +127,11 @@ class MusicService : MediaSessionService() {
                 }
 
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    val current = player.currentMediaItem
+                    if (current?.mediaId?.startsWith(RADIO_PREFIX) == true) {
+                        retryRadio(current)
+                        return
+                    }
                     // a broken or unsupported file shouldn't stop the whole queue: skip it
                     errorsInARow++
                     if (errorsInARow <= MAX_SKIPS && player.hasNextMediaItem()) {
@@ -137,6 +142,13 @@ class MusicService : MediaSessionService() {
                 }
             },
         )
+
+        // a station started fine: it may be retried again later
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) player.currentMediaItem?.mediaId?.let { radioRetried.remove(it) }
+            }
+        })
 
         // Equalizer settings
         scope.launch {
@@ -334,4 +346,31 @@ class MusicService : MediaSessionService() {
         private const val TICK_MS = 150L
         private const val MAX_SKIPS = 5
     }
+
+    private val radioRetried = HashSet<String>()
+
+    /** A station that stopped working: ask the directory for its current address and try once more. */
+    private fun retryRadio(item: androidx.media3.common.MediaItem) {
+        val p = exoPlayer ?: return
+        val id = item.mediaId
+        val station = item.mediaMetadata.extras?.getString("radio_json")?.let {
+            runCatching { kotlinx.serialization.json.Json.decodeFromString(RadioStation.serializer(), it) }.getOrNull()
+        }
+        if (station == null || !radioRetried.add(id)) {
+            android.widget.Toast.makeText(this, com.melaik.badboda.R.string.badboda_radio_failed, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        scope.launch {
+            val fresh = RadioRepository.refresh(station)
+            val index = p.currentMediaItemIndex
+            if (fresh != null && index >= 0 && p.currentMediaItem?.mediaId == id) {
+                p.replaceMediaItem(index, fresh.toMediaItem())
+                p.prepare()
+                p.play()
+            } else {
+                android.widget.Toast.makeText(this@MusicService, com.melaik.badboda.R.string.badboda_radio_failed, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
 }
