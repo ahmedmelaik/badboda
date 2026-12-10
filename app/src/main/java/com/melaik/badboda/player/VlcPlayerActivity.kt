@@ -132,7 +132,8 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
                     AndroidView(
                         factory = { ctx ->
                             VLCVideoLayout(ctx).also { layout ->
-                                player.attachViews(layout, null, true, false)
+                                // TextureView keeps our controls drawable on top of the video
+                                player.attachViews(layout, null, false, true)
                                 val start = PlaybackMemory.position(ctx, key)
                                 player.play()
                                 if (start > 0 &&
