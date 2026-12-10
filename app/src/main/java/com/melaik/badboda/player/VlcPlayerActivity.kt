@@ -83,7 +83,7 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
         key = intent.getStringExtra(EXTRA_KEY) ?: uri.toString()
         title = intent.getStringExtra(EXTRA_TITLE) ?: uri.lastPathSegment.orEmpty().substringAfterLast('/')
 
-        val vlc = LibVLC(this, arrayListOf("--audio-time-stretch", "--no-sub-autodetect-fuzzy"))
+        val vlc = LibVLC(this, arrayListOf("--audio-time-stretch"))
         libVlc = vlc
         val player = MediaPlayer(vlc)
         mp = player

@@ -312,6 +312,16 @@ if [ -n "$M" ]; then
 fi
 tapt "Albums"; sleep 3
 shot ALBUMS
+echo "=== SWIPE VIDEO ==="
+tapd "Videos"; sleep 2
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+B=$(grep -o 'text="Download"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+[ -n "$B" ] && tapb "$B"; sleep 3
+adb shell input swipe 300 160 120 160 300; sleep 2
+shot SWIPEVIDEO
+adb shell input swipe 160 200 160 600 400; sleep 3
+shot PULLREFRESH
+adb shell input keyevent KEYCODE_BACK; sleep 2
 echo "=== SORT ==="
 tapd "Videos"; sleep 3
 tapd "Sort by"; sleep 2
