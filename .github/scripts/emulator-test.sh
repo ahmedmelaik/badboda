@@ -98,8 +98,25 @@ sleep 3
 adb shell am force-stop com.melaik.badboda.player
 adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 6
 for i in 1 2 3; do adb shell input swipe 160 560 160 200 300; sleep 1; done
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+D=$(grep -o 'text="Download"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+echo "FOLDER: $D"
+if [ -n "$D" ]; then
+  DX=$(echo $D | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1 \3/' | awk '{print int(($1+$2)/2)}')
+  DY=$(echo $D | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2 \4/' | awk '{print int(($1+$2)/2)}')
+  adb shell input swipe $DX $DY $DX $DY 900; sleep 2
+  shot FOLDERMENU
+  tapt "Pin"; sleep 2
+  shot PINNED
+  adb shell input swipe 300 $DY 120 $DY 300; sleep 2
+  shot FOLDERSWIPE
+  adb shell input tap 160 80; sleep 1
+fi
 tapt "Download"; sleep 4
 shot FOLDER
+adb shell input swipe 300 160 100 160 300; sleep 2
+shot VIDEOSWIPE
+adb shell input tap 160 60; sleep 1
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
 V=$(grep -o 'text="Portrait clip"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
 echo "VIDEO: $V"
