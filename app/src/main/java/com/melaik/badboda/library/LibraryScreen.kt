@@ -1285,6 +1285,7 @@ private fun NewBadge(count: Int, modifier: Modifier = Modifier) {
 
 /** Long-press menu of a folder: everything that can be done to all of its videos at once. */
 @Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun FolderMenu(
     title: String,
     pinned: Boolean,

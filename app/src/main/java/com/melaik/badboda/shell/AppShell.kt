@@ -129,7 +129,7 @@ fun AppShell(
 
     // keep the music mini player in reach on the other tabs too
     val musicController by com.melaik.badboda.feature.music.BadbodaMusic.controller.collectAsState()
-    val showMini = musicController != null && (top == VideoRoute || top == PhotosRoute) && barVisible
+    val showMini = musicController != null && (top == VideoRoute || top == PhotosRoute || top == MusicRadioRoute) && barVisible
     val musicState = if (musicController != null) com.melaik.badboda.feature.music.rememberMusicPlayerState() else null
     val miniVisible = showMini && musicState?.hasMedia == true
 
