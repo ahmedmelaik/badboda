@@ -208,8 +208,14 @@ if [ -n "$B" ]; then
 fi
 tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
-adb shell input swipe 160 560 160 260 300; sleep 1
 shot SETTINGS2
+tapt "Video player"; sleep 2
+shot SETTINGSVIDEO
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tapt "Subtitles"; sleep 2
+shot SETTINGSSUBS
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tapt "Theme"; sleep 2
 # ---- pick the Purple Night theme ----
 for i in $(seq 1 30); do
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
@@ -218,6 +224,7 @@ for i in $(seq 1 30); do
 done
 tapt "Purple Night"; sleep 3
 shot PURPLESETTINGS
+adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3
 for i in 1 2 3; do adb shell input swipe 160 200 160 560 300; sleep 1; done
 shot PURPLEHOME
@@ -333,6 +340,7 @@ shot SORTED
 # ---- Arabic ----
 tapd "Videos"; sleep 3
 tapt "Settings"; sleep 3
+tapt "Language"; sleep 2
 for i in $(seq 1 40); do
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
   grep -q "text=\"Phone's language\"" u.xml && break
@@ -343,6 +351,7 @@ AR=$(grep -o 'text="العربية"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]
 echo "APP LANGUAGE ARABIC: $AR"; [ -n "$AR" ] && tapb "$AR"; sleep 5
 for i in 1 2 3 4 5 6; do adb shell input swipe 160 200 160 560 200; done; sleep 1
 shot ARSETTINGS
+adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot ARHOME
 echo "=== VLC (WMV file) ==="
