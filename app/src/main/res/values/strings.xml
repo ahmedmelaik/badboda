@@ -382,4 +382,5 @@
     <string name="about_credits">Open-source credits</string>
     <string name="about_credits_note">Tap an item to open its source and full license.</string>
     <string name="music_close_player">Close player</string>
+    <string name="vlc_error">This video can\'t be played</string>
 </resources>

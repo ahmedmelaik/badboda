@@ -340,6 +340,7 @@ adb push test.wmv /sdcard/Download/test.wmv >/dev/null
 adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/test.wmv -t video/x-ms-wmv -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity
 sleep 10
 shot WMV
+adb logcat -d | grep -iE "BadbodaVLC|VLC|libvlc|AndroidRuntime|DEBUG   :" | tail -60
 adb shell dumpsys activity activities | grep -o "VlcPlayerActivity" | head -1
 adb shell input tap 320 200; sleep 1
 shot WMVCONTROLS

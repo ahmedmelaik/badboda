@@ -382,4 +382,5 @@
     <string name="about_credits">مصادر مفتوحة المصدر</string>
     <string name="about_credits_note">اضغط على أي عنصر لفتح مصدره والترخيص كامل.</string>
     <string name="music_close_player">قفل المشغل</string>
+    <string name="vlc_error">الفيديو ده مش قابل للتشغيل</string>
 </resources>

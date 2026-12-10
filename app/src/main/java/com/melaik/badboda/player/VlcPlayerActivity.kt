@@ -88,7 +88,8 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
         val player = MediaPlayer(vlc)
         mp = player
         val media = when (uri.scheme) {
-            "content", "file" -> runCatching {
+            "file" -> Media(vlc, uri.path!!)
+            "content" -> runCatching {
                 contentResolver.openFileDescriptor(uri, "r")?.also { pfd = it }?.let { Media(vlc, it.fileDescriptor) }
             }.getOrNull() ?: Media(vlc, uri)
             else -> Media(vlc, uri)
@@ -97,6 +98,9 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
         player.media = media
         media.release()
         player.setEventListener { e ->
+            if (e.type != MediaPlayer.Event.TimeChanged && e.type != MediaPlayer.Event.PositionChanged) {
+                android.util.Log.i("BadbodaVLC", "event 0x${Integer.toHexString(e.type)}")
+            }
             when (e.type) {
                 MediaPlayer.Event.Playing -> playing.value = true
                 MediaPlayer.Event.Paused, MediaPlayer.Event.Stopped -> playing.value = false
@@ -106,7 +110,10 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
                     PlaybackMemory.save(this, key, 1L, 1L, title)
                     finish()
                 }
-                MediaPlayer.Event.EncounteredError -> finish()
+                MediaPlayer.Event.EncounteredError -> {
+                    android.widget.Toast.makeText(this, com.melaik.badboda.R.string.vlc_error, android.widget.Toast.LENGTH_LONG).show()
+                    finish()
+                }
             }
         }
 
