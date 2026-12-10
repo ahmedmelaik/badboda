@@ -36,6 +36,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin as OutlinedPushPin
+import androidx.compose.material.icons.rounded.PushPin
 import com.melaik.badboda.settings.VideoSort
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -204,14 +206,17 @@ fun LibraryScreen(
     // what's on screen right now
     val dir = path ?: home
     val playChanges by PlaybackMemory.changes.collectAsState()
-    val folders: List<FolderEntry> = remember(all, dir, tree, settings.sort, settings.sortAscending, playChanges) {
+    val folders: List<FolderEntry> = remember(all, dir, tree, settings.sort, settings.sortAscending, playChanges, settings.pinnedFolders) {
         val raw = when {
             !tree && dir == null -> byFolder.map { (p, v) -> entryOf(p, v) }
             !tree -> emptyList()
             dir == null -> roots.map { r -> entryOf(r, all.filter { it.folderPath.startsWith(r) }) }
             else -> childFolders(dir, byFolder)
         }
-        sortFolders(context, raw, settings.sort, settings.sortAscending)
+        val sorted = sortFolders(context, raw, settings.sort, settings.sortAscending)
+        // pinned folders first, in the order they were pinned
+        val pins = settings.pinnedFolders
+        sorted.filter { it.path in pins }.sortedBy { pins.indexOf(it.path) } + sorted.filter { it.path !in pins }
     }
     val shown: List<Video> = remember(all, dir, settings.sort, settings.sortAscending, playChanges) {
         if (dir == null) emptyList() else sortVideos(context, byFolder[dir].orEmpty(), settings.sort, settings.sortAscending)
@@ -228,8 +233,8 @@ fun LibraryScreen(
     var selected by remember { mutableStateOf(setOf<Long>()) }
     val selecting = selected.isNotEmpty()
     // a video whose swipe actions were used, acted on alone
-    var swipeTarget by remember { mutableStateOf<Video?>(null) }
-    val chosen = swipeTarget?.let { listOf(it) } ?: shown.filter { it.id in selected }
+    var actOn by remember { mutableStateOf<List<Video>?>(null) }
+    val chosen = actOn ?: shown.filter { it.id in selected }
     LaunchedEffect(dir) { selected = emptySet() }
     BackHandler(enabled = selecting) { selected = emptySet() }
     val setBar = LocalTopLevelBottomBarVisibleSetter.current
@@ -302,7 +307,8 @@ fun LibraryScreen(
     }
 
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
-    LaunchedEffect(dialog) { if (dialog == null) swipeTarget = null }
+    LaunchedEffect(dialog) { if (dialog == null) actOn = null }
+    var folderMenu by remember { mutableStateOf<String?>(null) }
     var folderInfo by remember { mutableStateOf<String?>(null) }
     val folderPaths = remember(all) { byFolder.keys.toList() }
     val copiedText = stringResource(R.string.lib_done_copied)
@@ -401,6 +407,15 @@ fun LibraryScreen(
                                     newCount = remember(f.path, all, seenChanges) { FolderSeen.newCount(context, f.path, all, exact = !tree) },
                                     onClick = { if (swiped != null) swiped = null else path = f.path },
                                     onInfo = { folderInfo = f.path; swiped = null },
+                                    onMenu = { folderMenu = f.path; swiped = null },
+                                    pinned = f.path in settings.pinnedFolders,
+                                    onPin = {
+                                        swiped = null
+                                        val p = f.path
+                                        AppSettings.update { s ->
+                                            s.copy(pinnedFolders = if (p in s.pinnedFolders) s.pinnedFolders - p else s.pinnedFolders + p)
+                                        }
+                                    },
                                     revealed = swiped == f.path,
                                     onReveal = { open -> swiped = if (open) f.path else null },
                                     onExclude = {
@@ -433,7 +448,7 @@ fun LibraryScreen(
                                     actions = listOf(
                                         Triple(Icons.Rounded.Delete, stringResource(R.string.lib_delete)) {
                                             swiped = null
-                                            swipeTarget = v
+                                            actOn = listOf(v)
                                             dialog = LibraryDialog.Delete
                                         },
                                         Triple(Icons.Rounded.Lock, stringResource(R.string.locker)) {
@@ -442,7 +457,7 @@ fun LibraryScreen(
                                         },
                                         Triple(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist)) {
                                             swiped = null
-                                            swipeTarget = v
+                                            actOn = listOf(v)
                                             dialog = LibraryDialog.Playlist
                                         },
                                     ),
@@ -534,6 +549,29 @@ fun LibraryScreen(
             onDismiss = { showView = false },
         )
     }
+    folderMenu?.let { p ->
+        val inside = videosUnder(p)
+        val pinnedNow = p in settings.pinnedFolders
+        FolderMenu(
+            title = com.melaik.badboda.core.common.StorageNames.label(p),
+            pinned = pinnedNow,
+            onDismiss = { folderMenu = null },
+            onPin = {
+                AppSettings.update { s -> s.copy(pinnedFolders = if (pinnedNow) s.pinnedFolders - p else s.pinnedFolders + p) }
+            },
+            onMove = { actOn = inside; dialog = LibraryDialog.MoveTo },
+            onPlaylist = { actOn = inside; dialog = LibraryDialog.Playlist },
+            onHide = {
+                AppSettings.update { it.copy(excludedFolders = (it.excludedFolders + p).distinct()) }
+                toast(excludedText)
+                refresh()
+            },
+            onLocker = { hideInLocker(inside) },
+            onDelete = { actOn = inside; dialog = LibraryDialog.Delete },
+            onInfo = { folderInfo = p },
+        )
+    }
+
     folderInfo?.let { p ->
         FolderInfoDialog(
             path = p,
@@ -874,19 +912,27 @@ private fun FolderCard(
     onLocker: () -> Unit,
     newCount: Int = 0,
     isLast: Boolean = false,
+    onMenu: () -> Unit = onInfo,
+    pinned: Boolean = false,
+    onPin: () -> Unit = {},
 ) {
     SwipeReveal(
         revealed = revealed,
         onReveal = onReveal,
         vertical = !asRow,
         actions = listOf(
+            Triple(
+                if (pinned) Icons.Rounded.PushPin else Icons.Outlined.OutlinedPushPin,
+                stringResource(if (pinned) R.string.lib_unpin else R.string.lib_pin),
+                onPin,
+            ),
             Triple(Icons.Rounded.VisibilityOff, stringResource(R.string.lib_exclude), onExclude),
             Triple(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker),
             Triple(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo),
         ),
         modifier = modifier,
     ) {
-        FolderCardFace(folder, asRow, onClick, onInfo, newCount, isLast)
+        FolderCardFace(folder, asRow, onClick, onMenu, newCount, isLast, pinned)
     }
 }
 
@@ -898,6 +944,7 @@ private fun FolderCardFace(
     onInfo: () -> Unit,
     newCount: Int = 0,
     isLast: Boolean = false,
+    pinned: Boolean = false,
 ) {
     val modifier = Modifier.fillMaxWidth()
     val press = Modifier.pressAndStretch(onClick = onClick, onLongClick = {}, onLongRelease = onInfo)
@@ -928,6 +975,7 @@ private fun FolderCardFace(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (pinned) Icon(Icons.Rounded.PushPin, null, tint = colors.primary, modifier = Modifier.padding(start = 6.dp).size(16.dp))
                 }
                 Text(
                     stringResource(R.string.videos_count, folder.count) + "  ·  " + formatSize(folder.size),
@@ -965,6 +1013,13 @@ private fun FolderCardFace(
                     .padding(horizontal = 7.dp, vertical = 2.dp),
             )
             if (newCount > 0) NewBadge(newCount, Modifier.align(Alignment.TopEnd).padding(7.dp))
+            if (pinned) {
+                Icon(
+                    Icons.Rounded.PushPin, null, tint = Color.White,
+                    modifier = Modifier.align(Alignment.TopStart).padding(7.dp).size(22.dp)
+                        .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)).padding(4.dp),
+                )
+            }
         }
         Text(
             folder.name,
@@ -1225,5 +1280,59 @@ private fun NewBadge(count: Int, modifier: Modifier = Modifier) {
             color = androidx.compose.ui.graphics.Color.White,
             maxLines = 1,
         )
+    }
+}
+
+/** Long-press menu of a folder: everything that can be done to all of its videos at once. */
+@Composable
+private fun FolderMenu(
+    title: String,
+    pinned: Boolean,
+    onDismiss: () -> Unit,
+    onPin: () -> Unit,
+    onMove: () -> Unit,
+    onPlaylist: () -> Unit,
+    onHide: () -> Unit,
+    onLocker: () -> Unit,
+    onDelete: () -> Unit,
+    onInfo: () -> Unit,
+) {
+    val items = listOf(
+        Triple(if (pinned) Icons.Rounded.PushPin else Icons.Outlined.OutlinedPushPin, stringResource(if (pinned) R.string.lib_unpin else R.string.lib_pin), onPin),
+        Triple(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.lib_move), onMove),
+        Triple(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist), onPlaylist),
+        Triple(Icons.Rounded.VisibilityOff, stringResource(R.string.lib_hide_folder), onHide),
+        Triple(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker),
+        Triple(Icons.Rounded.Delete, stringResource(R.string.lib_delete), onDelete),
+        Triple(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo),
+    )
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            items.forEach { (icon, label, action) ->
+                val danger = icon == Icons.Rounded.Delete
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        onDismiss()
+                        action()
+                    }.padding(horizontal = 24.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, null, tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(start = 18.dp),
+                    )
+                }
+            }
+        }
     }
 }

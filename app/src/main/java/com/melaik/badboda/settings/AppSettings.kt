@@ -40,6 +40,8 @@ data class Settings(
     val folderLayout: FolderLayout = FolderLayout.LIST,
     /** Folders the library skips (with everything inside them). */
     val excludedFolders: List<String> = emptyList(),
+    /** Folders kept at the top of the list. */
+    val pinnedFolders: List<String> = emptyList(),
     val resumeMode: ResumeMode = ResumeMode.ASK,
     val decoderMode: DecoderMode = DecoderMode.HYBRID,
     /** Also list videos in hidden folders (names starting with a dot) or folders with .nomedia. */
@@ -88,6 +90,7 @@ object AppSettings {
             folderLayout = runCatching { FolderLayout.valueOf(p.getString("folder_layout", null)!!) }
                 .getOrDefault(FolderLayout.LIST),
             excludedFolders = p.getString("excluded", "").orEmpty().split('\n').filter { it.isNotBlank() },
+            pinnedFolders = p.getString("pinned", "").orEmpty().split('\n').filter { it.isNotBlank() },
             resumeMode = runCatching { ResumeMode.valueOf(p.getString("resume_mode", null)!!) }
                 .getOrDefault(if (p.getBoolean("resume", true)) ResumeMode.ASK else ResumeMode.START),
             decoderMode = runCatching { DecoderMode.valueOf(p.getString("decoder", null)!!) }.getOrDefault(DecoderMode.HYBRID),
@@ -117,6 +120,7 @@ object AppSettings {
             ?.putString("folder_view", new.folderView.name)
             ?.putString("folder_layout", new.folderLayout.name)
             ?.putString("excluded", new.excludedFolders.joinToString("\n"))
+            ?.putString("pinned", new.pinnedFolders.joinToString("\n"))
             ?.putString("resume_mode", new.resumeMode.name)
             ?.putString("decoder", new.decoderMode.name)
             ?.putBoolean("show_hidden", new.showHidden)

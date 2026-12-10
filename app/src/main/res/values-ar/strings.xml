@@ -383,4 +383,8 @@
     <string name="about_credits_note">اضغط على أي عنصر لفتح مصدره والترخيص كامل.</string>
     <string name="music_close_player">قفل المشغل</string>
     <string name="vlc_error">الفيديو ده مش قابل للتشغيل</string>
+    <string name="lib_move">نقل</string>
+    <string name="lib_pin">تثبيت</string>
+    <string name="lib_unpin">إلغاء التثبيت</string>
+    <string name="lib_hide_folder">إخفاء</string>
 </resources>

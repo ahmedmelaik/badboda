@@ -383,4 +383,8 @@
     <string name="about_credits_note">Tap an item to open its source and full license.</string>
     <string name="music_close_player">Close player</string>
     <string name="vlc_error">This video can\'t be played</string>
+    <string name="lib_move">Move</string>
+    <string name="lib_pin">Pin</string>
+    <string name="lib_unpin">Unpin</string>
+    <string name="lib_hide_folder">Hide</string>
 </resources>
