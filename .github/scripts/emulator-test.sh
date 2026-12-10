@@ -335,6 +335,15 @@ for i in 1 2 3 4 5 6; do adb shell input swipe 160 200 160 560 200; done; sleep 
 shot ARSETTINGS
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot ARHOME
+echo "=== VLC (WMV file) ==="
+adb push test.wmv /sdcard/Download/test.wmv >/dev/null
+adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/test.wmv -t video/x-ms-wmv -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity
+sleep 10
+shot WMV
+adb shell dumpsys activity activities | grep -o "VlcPlayerActivity" | head -1
+adb shell input tap 320 200; sleep 1
+shot WMVCONTROLS
+adb shell input keyevent KEYCODE_BACK; sleep 2
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c
