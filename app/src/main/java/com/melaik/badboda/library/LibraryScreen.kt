@@ -35,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.melaik.badboda.settings.VideoSort
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
@@ -148,24 +149,24 @@ private fun entryOf(path: String, videos: List<Video>) = FolderEntry(
 )
 
 /** Orders videos by the chosen sort. */
-private fun sortVideos(context: android.content.Context, list: List<Video>, by: com.melaik.badboda.settings.VideoSort, asc: Boolean): List<Video> {
+private fun sortVideos(context: android.content.Context, list: List<Video>, by: VideoSort, asc: Boolean): List<Video> {
     val sorted = when (by) {
-        com.melaik.badboda.settings.VideoSort.NAME -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-        com.melaik.badboda.settings.VideoSort.DATE -> list.sortedBy { it.dateAdded }
-        com.melaik.badboda.settings.VideoSort.PLAYED -> list.sortedBy { PlaybackMemory.lastPlayedAt(context, it.uri.toString()) }
-        com.melaik.badboda.settings.VideoSort.DURATION -> list.sortedBy { it.durationMs }
-        com.melaik.badboda.settings.VideoSort.TYPE -> list.sortedWith(compareBy<Video> { it.extension }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-        com.melaik.badboda.settings.VideoSort.SIZE -> list.sortedBy { it.sizeBytes }
+        VideoSort.NAME -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        VideoSort.DATE -> list.sortedBy { it.dateAdded }
+        VideoSort.PLAYED -> list.sortedBy { PlaybackMemory.lastPlayedAt(context, it.uri.toString()) }
+        VideoSort.DURATION -> list.sortedBy { it.durationMs }
+        VideoSort.TYPE -> list.sortedWith(compareBy<Video> { it.extension }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        VideoSort.SIZE -> list.sortedBy { it.sizeBytes }
     }
     return if (asc) sorted else sorted.reversed()
 }
 
-private fun sortFolders(context: android.content.Context, list: List<FolderEntry>, by: com.melaik.badboda.settings.VideoSort, asc: Boolean): List<FolderEntry> {
+private fun sortFolders(context: android.content.Context, list: List<FolderEntry>, by: VideoSort, asc: Boolean): List<FolderEntry> {
     val sorted = when (by) {
-        com.melaik.badboda.settings.VideoSort.DATE -> list.sortedBy { it.latest }
-        com.melaik.badboda.settings.VideoSort.PLAYED -> list.sortedBy { f -> f.keys.maxOfOrNull { PlaybackMemory.lastPlayedAt(context, it) } ?: 0L }
-        com.melaik.badboda.settings.VideoSort.DURATION -> list.sortedBy { it.durationMs }
-        com.melaik.badboda.settings.VideoSort.SIZE -> list.sortedBy { it.size }
+        VideoSort.DATE -> list.sortedBy { it.latest }
+        VideoSort.PLAYED -> list.sortedBy { f -> f.keys.maxOfOrNull { PlaybackMemory.lastPlayedAt(context, it) } ?: 0L }
+        VideoSort.DURATION -> list.sortedBy { it.durationMs }
+        VideoSort.SIZE -> list.sortedBy { it.size }
         else -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
     return if (asc) sorted else sorted.reversed()
@@ -748,23 +749,22 @@ private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit) {
 /** Sort by name, date, last played, length, type or size, in either direction. */
 @Composable
 private fun SortDialog(
-    sort: com.melaik.badboda.settings.VideoSort,
+    sort: VideoSort,
     ascending: Boolean,
-    onSort: (com.melaik.badboda.settings.VideoSort) -> Unit,
+    onSort: (VideoSort) -> Unit,
     onAscending: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val S = com.melaik.badboda.settings.VideoSort
     val options = listOf(
-        S.NAME to R.string.sort_name, S.DATE to R.string.sort_date, S.PLAYED to R.string.sort_played,
-        S.DURATION to R.string.sort_duration, S.TYPE to R.string.sort_type, S.SIZE to R.string.sort_size,
+        VideoSort.NAME to R.string.sort_name, VideoSort.DATE to R.string.sort_date, VideoSort.PLAYED to R.string.sort_played,
+        VideoSort.DURATION to R.string.sort_duration, VideoSort.TYPE to R.string.sort_type, VideoSort.SIZE to R.string.sort_size,
     )
     val directions = when (sort) {
-        S.NAME, S.TYPE -> R.string.sort_az to R.string.sort_za
-        S.DATE -> R.string.sort_oldest to R.string.sort_newest
-        S.PLAYED -> R.string.sort_played_long_ago to R.string.sort_played_recently
-        S.DURATION -> R.string.sort_shortest to R.string.sort_longest
-        S.SIZE -> R.string.sort_smallest to R.string.sort_largest
+        VideoSort.NAME, VideoSort.TYPE -> R.string.sort_az to R.string.sort_za
+        VideoSort.DATE -> R.string.sort_oldest to R.string.sort_newest
+        VideoSort.PLAYED -> R.string.sort_played_long_ago to R.string.sort_played_recently
+        VideoSort.DURATION -> R.string.sort_shortest to R.string.sort_longest
+        VideoSort.SIZE -> R.string.sort_smallest to R.string.sort_largest
     }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
