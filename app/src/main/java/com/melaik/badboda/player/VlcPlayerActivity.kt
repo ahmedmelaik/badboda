@@ -128,10 +128,7 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
                         controls = false
                     }
                 }
-                Box(
-                    Modifier.fillMaxSize().background(Color.Black)
-                        .clickable(MutableInteractionSource(), null) { controls = !controls },
-                ) {
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
                     AndroidView(
                         factory = { ctx ->
                             VLCVideoLayout(ctx).also { layout ->
@@ -147,6 +144,8 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
+                    // the video view takes touches for itself, so taps are caught by a layer above it
+                    Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { controls = !controls })
                     if (controls) {
                         Row(
                             Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).statusBarsPadding().padding(6.dp),
