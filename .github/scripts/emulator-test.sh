@@ -378,7 +378,7 @@ sleep 10
 shot WMV
 adb logcat -d | grep -iE "BadbodaVLC|VLC|libvlc|AndroidRuntime|DEBUG   :" | tail -60
 adb shell dumpsys activity activities | grep -o "VlcPlayerActivity" | head -1
-adb shell input tap 320 200; sleep 1
+adb shell input tap 160 320; sleep 1
 shot WMVCONTROLS
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
 echo "VLC CONTROLS: $(grep -o 'text="VLC"' u.xml | head -1) $(grep -o 'package="[^"]*"' u.xml | sort -u | tr '\n' ' ')"
