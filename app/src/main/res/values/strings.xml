@@ -390,4 +390,8 @@
     <string name="badboda_radio_refresh">Refresh stations</string>
     <string name="badboda_radio_failed">This station isn\'t broadcasting right now</string>
     <string name="settings_fast_seek">Fast seeking (jump to the nearest key frame)</string>
+    <string name="extra_folders_title">Folders for other formats</string>
+    <string name="extra_folders_empty">RMVB, RM, DivX and VOB files don\'t appear in Android\'s video list. Add the folders they\'re in so the app can find them.</string>
+    <string name="extra_folders_add">Add a folder</string>
+    <string name="extra_folders_remove">Remove</string>
 </resources>

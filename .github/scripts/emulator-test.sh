@@ -383,6 +383,16 @@ shot WMVCONTROLS
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
 echo "VLC CONTROLS: $(grep -o 'text="VLC"' u.xml | head -1) $(grep -o 'package="[^"]*"' u.xml | sort -u | tr '\n' ' ')"
 adb shell input keyevent KEYCODE_BACK; sleep 2
+for f in test.rm test.asf; do
+  echo "=== VLC ($f) ==="
+  adb push $f /sdcard/Download/$f >/dev/null
+  adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/$f -t video/* -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity
+  sleep 10
+  shot "VLC_${f%%.*}"
+  adb shell dumpsys activity activities | grep -o "VlcPlayerActivity" | head -1
+  adb logcat -d | grep "BadbodaVLC" | tail -5
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+done
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c

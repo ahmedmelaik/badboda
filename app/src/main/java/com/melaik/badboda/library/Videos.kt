@@ -63,12 +63,13 @@ object VideoLibrary {
     /** Every video, without the excluded folders. */
     @Volatile private var cachedAll: List<Video>? = null
     @Volatile private var cachedHidden: List<Video> = emptyList()
+    @Volatile private var cachedExtra: List<Video> = emptyList()
 
     /** What was loaded last time (shown at once while a fresh list loads). */
     fun cached(): List<Video>? {
         val all = cachedAll ?: return null
         val settings = com.melaik.badboda.settings.AppSettings.current
-        val list = all + if (settings.showHidden) cachedHidden else emptyList()
+        val list = all + cachedExtra + if (settings.showHidden) cachedHidden else emptyList()
         return list.distinctBy { it.path }.filterNot { settings.isExcluded(it.folderPath) }
     }
 
@@ -78,6 +79,7 @@ object VideoLibrary {
             cachedAll = loadAll(context)
         }
         cachedHidden = if (settings.showHidden) HiddenVideos.scan(context) else emptyList()
+        cachedExtra = ExtraFolders.scan(context)
         return cached().orEmpty()
     }
 
@@ -158,7 +160,7 @@ fun formatDuration(ms: Long): String {
  * have a .nomedia file, or files whose name starts with a dot. Found by walking the storage.
  */
 object HiddenVideos {
-    private val extensions = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp", "ts", "m4v", "wmv", "flv", "mpg", "mpeg", "m2ts")
+    private val extensions = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp", "ts", "m4v", "wmv", "flv", "mpg", "mpeg", "m2ts", "asf", "rmvb", "rm", "divx", "vob", "f4v", "ogv")
     @Volatile private var cache: Pair<Long, List<Video>>? = null
 
     suspend fun scan(context: Context): List<Video> = withContext(Dispatchers.IO) {

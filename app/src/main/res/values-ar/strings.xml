@@ -390,4 +390,8 @@
     <string name="badboda_radio_refresh">تحديث المحطات</string>
     <string name="badboda_radio_failed">المحطة دي مش شغالة دلوقتي</string>
     <string name="settings_fast_seek">تقديم سريع (يروح لأقرب كادر أساسي)</string>
+    <string name="extra_folders_title">فولدرات الصيغ التانية</string>
+    <string name="extra_folders_empty">ملفات RMVB وRM وDivX وVOB مش بتظهر في قايمة فيديوهات أندرويد. ضيف الفولدرات اللي فيها علشان التطبيق يلاقيها.</string>
+    <string name="extra_folders_add">إضافة فولدر</string>
+    <string name="extra_folders_remove">شيل</string>
 </resources>

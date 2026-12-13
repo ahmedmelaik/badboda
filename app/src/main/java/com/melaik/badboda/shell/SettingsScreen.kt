@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MusicNote
@@ -61,6 +63,15 @@ fun SettingsScreen(
     val musicExcluded by com.melaik.badboda.feature.music.MusicStore.excludedFolders.collectAsState()
     val audiobookFolders by com.melaik.badboda.feature.music.MusicStore.audiobookFolders.collectAsState()
     val context = LocalContext.current
+    var extraFolders by remember { mutableStateOf(com.melaik.badboda.library.ExtraFolders.folders(context)) }
+    val pickFolder = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
+    ) { tree ->
+        if (tree != null) {
+            com.melaik.badboda.library.ExtraFolders.add(context, tree)
+            extraFolders = com.melaik.badboda.library.ExtraFolders.folders(context)
+        }
+    }
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
     }
@@ -151,6 +162,22 @@ fun SettingsScreen(
                 action = R.string.settings_include,
                 onAction = { folder -> AppSettings.update { it.copy(excludedFolders = it.excludedFolders - folder) } },
             )
+            // RMVB, DivX, VOB… aren't in Android's media list: a picked folder lets the app see them
+            folderList(
+                title = R.string.extra_folders_title,
+                empty = R.string.extra_folders_empty,
+                folders = extraFolders.map { com.melaik.badboda.library.ExtraFolders.pathOf(android.provider.DocumentsContract.getTreeDocumentId(it)) },
+                action = R.string.extra_folders_remove,
+                onAction = { path ->
+                    extraFolders.firstOrNull {
+                        com.melaik.badboda.library.ExtraFolders.pathOf(android.provider.DocumentsContract.getTreeDocumentId(it)) == path
+                    }?.let { com.melaik.badboda.library.ExtraFolders.remove(context, it) }
+                    extraFolders = com.melaik.badboda.library.ExtraFolders.folders(context)
+                },
+            )
+            item(span = full) {
+                Link(Icons.Rounded.CreateNewFolder, stringResource(R.string.extra_folders_add)) { pickFolder.launch(null) }
+            }
             }
             "subs" -> {
             item(span = full) {
