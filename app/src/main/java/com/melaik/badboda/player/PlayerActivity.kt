@@ -139,7 +139,10 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                 updatePipParams()
                 fitOrientation(videoSize)
             }
-            override fun onIsPlayingChanged(isPlaying: Boolean) = updatePipParams()
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                updatePipParams()
+                if (isPlaying) retries = 0
+            }
 
             // formats the main player can't read or decode go to the VLC engine
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -164,10 +167,6 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                     // the phone's decoders can't handle this file: the VLC engine takes over where it stopped
                     unsupported || started -> openInVlc(item, pos)
                 }
-            }
-
-            override fun onIsPlayingChanged(playing: Boolean) {
-                if (playing) retries = 0
             }
 
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
