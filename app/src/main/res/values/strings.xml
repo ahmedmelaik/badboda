@@ -389,4 +389,5 @@
     <string name="lib_hide_folder">Hide</string>
     <string name="badboda_radio_refresh">Refresh stations</string>
     <string name="badboda_radio_failed">This station isn\'t broadcasting right now</string>
+    <string name="settings_fast_seek">Fast seeking (jump to the nearest key frame)</string>
 </resources>

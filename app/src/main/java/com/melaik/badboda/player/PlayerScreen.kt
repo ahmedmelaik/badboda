@@ -140,7 +140,10 @@ fun PlayerScreen(
 
     DisposableEffect(player) {
         val l = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+                if (playing) error = null
+            }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 title = mediaItem?.mediaMetadata?.title?.toString().orEmpty()
                 error = null

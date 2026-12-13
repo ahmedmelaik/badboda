@@ -86,8 +86,20 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
+        // files without a seek index (half-finished downloads, some recorders) still seek by estimate
+        val extractors = androidx.media3.extractor.DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+            .setConstantBitrateSeekingAlwaysEnabled(true)
+            .setTsExtractorTimestampSearchBytes(1_500 * 188)
         val exo = ExoPlayer.Builder(this)
             .setRenderersFactory(renderersFactory())
+            .setMediaSourceFactory(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this, extractors))
+            // a bigger buffer rides over slow reads after a jump
+            .setLoadControl(
+                androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(30_000, 120_000, 1_500, 3_000)
+                    .build(),
+            )
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
                 true,
@@ -96,6 +108,11 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build()
+        // fast seek: land on the nearest key frame instead of decoding up to the exact spot,
+        // which on videos with far-apart key frames can take long or stall the decoder
+        if (com.melaik.badboda.settings.AppSettings.current.fastSeek) {
+            exo.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
+        }
         // preferred subtitle language from the settings
         com.melaik.badboda.settings.AppSettings.current.subLanguage.takeIf { it.isNotBlank() }?.let { lang ->
             exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
@@ -133,7 +150,24 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                     code == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
                     code == androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
                     code == androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED
-                if (unsupported) openInVlc(exo.currentMediaItem)
+                val item = exo.currentMediaItem
+                val pos = exo.currentPosition
+                val started = pos > 0 || exo.contentBufferedPosition > 0
+                when {
+                    // played fine until now (a jump went wrong): try again from the same spot
+                    started && retries < 2 -> {
+                        retries++
+                        exo.seekTo(pos)
+                        exo.prepare()
+                        exo.play()
+                    }
+                    // the phone's decoders can't handle this file: the VLC engine takes over where it stopped
+                    unsupported || started -> openInVlc(item, pos)
+                }
+            }
+
+            override fun onIsPlayingChanged(playing: Boolean) {
+                if (playing) retries = 0
             }
 
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
@@ -244,12 +278,17 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     private var sentToVlc = false
 
-    private fun openInVlc(item: MediaItem?) {
+    private var retries = 0
+
+    private fun openInVlc(item: MediaItem?, startMs: Long = -1L) {
         if (item == null || sentToVlc) return
         sentToVlc = true
         player?.stop()
         val uri = item.localConfiguration?.uri ?: Uri.parse(item.mediaId)
-        startActivity(VlcPlayerActivity.intent(this, uri, item.mediaMetadata.title?.toString(), item.mediaId))
+        startActivity(
+            VlcPlayerActivity.intent(this, uri, item.mediaMetadata.title?.toString(), item.mediaId)
+                .putExtra(VlcPlayerActivity.EXTRA_START, startMs),
+        )
         finish()
     }
 

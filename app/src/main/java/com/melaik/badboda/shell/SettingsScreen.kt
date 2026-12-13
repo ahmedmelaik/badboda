@@ -129,6 +129,11 @@ fun SettingsScreen(
                 ) { m -> AppSettings.update { it.copy(decoderMode = m) } }
             }
             item(span = full) {
+                Toggle(stringResource(R.string.settings_fast_seek), settings.fastSeek) { on ->
+                    AppSettings.update { it.copy(fastSeek = on) }
+                }
+            }
+            item(span = full) {
                 Toggle(stringResource(R.string.settings_show_hidden), settings.showHidden) { on ->
                     com.melaik.badboda.library.HiddenVideos.forget()
                     AppSettings.update { it.copy(showHidden = on) }

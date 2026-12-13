@@ -134,10 +134,11 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
                             VLCVideoLayout(ctx).also { layout ->
                                 // TextureView keeps our controls drawable on top of the video
                                 player.attachViews(layout, null, false, true)
-                                val start = PlaybackMemory.position(ctx, key)
+                                val handedOver = intent.getLongExtra(EXTRA_START, -1L)
+                                val start = if (handedOver >= 0) handedOver else PlaybackMemory.position(ctx, key)
                                 player.play()
-                                if (start > 0 &&
-                                    com.melaik.badboda.settings.AppSettings.current.resumeMode != com.melaik.badboda.settings.ResumeMode.START
+                                if (start > 0 && (handedOver >= 0 ||
+                                    com.melaik.badboda.settings.AppSettings.current.resumeMode != com.melaik.badboda.settings.ResumeMode.START)
                                 ) {
                                     player.setTime(start)
                                 }
@@ -224,6 +225,7 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
 
     companion object {
         private const val EXTRA_KEY = "key"
+        const val EXTRA_START = "start_ms"
         private const val EXTRA_TITLE = "title"
 
         /** Containers the main player has no reader for. */

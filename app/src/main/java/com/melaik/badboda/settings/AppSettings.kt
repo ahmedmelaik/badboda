@@ -44,6 +44,8 @@ data class Settings(
     val pinnedFolders: List<String> = emptyList(),
     val resumeMode: ResumeMode = ResumeMode.ASK,
     val decoderMode: DecoderMode = DecoderMode.HYBRID,
+    /** Jump to the nearest key frame when seeking: instant, a second or two off. */
+    val fastSeek: Boolean = true,
     /** Also list videos in hidden folders (names starting with a dot) or folders with .nomedia. */
     val showHidden: Boolean = false,
     /** "" = follow the phone's language. */
@@ -94,6 +96,7 @@ object AppSettings {
             resumeMode = runCatching { ResumeMode.valueOf(p.getString("resume_mode", null)!!) }
                 .getOrDefault(if (p.getBoolean("resume", true)) ResumeMode.ASK else ResumeMode.START),
             decoderMode = runCatching { DecoderMode.valueOf(p.getString("decoder", null)!!) }.getOrDefault(DecoderMode.HYBRID),
+            fastSeek = p.getBoolean("fast_seek", true),
             showHidden = p.getBoolean("show_hidden", false),
             language = p.getString("language", "").orEmpty(),
             subLanguage = p.getString("sub_lang", "").orEmpty(),
@@ -123,6 +126,7 @@ object AppSettings {
             ?.putString("pinned", new.pinnedFolders.joinToString("\n"))
             ?.putString("resume_mode", new.resumeMode.name)
             ?.putString("decoder", new.decoderMode.name)
+            ?.putBoolean("fast_seek", new.fastSeek)
             ?.putBoolean("show_hidden", new.showHidden)
             ?.putString("language", new.language)
             ?.putString("sub_lang", new.subLanguage)

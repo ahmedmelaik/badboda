@@ -389,4 +389,5 @@
     <string name="lib_hide_folder">إخفاء</string>
     <string name="badboda_radio_refresh">تحديث المحطات</string>
     <string name="badboda_radio_failed">المحطة دي مش شغالة دلوقتي</string>
+    <string name="settings_fast_seek">تقديم سريع (يروح لأقرب كادر أساسي)</string>
 </resources>
