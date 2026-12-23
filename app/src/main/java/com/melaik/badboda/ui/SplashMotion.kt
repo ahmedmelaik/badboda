@@ -85,7 +85,7 @@ fun SplashMotion(onFinished: () -> Unit) {
     val stemPath = remember { PathParser().parsePathString(STEM).toPath() }
     val bowlPath = remember { PathParser().parsePathString(BOWL).toPath() }
     val playPath = remember { PathParser().parsePathString(PLAY).toPath() }
-    val name = "Badboda"
+    val name = "Boda Player"
 
     Box(
         modifier = Modifier

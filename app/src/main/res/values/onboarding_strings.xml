@@ -3,7 +3,7 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Let\'s go!</string>
-    <string name="onboarding_welcome_title">Welcome to Badboda</string>
+    <string name="onboarding_welcome_title">Welcome to Boda Player</string>
     <string name="onboarding_welcome_desc">A fun video and music player for the whole family.</string>
     <string name="onboarding_videos_title">All your videos, neatly organized</string>
     <string name="onboarding_videos_desc">Folders show little previews of the videos inside, with playlists, history and a private vault.</string>

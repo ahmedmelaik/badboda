@@ -8,7 +8,7 @@
     <string name="music_songs">Songs</string>
     <string name="music_albums">Albums</string>
     <string name="music_artists">Artists</string>
-    <string name="music_permission_title">Let Badboda find your music</string>
+    <string name="music_permission_title">Let Boda Player find your music</string>
     <string name="music_permission_desc">Allow access to audio files to see your songs, albums and artists.</string>
     <string name="music_permission_button">Allow access</string>
     <string name="music_empty">No music found on this device</string>
@@ -42,7 +42,7 @@
     <string name="music_favorites_count">%1$d favorites</string>
     <string name="music_hi">Hi! 👋</string>
     <string name="music_no_audiobooks">Tap a book’s folder in Music settings to mark it as an audiobook</string>
-    <string name="music_audiobook_hint">Tag a folder as “Audiobooks” to move it out of your songs; Badboda remembers where you stopped.</string>
+    <string name="music_audiobook_hint">Tag a folder as “Audiobooks” to move it out of your songs; Boda Player remembers where you stopped.</string>
     <string name="music_edit_tags">Edit tags</string>
     <string name="music_tag_title">Title</string>
     <string name="music_tag_artist">Artist</string>
@@ -69,7 +69,7 @@
     <string name="music_visualizer_wave">Wave</string>
     <string name="music_visualizer_spikes">Sun spikes</string>
     <string name="music_visualizer_pulse">Pulse</string>
-    <string name="music_widget_name">Badboda Music</string>
+    <string name="music_widget_name">Boda Player</string>
     <string name="music_widget_desc">Song cover and play controls</string>
     <string name="music_widget_idle">Tap play for music</string>
     <string name="music_widget_prev">Previous</string>

@@ -1,4 +1,4 @@
-# Badboda — Video & Audio Player
+# Boda Player — video, music and photos
 
 A family video and music player for Android, written from scratch with
 Jetpack Compose and AndroidX Media3.
