@@ -8,7 +8,7 @@
     <string name="music_songs">الأغاني</string>
     <string name="music_albums">الألبومات</string>
     <string name="music_artists">الفنانين</string>
-    <string name="music_permission_title">خلي Boda Player يلاقي أغانيك</string>
+    <string name="music_permission_title">خلي Bod Media Player يلاقي أغانيك</string>
     <string name="music_permission_desc">اسمح بالوصول لملفات الصوت عشان تشوف أغانيك وألبوماتك والفنانين.</string>
     <string name="music_permission_button">السماح</string>
     <string name="music_empty">مفيش موسيقى على الجهاز</string>
@@ -42,7 +42,7 @@
     <string name="music_favorites_count">%1$d مفضلة</string>
     <string name="music_hi">أهلاً! 👋</string>
     <string name="music_no_audiobooks">علّم فولدر ككتاب صوتي من إعدادات الموسيقى ⚙️</string>
-    <string name="music_audiobook_hint">دوس على "الكتب الصوتية" جنب الفولدر عشان يتنقل من الأغاني للكتب الصوتية، وBoda Player هيفتكر انت وقفت فين.</string>
+    <string name="music_audiobook_hint">دوس على "الكتب الصوتية" جنب الفولدر عشان يتنقل من الأغاني للكتب الصوتية، وBod Media Player هيفتكر انت وقفت فين.</string>
     <string name="music_edit_tags">تعديل بيانات الأغنية</string>
     <string name="music_tag_title">الاسم</string>
     <string name="music_tag_artist">الفنان</string>
@@ -69,7 +69,7 @@
     <string name="music_visualizer_wave">موجة</string>
     <string name="music_visualizer_spikes">أشعة شمس</string>
     <string name="music_visualizer_pulse">نبض</string>
-    <string name="music_widget_name">Boda Player</string>
+    <string name="music_widget_name">Bod Media Player</string>
     <string name="music_widget_desc">صورة الأغنية وأزرار التشغيل</string>
     <string name="music_widget_idle">دوس تشغيل للموسيقى</string>
     <string name="music_widget_prev">السابق</string>

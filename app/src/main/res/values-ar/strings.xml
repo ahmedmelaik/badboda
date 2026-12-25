@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Boda Player</string>
+    <string name="app_name">Bod Media Player</string>
     <string name="tagline">فيديو وصوت للعيلة كلها</string>
     <string name="videos">فيديوهات</string>
     <string name="folders">فولدرات</string>
     <string name="grant_access">اسمح بالوصول لفيديوهاتك</string>
-    <string name="grant_access_desc">Boda Player محتاج إذن عشان يعرض الفيديوهات اللي على موبايلك.</string>
+    <string name="grant_access_desc">Bod Media Player محتاج إذن عشان يعرض الفيديوهات اللي على موبايلك.</string>
     <string name="allow">اسمح</string>
     <string name="no_videos">مالقيتش فيديوهات</string>
     <string name="videos_count">%1$d فيديو</string>
@@ -36,7 +36,7 @@
     <string name="badboda_backup_auto">نسخة تلقائية كل أسبوع</string>
     <string name="badboda_backup_auto_desc">اختار فولدر (زي جوجل درايف) وكل أسبوع تتحفظ فيه نسخة</string>
     <string name="badboda_backup_auto_last">آخر نسخة: %1$s</string>
-    <string name="badboda_backup_failed">الملف ده مش نسخة احتياطية من Boda Player</string>
+    <string name="badboda_backup_failed">الملف ده مش نسخة احتياطية من Bod Media Player</string>
     <string name="badboda_backup_intro">كل حاجة بتتحفظ في ملف واحد تنقله للموبايل الجديد. على الموبايل الجديد افتح الصفحة دي واختار استرجاع.</string>
     <string name="badboda_backup_restore">استرجاع من ملف</string>
     <string name="badboda_backup_restore_desc">اختار ملف النسخة الاحتياطية</string>
@@ -142,7 +142,7 @@
     <string name="shell_auto_pip">نافذة صغيرة لما تخرج من التطبيق</string>
     <string name="shell_resume">كمّل من مكان ما وقفت</string>
     <string name="shell_about">عن التطبيق</string>
-    <string name="shell_about_desc">Boda Player — فيديوهاتك وأغانيك على مزاجك.</string>
+    <string name="shell_about_desc">Bod Media Player — فيديوهاتك وأغانيك على مزاجك.</string>
     <string name="shell_version">إصدار %1$s</string>
     <string name="shell_theme_hint">أيقونة التطبيق بتتغير مع الثيم بعد ما تخرج من التطبيق.</string>
     <string name="shell_ffmpeg_notice">فك تشفير الصوت بيستخدم FFmpeg (ffmpeg.org) برخصة LGPL 2.1. الكود المصدري: github.com/FFmpeg/FFmpeg</string>

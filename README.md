@@ -1,4 +1,4 @@
-# Boda Player — video, music and photos
+# Bod Media Player — video, music and photos
 
 A family video and music player for Android, written from scratch with
 Jetpack Compose and AndroidX Media3.
