@@ -78,6 +78,7 @@ class MusicService : MediaSessionService() {
             )
         }
         mediaSession = builder.build()
+        restoreQueue(player)
         audioSession.value = player.audioSessionId
         attachEqualizer(player.audioSessionId)
 
@@ -85,12 +86,14 @@ class MusicService : MediaSessionService() {
             object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     saveBookProgress()
+                    saveQueue()
                     handler.removeCallbacks(progressSaver)
                     if (isPlaying) handler.postDelayed(progressSaver, SAVE_INTERVAL_MS)
                 }
 
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     saveBookProgress()
+                    saveQueue()
                     itemListenedMs = 0L
                     itemCounted = false
                     if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -297,6 +300,7 @@ class MusicService : MediaSessionService() {
     private val progressSaver = object : Runnable {
         override fun run() {
             saveBookProgress()
+            saveQueue()
             handler.postDelayed(this, SAVE_INTERVAL_MS)
         }
     }
@@ -314,6 +318,7 @@ class MusicService : MediaSessionService() {
         mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        saveQueue()
         val player = mediaSession?.player
         if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
             stopSelf()
@@ -322,6 +327,7 @@ class MusicService : MediaSessionService() {
 
     override fun onDestroy() {
         saveBookProgress()
+        saveQueue()
         handler.removeCallbacks(progressSaver)
         scope.cancel()
         equalizer?.release()
@@ -369,6 +375,65 @@ class MusicService : MediaSessionService() {
                 p.play()
             } else {
                 android.widget.Toast.makeText(this@MusicService, com.melaik.badboda.R.string.badboda_radio_failed, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+
+    // ── picking up where you left off ──
+    // The queue, the song and the spot in it are saved while playing, and put back (paused)
+    // the next time the app starts, so the mini player shows the song ready to continue.
+
+    private val queuePrefs by lazy { getSharedPreferences("music_queue", MODE_PRIVATE) }
+
+    private fun saveQueue() {
+        val player = exoPlayer ?: return
+        if (restoring || player.mediaItemCount == 0) return
+        val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
+        // songs are saved by id; radio stations with their details
+        val entries = ids.map { item ->
+            if (item.mediaId.startsWith(RADIO_PREFIX)) {
+                "r:" + (item.mediaMetadata.extras?.getString("radio_json") ?: return)
+            } else {
+                "s:" + (item.mediaId.toLongOrNull() ?: return)
+            }
+        }
+        queuePrefs.edit()
+            .putString("items", org.json.JSONArray(entries.takeLast(2000)).toString())
+            .putInt("index", player.currentMediaItemIndex)
+            .putLong("position", player.currentPosition.coerceAtLeast(0))
+            .apply()
+    }
+
+    @Volatile private var restoring = false
+
+    private fun restoreQueue(player: ExoPlayer) {
+        val raw = queuePrefs.getString("items", null) ?: return
+        val index = queuePrefs.getInt("index", 0)
+        val position = queuePrefs.getLong("position", 0)
+        restoring = true
+        scope.launch {
+            try {
+                val entries = runCatching { org.json.JSONArray(raw) }.getOrNull() ?: return@launch
+                val songs = MusicLibrary.loadSongs(this@MusicService).associateBy { it.id }
+                val items = (0 until entries.length()).mapNotNull { i ->
+                    val e = entries.optString(i)
+                    when {
+                        e.startsWith("s:") -> e.substring(2).toLongOrNull()?.let { songs[it] }?.toMediaItem()
+                        e.startsWith("r:") -> runCatching {
+                            kotlinx.serialization.json.Json.decodeFromString(RadioStation.serializer(), e.substring(2)).toMediaItem()
+                        }.getOrNull()
+                        else -> null
+                    }
+                }
+                // something started playing meanwhile: leave it alone
+                if (items.isEmpty() || player.mediaItemCount > 0) return@launch
+                val start = index.coerceIn(0, items.lastIndex)
+                player.setMediaItems(items, start, if (start == index) position else 0L)
+                player.playWhenReady = false
+                player.prepare()
+            } finally {
+                restoring = false
             }
         }
     }

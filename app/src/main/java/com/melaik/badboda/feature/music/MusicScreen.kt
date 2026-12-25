@@ -168,13 +168,21 @@ private fun MusicLibraryContent(
     val artists = remember(songs) { MusicLibrary.artists(songs) }
     val folders = remember(songs) { MusicLibrary.folders(songs) }
     val favoriteSongs = remember(songs, favoriteIds) { songs.filter { it.id in favoriteIds } }
-    val searchResults = remember(songs, query) { MusicLibrary.search(songs, query) }
+    var searchCat by rememberSaveable { mutableStateOf(SearchCat.ALL) }
+    val q = query.trim()
+    val searchResults = remember(songs, q) {
+        if (q.isEmpty()) emptyList() else songs.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
+    }
+    val albumHits = remember(albums, q) { if (q.isEmpty()) emptyList() else albums.filter { it.title.contains(q, true) || it.subtitle.contains(q, true) } }
+    val artistHits = remember(artists, q) { if (q.isEmpty()) emptyList() else artists.filter { it.title.contains(q, true) } }
+    val folderHits = remember(folders, q) { if (q.isEmpty()) emptyList() else folders.filter { it.title.contains(q, true) } }
     val searching = query.isNotBlank()
     val heroSongs = remember(songs.size) { songs.shuffled().take(6) }
     val topAlbums = remember(albums) { albums.sortedByDescending { it.songs.size }.take(12) }
 
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        // two columns on a phone, more when there's room (landscape, tablets)
+        columns = GridCells.Adaptive(minSize = 160.dp),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -252,27 +260,76 @@ private fun MusicLibraryContent(
         }
 
         if (searching) {
-            if (searchResults.isEmpty()) {
+            // results split by kind, with chips to show just one kind
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                SearchCats(
+                    selected = searchCat,
+                    counts = mapOf(
+                        SearchCat.SONGS to searchResults.size,
+                        SearchCat.ALBUMS to albumHits.size,
+                        SearchCat.ARTISTS to artistHits.size,
+                        SearchCat.FOLDERS to folderHits.size,
+                    ),
+                    onSelect = { searchCat = it },
+                )
+            }
+            if (searchResults.isEmpty() && albumHits.isEmpty() && artistHits.isEmpty() && folderHits.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     EmptyHint(text = stringResource(R.string.music_no_results))
                 }
             }
-            items(
-                items = searchResults,
-                key = { "search_" + it.id },
-                span = { GridItemSpan(maxLineSpan) },
-            ) { song ->
-                SongRow(
-                    song = song,
-                    isCurrent = playerState.mediaId == song.id.toString(),
-                    onClick = {
-                        BadbodaMusic.playSongs(
-                            context,
-                            searchResults,
-                            startIndex = searchResults.indexOf(song),
+            val all = searchCat == SearchCat.ALL
+            fun header(cat: SearchCat, label: Int, count: Int) {
+                if (all && count > 0) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "sh_" + cat.name) {
+                        Text(
+                            stringResource(label) + "  ·  " + count,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.fillMaxWidth().clickable { searchCat = cat }.padding(top = 10.dp, bottom = 2.dp),
                         )
-                    },
-                )
+                    }
+                }
+            }
+            if (all || searchCat == SearchCat.SONGS) {
+                header(SearchCat.SONGS, R.string.music_songs, searchResults.size)
+                val shownSongs = if (all) searchResults.take(6) else searchResults
+                items(items = shownSongs, key = { "search_" + it.id }, span = { GridItemSpan(maxLineSpan) }) { song ->
+                    SongRow(
+                        song = song,
+                        isCurrent = playerState.mediaId == song.id.toString(),
+                        onClick = {
+                            BadbodaMusic.playSongs(context, searchResults, startIndex = searchResults.indexOf(song))
+                        },
+                    )
+                }
+            }
+            if (all || searchCat == SearchCat.ALBUMS) {
+                header(SearchCat.ALBUMS, R.string.music_albums, albumHits.size)
+                items(items = if (all) albumHits.take(4) else albumHits, key = { "salbum_" + it.key }) { album ->
+                    AlbumCard(
+                        group = album,
+                        onClick = { onOpenCollection("album", album.key, album.title) },
+                        onPlay = { BadbodaMusic.playSongs(context, album.songs) },
+                    )
+                }
+            }
+            if (all || searchCat == SearchCat.ARTISTS) {
+                header(SearchCat.ARTISTS, R.string.music_artists, artistHits.size)
+                items(items = if (all) artistHits.take(4) else artistHits, key = { "sartist_" + it.key }, span = { GridItemSpan(maxLineSpan) }) { artist ->
+                    ArtistRow(group = artist, onClick = { onOpenCollection("artist", artist.key, artist.title) })
+                }
+            }
+            if (all || searchCat == SearchCat.FOLDERS) {
+                header(SearchCat.FOLDERS, R.string.music_folders, folderHits.size)
+                items(items = if (all) folderHits.take(4) else folderHits, key = { "sfolder_" + it.key }, span = { GridItemSpan(maxLineSpan) }) { folder ->
+                    MusicGroupRow(
+                        title = folder.title,
+                        subtitle = stringResource(R.string.music_song_count_short, folder.songs.size),
+                        icon = AppIcons.Folder,
+                        onClick = { onOpenCollection("folder", folder.key, folder.title) },
+                    )
+                }
             }
         } else {
             when (tab) {
@@ -945,6 +1002,36 @@ private fun PermissionCard(onAllow: () -> Unit, modifier: Modifier = Modifier) {
         )
         Button(onClick = onAllow, shape = CircleShape) {
             Text(text = stringResource(R.string.music_permission_button))
+        }
+    }
+}
+
+private enum class SearchCat { ALL, SONGS, ALBUMS, ARTISTS, FOLDERS }
+
+@Composable
+private fun SearchCats(selected: SearchCat, counts: Map<SearchCat, Int>, onSelect: (SearchCat) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf(
+            SearchCat.ALL to R.string.music_search_all,
+            SearchCat.SONGS to R.string.music_songs,
+            SearchCat.ALBUMS to R.string.music_albums,
+            SearchCat.ARTISTS to R.string.music_artists,
+            SearchCat.FOLDERS to R.string.music_folders,
+        ).forEach { (cat, label) ->
+            val on = cat == selected
+            val count = counts[cat]
+            Text(
+                stringResource(label) + if (count != null) " $count" else "",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.clip(RoundedCornerShape(50))
+                    .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable { onSelect(cat) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
         }
     }
 }

@@ -89,7 +89,7 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
         mp = player
         val media = when (uri.scheme) {
             "file" -> Media(vlc, uri.path!!)
-            "content" -> runCatching {
+            "content" -> mediaPath(uri)?.let { Media(vlc, it) } ?: runCatching {
                 contentResolver.openFileDescriptor(uri, "r")?.also { pfd = it }?.let { Media(vlc, it.fileDescriptor) }
             }.getOrNull() ?: Media(vlc, uri)
             else -> Media(vlc, uri)
@@ -199,6 +199,15 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
         }
     }
 
+    /** The file's real path for MediaStore items, which the VLC engine opens directly. */
+    private fun mediaPath(uri: Uri): String? = runCatching {
+        if (uri.authority != android.provider.MediaStore.AUTHORITY) return null
+        @Suppress("DEPRECATION")
+        contentResolver.query(uri, arrayOf(android.provider.MediaStore.MediaColumns.DATA), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }?.takeIf { java.io.File(it).canRead() }
+    }.getOrNull()
+
     override fun onStop() {
         super.onStop()
         mp?.let { if (it.isPlaying) it.pause() }
@@ -229,7 +238,7 @@ class VlcPlayerActivity : androidx.activity.ComponentActivity() {
         private const val EXTRA_TITLE = "title"
 
         /** Containers the main player has no reader for. */
-        val VLC_ONLY = setOf("wmv", "asf", "wma", "rm", "rmvb", "ra", "ogv", "divx", "xvid", "f4v", "vob", "dat", "swf", "mxf", "nut", "dv", "amv")
+        val VLC_ONLY = setOf("wmv", "asf", "wma", "wtv", "dvr-ms", "rv", "rm", "rmvb", "ra", "ogv", "divx", "xvid", "f4v", "vob", "dat", "swf", "mxf", "nut", "dv", "amv")
 
         fun intent(context: Context, uri: Uri, title: String?, key: String = uri.toString()): Intent =
             Intent(context, VlcPlayerActivity::class.java).setData(uri)

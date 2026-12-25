@@ -1,5 +1,7 @@
 package com.melaik.badboda.feature.music
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import android.Manifest
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -216,9 +218,14 @@ private fun NowPlayingContent(
         }
 
         item {
+            // landscape: keep the cover small enough that the controls stay on screen
+            val config = androidx.compose.ui.platform.LocalConfiguration.current
+            val artMax = if (config.screenWidthDp > config.screenHeightDp) (config.screenHeightDp * 0.62f).dp else 2000.dp
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .wrapContentWidth()
+                    .widthIn(max = artMax)
                     .padding(horizontal = 18.dp, vertical = 12.dp)
                     .drawBehind {
                         drawCircle(

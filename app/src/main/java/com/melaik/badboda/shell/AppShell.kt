@@ -1,5 +1,9 @@
 package com.melaik.badboda.shell
 
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -132,24 +136,32 @@ fun AppShell(
     val showMini = musicController != null && (top == VideoRoute || top == PhotosRoute || top == MusicRadioRoute) && barVisible
     val musicState = if (musicController != null) com.melaik.badboda.feature.music.rememberMusicPlayerState() else null
     val miniVisible = showMini && musicState?.hasMedia == true
+    // landscape: the tabs move to a rail on the side, so the short screen keeps its height
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val railShown = landscape && onTab && barVisible
 
     CompositionLocalProvider(
-        LocalNavigationBottomPadding provides if (onTab) (if (miniVisible) 172.dp else 96.dp) else 0.dp,
+        LocalNavigationBottomPadding provides when {
+            !onTab -> 0.dp
+            landscape -> if (miniVisible) 88.dp else 16.dp
+            miniVisible -> 172.dp
+            else -> 96.dp
+        },
         LocalTopLevelBottomBarVisibleSetter provides { barVisible = it },
     ) {
         Box(Modifier.fillMaxSize()) {
             NavDisplay(
                 backStack = backStack,
                 onBack = navigateUp,
-                // short, light fades between pages
+                modifier = Modifier.padding(start = if (railShown) RAIL_WIDTH else 0.dp),
+                // short fade when opening a page; going back is instant (no animation to wait for)
                 transitionSpec = {
-                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) togetherWith
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith
+                        androidx.compose.animation.ExitTransition.None
                 },
-                popTransitionSpec = {
-                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) togetherWith
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
-                },
+                popTransitionSpec = { androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None },
+                predictivePopTransitionSpec = { androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None },
                 entryProvider = entryProvider {
                     entry<VideoRoute> {
                         VideoHome(
@@ -209,16 +221,18 @@ fun AppShell(
                     state = musicState,
                     onOpen = { backStack.add(com.melaik.badboda.feature.music.MusicNowPlayingRoute) },
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                        .padding(horizontal = 12.dp).padding(bottom = 96.dp + 8.dp),
+                        .padding(start = if (railShown) RAIL_WIDTH else 0.dp)
+                        .padding(horizontal = 12.dp).padding(bottom = if (landscape) 8.dp else 96.dp + 8.dp),
                 )
             }
             AnimatedVisibility(
                 visible = onTab && barVisible,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
-                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn() + if (landscape) slideInHorizontally { -it } else slideInVertically { it },
+                exit = fadeOut() + if (landscape) slideOutHorizontally { -it } else slideOutVertically { it },
+                modifier = Modifier.align(if (landscape) Alignment.CenterStart else Alignment.BottomCenter),
             ) {
                 TabBar(
+                    vertical = landscape,
                     current = currentTab,
                     onVideo = { switchTo(VideoRoute) },
                     onMusic = { switchTo(MusicRoute) },
@@ -232,13 +246,64 @@ fun AppShell(
 
 private enum class ShellTab { VIDEO, MUSIC, RADIO, PHOTOS }
 
+private val RAIL_WIDTH = 76.dp
+
 @Composable
-private fun TabBar(current: ShellTab, onVideo: () -> Unit, onMusic: () -> Unit, onRadio: () -> Unit, onPhotos: () -> Unit) {
+private fun RailTab(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.size(48.dp).clip(CircleShape)
+            .background(if (selected) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = if (selected) colors.onPrimary else colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun TabBar(
+    current: ShellTab,
+    onVideo: () -> Unit,
+    onMusic: () -> Unit,
+    onRadio: () -> Unit,
+    onPhotos: () -> Unit,
+    vertical: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val fab = when (current) {
         ShellTab.VIDEO -> TopLevelFabs.states[TopLevelFabKey.VIDEO]
         ShellTab.MUSIC -> TopLevelFabs.states[TopLevelFabKey.MUSIC]
         ShellTab.RADIO, ShellTab.PHOTOS -> null
+    }
+    if (vertical) {
+        // side rail for landscape: icons only, same pill look
+        Column(
+            modifier = Modifier.navigationBarsPadding().statusBarsPadding().padding(start = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier.shadow(12.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50))
+                    .background(colors.surfaceContainerHigh).padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                RailTab(AppIcons.Video, stringResource(R.string.videos), current == ShellTab.VIDEO, onVideo)
+                RailTab(AppIcons.Music, stringResource(R.string.music), current == ShellTab.MUSIC, onMusic)
+                RailTab(AppIcons.Radio, stringResource(R.string.badboda_radio), current == ShellTab.RADIO, onRadio)
+                RailTab(androidx.compose.material.icons.Icons.Rounded.PhotoLibrary, stringResource(R.string.photos), current == ShellTab.PHOTOS, onPhotos)
+            }
+            if (fab != null) {
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier.size(52.dp).shadow(12.dp, CircleShape).clip(CircleShape)
+                        .background(colors.primary).clickable { fab.onClick() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(fab.icon, null, tint = colors.onPrimary, modifier = Modifier.size(26.dp))
+                }
+            }
+        }
+        return
     }
     Row(
         modifier = Modifier.navigationBarsPadding().padding(bottom = 14.dp),

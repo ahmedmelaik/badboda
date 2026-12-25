@@ -173,7 +173,21 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                 // a video track that no decoder here can show (e.g. WMV3 inside AVI/MKV)
                 val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
                 if (video.isNotEmpty() && video.none { g -> (0 until g.length).any { g.isTrackSupported(it) } }) {
-                    openInVlc(exo.currentMediaItem)
+                    openInVlc(exo.currentMediaItem, exo.currentPosition)
+                    return
+                }
+                // a video file in which the main player found no picture at all
+                // (e.g. MOV with ProRes / Animation / PNG frames): only sound or a running clock
+                val item = exo.currentMediaItem
+                if (tracks.groups.isNotEmpty() && video.isEmpty() && item != null && !isAudioFile(item)) {
+                    openInVlc(item, exo.currentPosition)
+                }
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                // ready, but nothing it can play in the file
+                if (state == Player.STATE_READY && exo.currentTracks.groups.isEmpty()) {
+                    openInVlc(exo.currentMediaItem, exo.currentPosition)
                 }
             }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -183,6 +197,11 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                     PlaybackMemory.save(this@PlayerActivity, previous, 1L, 1L, null, asLastPlayed = false)
                 }
                 currentKey = mediaItem?.mediaId
+                // next/previous landed on a WMV, RMVB…: the VLC engine plays it
+                if (mediaItem != null && fileExtension(Uri.parse(mediaItem.mediaId)) in VlcPlayerActivity.VLC_ONLY) {
+                    openInVlc(mediaItem)
+                    return
+                }
                 mediaItem?.let { item ->
                     folders[item.mediaId]?.let { PlaybackMemory.saveFolder(this@PlayerActivity, it, item.mediaId) }
                     val saved = if (com.melaik.badboda.settings.AppSettings.current.resumeMode != com.melaik.badboda.settings.ResumeMode.START) {
@@ -290,6 +309,11 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         )
         finish()
     }
+
+    private val audioExtensions = setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "amr", "mka", "oga")
+
+    private fun isAudioFile(item: MediaItem): Boolean =
+        fileExtension(Uri.parse(item.mediaId)) in audioExtensions
 
     private fun fileExtension(uri: Uri): String {
         val name = runCatching {
