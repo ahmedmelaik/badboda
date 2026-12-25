@@ -116,7 +116,7 @@ tapt "Download"; sleep 4
 shot FOLDER
 adb shell input swipe 300 160 100 160 300; sleep 2
 shot VIDEOSWIPE
-adb shell input tap 160 60; sleep 1
+adb shell input tap 160 520; sleep 1
 echo "=== SCROLL SPOT ==="
 adb shell input keyevent KEYCODE_BACK; sleep 2
 shot BACKSPOT
