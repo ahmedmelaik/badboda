@@ -169,13 +169,31 @@ private fun MusicLibraryContent(
     val folders = remember(songs) { MusicLibrary.folders(songs) }
     val favoriteSongs = remember(songs, favoriteIds) { songs.filter { it.id in favoriteIds } }
     var searchCat by rememberSaveable { mutableStateOf(SearchCat.ALL) }
-    val q = query.trim()
-    val searchResults = remember(songs, q) {
-        if (q.isEmpty()) emptyList() else songs.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
+    // search waits until typing pauses (250 ms) and runs off the main thread
+    var q by remember { mutableStateOf(query.trim()) }
+    LaunchedEffect(query) {
+        if (query.isNotBlank()) kotlinx.coroutines.delay(250)
+        q = query.trim()
     }
-    val albumHits = remember(albums, q) { if (q.isEmpty()) emptyList() else albums.filter { it.title.contains(q, true) || it.subtitle.contains(q, true) } }
-    val artistHits = remember(artists, q) { if (q.isEmpty()) emptyList() else artists.filter { it.title.contains(q, true) } }
-    val folderHits = remember(folders, q) { if (q.isEmpty()) emptyList() else folders.filter { it.title.contains(q, true) } }
+    var searchResults by remember { mutableStateOf(emptyList<Song>()) }
+    var albumHits by remember { mutableStateOf(emptyList<SongGroup>()) }
+    var artistHits by remember { mutableStateOf(emptyList<SongGroup>()) }
+    var folderHits by remember { mutableStateOf(emptyList<SongGroup>()) }
+    LaunchedEffect(songs, q) {
+        if (q.isEmpty()) {
+            searchResults = emptyList(); albumHits = emptyList(); artistHits = emptyList(); folderHits = emptyList()
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val s1 = songs.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
+            val s2 = albums.filter { it.title.contains(q, true) || it.subtitle.contains(q, true) }
+            val s3 = artists.filter { it.title.contains(q, true) }
+            val s4 = folders.filter { it.title.contains(q, true) }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                searchResults = s1; albumHits = s2; artistHits = s3; folderHits = s4
+            }
+        }
+    }
     val searching = query.isNotBlank()
     val heroSongs = remember(songs.size) { songs.shuffled().take(6) }
     val topAlbums = remember(albums) { albums.sortedByDescending { it.songs.size }.take(12) }
