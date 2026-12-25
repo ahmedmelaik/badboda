@@ -224,6 +224,8 @@ fun LibraryScreen(
     // opening a folder: its videos are no longer "new"
     LaunchedEffect(dir, all) { if (dir != null && all.isNotEmpty()) FolderSeen.markSeen(context, dir) }
     val seenChanges by FolderSeen.changes.collectAsState()
+    // one pass over all videos, instead of one pass per folder
+    val newCounts = remember(all, seenChanges) { FolderSeen.newCounts(context, all) }
     var showSort by remember { mutableStateOf(false) }
     val atTop = path == null || (tree && path == home)
 
@@ -404,7 +406,7 @@ fun LibraryScreen(
                                     asRow = folderList,
                                     modifier = Modifier.weight(1f),
                                     isLast = lastFolder == f.path,
-                                    newCount = remember(f.path, all, seenChanges) { FolderSeen.newCount(context, f.path, all, exact = !tree) },
+                                    newCount = FolderSeen.countIn(newCounts, f.path, exact = !tree),
                                     onClick = { if (swiped != null) swiped = null else path = f.path },
                                     onInfo = { folderInfo = f.path; swiped = null },
                                     onMenu = { folderMenu = f.path; swiped = null },
