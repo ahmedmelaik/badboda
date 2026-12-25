@@ -182,6 +182,7 @@ class VlcPlayer(
                 .setIsSeekable(true)
                 .build()
         }
+        if (released) return State.Builder().setAvailableCommands(Player.Commands.EMPTY).build()
         val newFrame = firstFrame
         firstFrame = false
         return State.Builder()
@@ -191,7 +192,9 @@ class VlcPlayer(
             .setPlayerError(error)
             .setPlaylist(items)
             .setCurrentMediaItemIndex(if (playlist.isEmpty()) C.INDEX_UNSET else index)
-            .setContentPositionMs { seekTarget ?: if (mp.isPlaying) mp.time.coerceAtLeast(0) else lastTime }
+            .setContentPositionMs {
+                seekTarget ?: if (!released && mp.isPlaying) mp.time.coerceAtLeast(0) else lastTime
+            }
             .setPlaybackParameters(PlaybackParameters(speed))
             .setVideoSize(videoSize)
             .setNewlyRenderedFirstFrame(newFrame)
@@ -201,6 +204,7 @@ class VlcPlayer(
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
+        if (released) return Futures.immediateVoidFuture()
         this.playWhenReady = playWhenReady
         if (playWhenReady) {
             if (state == Player.STATE_ENDED) load(index, 0) else mp.play()
@@ -211,28 +215,33 @@ class VlcPlayer(
     }
 
     override fun handlePrepare(): ListenableFuture<*> {
+        if (released) return Futures.immediateVoidFuture()
         if (error != null && playlist.isNotEmpty()) load(index, lastTime)
         return Futures.immediateVoidFuture()
     }
 
     override fun handleStop(): ListenableFuture<*> {
+        if (released) return Futures.immediateVoidFuture()
         mp.stop()
         state = Player.STATE_IDLE
         return Futures.immediateVoidFuture()
     }
 
     override fun handleRelease(): ListenableFuture<*> {
-        released = true
-        mp.setEventListener(null)
-        mp.stop()
+        if (released) return Futures.immediateVoidFuture()
+        // order matters: stop, take the picture off the screen's surface, then free the engine
+        runCatching { mp.setEventListener(null) }
+        runCatching { mp.stop() }
         detachVideo()
-        mp.release()
-        libVlc.release()
+        released = true
+        runCatching { mp.release() }
+        runCatching { libVlc.release() }
         runCatching { pfd?.close() }
         return Futures.immediateVoidFuture()
     }
 
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+        if (released) return Futures.immediateVoidFuture()
         val target = if (positionMs == C.TIME_UNSET) 0L else positionMs.coerceAtLeast(0)
         if (mediaItemIndex != C.INDEX_UNSET && mediaItemIndex != index) {
             load(mediaItemIndex, target)
@@ -249,6 +258,7 @@ class VlcPlayer(
     }
 
     override fun handleSetPlaybackParameters(playbackParameters: PlaybackParameters): ListenableFuture<*> {
+        if (released) return Futures.immediateVoidFuture()
         speed = playbackParameters.speed
         mp.rate = speed
         return Futures.immediateVoidFuture()
@@ -266,6 +276,7 @@ class VlcPlayer(
     }
 
     override fun handleSetVideoOutput(videoOutput: Any): ListenableFuture<*> {
+        if (released) return Futures.immediateVoidFuture()
         detachVideo()
         val vout = mp.vlcVout
         when (videoOutput) {
@@ -289,10 +300,12 @@ class VlcPlayer(
         return Futures.immediateVoidFuture()
     }
 
+    // the screen may let go of its surface after the engine was freed: never touch it then
     private fun detachVideo() {
         videoView?.removeOnLayoutChangeListener(sizeWatcher)
         videoView = null
-        if (mp.vlcVout.areViewsAttached()) mp.vlcVout.detachViews()
+        if (released) return
+        runCatching { if (mp.vlcVout.areViewsAttached()) mp.vlcVout.detachViews() }
     }
 
     // ---- tracks (VLC's own lists, shown in the tracks panel) ----

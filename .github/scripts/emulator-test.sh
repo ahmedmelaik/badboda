@@ -378,11 +378,12 @@ sleep 10
 shot WMV
 adb logcat -d | grep -iE "BadbodaVLC|VLC|libvlc|AndroidRuntime|DEBUG   :" | tail -60
 adb shell dumpsys activity activities | grep -o "VlcPlayerActivity" | head -1
-adb shell input tap 160 320; sleep 1
+adb shell input tap 150 150; sleep 1
 shot WMVCONTROLS
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
 echo "VLC CONTROLS: $(grep -o 'text="VLC"' u.xml | head -1) $(grep -o 'package="[^"]*"' u.xml | sort -u | tr '\n' ' ')"
 adb shell input keyevent KEYCODE_BACK; sleep 2
+adb logcat -c -b crash
 for f in test.rm test.asf; do
   echo "=== VLC ($f) ==="
   adb push $f /sdcard/Download/$f >/dev/null
@@ -391,7 +392,8 @@ for f in test.rm test.asf; do
   shot "VLC_${f%%.*}"
   adb shell dumpsys activity activities | grep -o "VlcPlayerActivity" | head -1
   adb logcat -d | grep "BadbodaVLC" | tail -5
-  adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb shell input keyevent KEYCODE_BACK; sleep 3
+  echo "CRASH LOG ($f):"; adb logcat -d -b crash | tail -40
 done
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
