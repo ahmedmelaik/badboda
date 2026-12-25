@@ -32,7 +32,7 @@ object VlcThumbnailer {
 
     private fun engine(context: Context): LibVLC =
         libVlc ?: synchronized(this) {
-            libVlc ?: LibVLC(context.applicationContext, arrayListOf("--no-audio", "--no-spu", "--no-osd")).also { libVlc = it }
+            libVlc ?: LibVLC(context.applicationContext, arrayListOf("--no-audio", "--no-spu", "--no-osd", "-vv")).also { libVlc = it }
         }
 
     suspend fun frame(context: Context, uri: Uri, maxWidth: Int = 480): Bitmap? = lock.withLock {
@@ -114,7 +114,9 @@ object VlcThumbnailer {
                 vout.setWindowSize(outW, outH)
                 vout.attachViews()
                 mp.play()
-                return withTimeoutOrNull(6_000) { result.await() }
+                val got = withTimeoutOrNull(6_000) { result.await() }
+                if (got == null) android.util.Log.i("VlcThumb", "timeout: frames=$frames state=${mp.playerState} size=${outW}x$outH")
+                return got
             } finally {
                 runCatching { mp.stop() }
                 runCatching { mp.vlcVout.detachViews() }

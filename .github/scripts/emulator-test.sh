@@ -406,6 +406,7 @@ shot THUMBS1
 adb shell input swipe 160 560 160 160 300; sleep 8
 shot THUMBS2
 adb logcat -d | grep -iE "VlcThumb|FATAL" | tail -12
+adb logcat -d | grep -E " VLC" | grep -viE "glBind" | tail -60
 adb shell ls -la /sdcard/Download/ | head -20
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
