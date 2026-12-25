@@ -19,6 +19,9 @@ import org.videolan.libvlc.interfaces.IMedia
  */
 object VlcThumbnailer {
     private val lock = Mutex()
+    private val sceneHandler by lazy {
+        android.os.Handler(android.os.HandlerThread("vlc-thumbs").apply { start() }.looper)
+    }
     @Volatile private var libVlc: LibVLC? = null
 
     private fun engine(context: Context): LibVLC =
@@ -71,15 +74,29 @@ object VlcThumbnailer {
             val prefix = "f" + System.nanoTime()
             val out = java.io.File(dir, "$prefix.png")
             listOf(
-                ":no-audio", ":vout=dummy", ":video-filter=scene", ":scene-format=png",
+                ":no-audio", ":video-filter=scene", ":scene-format=png",
                 ":scene-path=${dir.absolutePath}", ":scene-prefix=$prefix", ":scene-replace",
                 ":scene-ratio=1", ":scene-width=$outW", ":scene-height=$outH",
             ).forEach { media.addOption(it) }
             media.setHWDecoderEnabled(false, false)
 
+            // the engine still wants somewhere to draw: an off-screen picture nobody looks at
+            val reader = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                android.media.ImageReader.newInstance(
+                    outW, outH, android.graphics.PixelFormat.RGBA_8888, 4,
+                    android.hardware.HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or android.hardware.HardwareBuffer.USAGE_CPU_READ_OFTEN,
+                )
+            } else {
+                android.media.ImageReader.newInstance(outW, outH, android.graphics.PixelFormat.RGBA_8888, 4)
+            }
+            // keep the queue moving so the engine never waits for a free picture
+            reader.setOnImageAvailableListener({ r -> runCatching { r.acquireLatestImage()?.close() } }, sceneHandler)
             val mp = MediaPlayer(vlc)
             try {
                 mp.media = media
+                mp.vlcVout.setVideoSurface(reader.surface, null)
+                mp.vlcVout.setWindowSize(outW, outH)
+                mp.vlcVout.attachViews()
                 mp.play()
                 // a few frames in, so it isn't a black first frame
                 var bmp: Bitmap? = null
@@ -99,7 +116,9 @@ object VlcThumbnailer {
                 return bmp
             } finally {
                 runCatching { mp.stop() }
+                runCatching { mp.vlcVout.detachViews() }
                 runCatching { mp.release() }
+                runCatching { reader.close() }
                 runCatching { out.delete() }
             }
         } finally {
