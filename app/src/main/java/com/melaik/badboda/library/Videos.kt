@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
 data class Video(
@@ -73,14 +74,20 @@ object VideoLibrary {
         return list.distinctBy { it.path }.filterNot { settings.isExcluded(it.folderPath) }
     }
 
-    suspend fun load(context: Context): List<Video> {
+    suspend fun load(context: Context): List<Video> = kotlinx.coroutines.coroutineScope {
         val settings = com.melaik.badboda.settings.AppSettings.current
-        if (com.melaik.badboda.core.common.MediaChanges.videos.getAndSet(false) || cachedAll == null) {
-            cachedAll = loadAll(context)
+        // the three sources don't depend on each other: read them at the same time
+        val main = if (com.melaik.badboda.core.common.MediaChanges.videos.getAndSet(false) || cachedAll == null) {
+            async { loadAll(context) }
+        } else {
+            null
         }
-        cachedHidden = if (settings.showHidden) HiddenVideos.scan(context) else emptyList()
-        cachedExtra = ExtraFolders.scan(context)
-        return cached().orEmpty()
+        val hidden = async { if (settings.showHidden) HiddenVideos.scan(context) else emptyList() }
+        val extra = async { ExtraFolders.scan(context) }
+        main?.let { cachedAll = it.await() }
+        cachedHidden = hidden.await()
+        cachedExtra = extra.await()
+        cached().orEmpty()
     }
 
     /** Forget the list so the next load reads it again (after copying, moving, deleting…). */
