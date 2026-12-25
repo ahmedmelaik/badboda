@@ -2,19 +2,11 @@ package com.melaik.badboda.player
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.PixelFormat
-import android.hardware.HardwareBuffer
-import android.media.ImageReader
 import android.net.Uri
-import android.os.Build
-import android.os.Handler
-import android.os.HandlerThread
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -28,11 +20,10 @@ import org.videolan.libvlc.interfaces.IMedia
 object VlcThumbnailer {
     private val lock = Mutex()
     @Volatile private var libVlc: LibVLC? = null
-    private val thread by lazy { HandlerThread("vlc-thumbs").apply { start() } }
 
     private fun engine(context: Context): LibVLC =
         libVlc ?: synchronized(this) {
-            libVlc ?: LibVLC(context.applicationContext, arrayListOf("--no-audio", "--no-spu", "--no-osd", "-vv")).also { libVlc = it }
+            libVlc ?: LibVLC(context.applicationContext, arrayListOf("--no-audio", "--no-spu", "--no-osd")).also { libVlc = it }
         }
 
     suspend fun frame(context: Context, uri: Uri, maxWidth: Int = 480): Bitmap? = lock.withLock {
@@ -75,53 +66,41 @@ object VlcThumbnailer {
             val outH = (outW.toLong() * h / w).toInt().coerceAtLeast(2) and 1.inv()
             val duration = media.duration
             if (duration > 0) media.addOption(":start-time=${duration / 1000.0 * 0.1}")
-            media.addOption(":no-audio")
+            // VLC's "scene" filter writes a decoded frame to a file, with no screen involved
+            val dir = java.io.File(context.cacheDir, "vlc_scene").apply { mkdirs() }
+            val prefix = "f" + System.nanoTime()
+            val out = java.io.File(dir, "$prefix.png")
+            listOf(
+                ":no-audio", ":vout=dummy", ":video-filter=scene", ":scene-format=png",
+                ":scene-path=${dir.absolutePath}", ":scene-prefix=$prefix", ":scene-replace",
+                ":scene-ratio=1", ":scene-width=$outW", ":scene-height=$outH",
+            ).forEach { media.addOption(it) }
             media.setHWDecoderEnabled(false, false)
-
-            val reader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ImageReader.newInstance(
-                    outW, outH, PixelFormat.RGBA_8888, 3,
-                    HardwareBuffer.USAGE_CPU_READ_OFTEN or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
-                )
-            } else {
-                ImageReader.newInstance(outW, outH, PixelFormat.RGBA_8888, 3)
-            }
-            val result = CompletableDeferred<Bitmap?>()
-            var frames = 0
-            reader.setOnImageAvailableListener({ r ->
-                val image = runCatching { r.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
-                try {
-                    frames++
-                    // the first frame can still be black while the decoder settles
-                    if (frames >= 3 && !result.isCompleted) {
-                        val plane = image.planes[0]
-                        val stride = plane.rowStride / plane.pixelStride
-                        val full = Bitmap.createBitmap(stride, outH, Bitmap.Config.ARGB_8888)
-                        full.copyPixelsFromBuffer(plane.buffer)
-                        val bmp = if (stride == outW) full else Bitmap.createBitmap(full, 0, 0, outW, outH).also { full.recycle() }
-                        result.complete(bmp)
-                    }
-                } finally {
-                    image.close()
-                }
-            }, Handler(thread.looper))
 
             val mp = MediaPlayer(vlc)
             try {
                 mp.media = media
-                val vout = mp.vlcVout
-                vout.setVideoSurface(reader.surface, null)
-                vout.setWindowSize(outW, outH)
-                vout.attachViews()
                 mp.play()
-                val got = withTimeoutOrNull(6_000) { result.await() }
-                if (got == null) android.util.Log.i("VlcThumb", "timeout: frames=$frames state=${mp.playerState} size=${outW}x$outH")
-                return got
+                // a few frames in, so it isn't a black first frame
+                var bmp: Bitmap? = null
+                val start = System.currentTimeMillis()
+                var seenAt = 0L
+                while (System.currentTimeMillis() - start < 6_000) {
+                    kotlinx.coroutines.delay(150)
+                    if (out.exists() && out.length() > 0) {
+                        if (seenAt == 0L) seenAt = System.currentTimeMillis()
+                        if (System.currentTimeMillis() - seenAt > 400) {
+                            bmp = android.graphics.BitmapFactory.decodeFile(out.absolutePath)
+                            if (bmp != null) break
+                        }
+                    }
+                }
+                if (bmp == null) android.util.Log.i("VlcThumb", "no frame file: state=${mp.playerState} exists=${out.exists()}")
+                return bmp
             } finally {
                 runCatching { mp.stop() }
-                runCatching { mp.vlcVout.detachViews() }
                 runCatching { mp.release() }
-                runCatching { reader.close() }
+                runCatching { out.delete() }
             }
         } finally {
             runCatching { media.release() }
