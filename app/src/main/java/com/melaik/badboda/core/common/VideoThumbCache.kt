@@ -31,6 +31,10 @@ class VideoThumbCache(context: Context) : Interceptor {
         val request = chain.request
         val key = request.data.toString()
         if (!isVideo(key)) return chain.proceed()
+        // a picture taken while VLC played it (formats Android can't read a frame from)
+        VlcThumbs.file(app, key).takeIf { it.exists() && it.length() > 0 }?.let { f ->
+            return chain.withRequest(request.newBuilder().data(f).build()).proceed()
+        }
         val name = MessageDigest.getInstance("MD5")
             .digest((key + "|" + request.extras.toString() + "|" + chain.size.toString()).toByteArray())
             .joinToString("") { "%02x".format(it) }

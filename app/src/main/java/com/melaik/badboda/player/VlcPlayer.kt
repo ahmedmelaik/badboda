@@ -308,6 +308,27 @@ class VlcPlayer(
         runCatching { if (mp.vlcVout.areViewsAttached()) mp.vlcVout.detachViews() }
     }
 
+    /**
+     * Copies the picture on screen (a single frame, scaled down) — used once per video to give
+     * formats Android can't make thumbnails of a real picture in the library.
+     */
+    fun snapshot(maxWidth: Int, onResult: (android.graphics.Bitmap?) -> Unit) {
+        val view = videoView as? SurfaceView
+        val size = videoSize
+        if (released || view == null || size.width <= 0 || size.height <= 0 || !view.holder.surface.isValid) {
+            onResult(null)
+            return
+        }
+        val w = minOf(maxWidth, size.width).coerceAtLeast(2)
+        val h = (w.toLong() * size.height / (size.width * size.pixelWidthHeightRatio)).toInt().coerceAtLeast(2)
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        runCatching {
+            android.view.PixelCopy.request(view, bmp, { code ->
+                onResult(if (code == android.view.PixelCopy.SUCCESS) bmp else null)
+            }, android.os.Handler(Looper.getMainLooper()))
+        }.onFailure { onResult(null) }
+    }
+
     // ---- tracks (VLC's own lists, shown in the tracks panel) ----
 
     data class VlcTrack(val id: Int, val name: String)

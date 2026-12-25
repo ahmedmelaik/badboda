@@ -336,6 +336,30 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         activePlayer.value = engine
     }
 
+    private val thumbHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * A few seconds into a video the VLC engine plays, one frame is copied off the screen and kept
+     * as its thumbnail (only if it has none yet), so WMV/RMVB/… show a real picture in the library.
+     * It's a single small copy per video, so it costs nothing noticeable.
+     */
+    private fun scheduleVlcThumb() {
+        val engine = vlc ?: return
+        val key = engine.currentMediaItem?.mediaId ?: return
+        if (com.melaik.badboda.core.common.VlcThumbs.has(this, key)) return
+        thumbHandler.removeCallbacksAndMessages(null)
+        thumbHandler.postDelayed({
+            if (vlc !== engine || !engine.isPlaying || engine.currentMediaItem?.mediaId != key || isInPictureInPictureMode) return@postDelayed
+            engine.snapshot(480) { bmp ->
+                if (bmp == null) return@snapshot
+                Thread {
+                    com.melaik.badboda.core.common.VlcThumbs.save(applicationContext, key, bmp)
+                    bmp.recycle()
+                }.start()
+            }
+        }, 4_000)
+    }
+
     /** Back to the main player (a new video was opened). */
     private fun dropVlc() {
         val engine = vlc ?: return
@@ -351,7 +375,10 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             updatePipParams()
             fitOrientation(videoSize)
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) = updatePipParams()
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            updatePipParams()
+            if (isPlaying) scheduleVlcThumb()
+        }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val previous = currentKey
             if (previous != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -522,6 +549,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
     }
 
     override fun onDestroy() {
+        thumbHandler.removeCallbacksAndMessages(null)
         session?.release()
         session = null
         val engine = vlc
