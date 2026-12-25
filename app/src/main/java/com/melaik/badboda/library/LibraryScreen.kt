@@ -35,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PushPin as OutlinedPushPin
 import androidx.compose.material.icons.rounded.PushPin
@@ -341,7 +342,7 @@ fun LibraryScreen(
 
     Box(Modifier.fillMaxSize()) {
         if (videos == null) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
+            LibrarySkeleton()
             return@Box
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1334,6 +1335,38 @@ private fun FolderMenu(
                         color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(start = 18.dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Grey placeholder rows shaped like folders, shown while the first list loads. */
+@Composable
+private fun LibrarySkeleton() {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "skeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.7f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(800),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "alpha",
+    )
+    val shade = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = alpha)
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.fillMaxWidth(0.5f).height(28.dp).clip(RoundedCornerShape(8.dp)).background(shade))
+        Spacer(Modifier.height(8.dp))
+        repeat(7) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(64.dp).height(54.dp).clip(RoundedCornerShape(12.dp)).background(shade))
+                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxWidth(0.6f).height(14.dp).clip(RoundedCornerShape(6.dp)).background(shade))
+                    Box(Modifier.fillMaxWidth(0.35f).height(10.dp).clip(RoundedCornerShape(6.dp)).background(shade))
                 }
             }
         }
