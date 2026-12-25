@@ -16,11 +16,16 @@ import java.security.MessageDigest
  * saved as a small JPEG and every later time the JPEG is shown instead.
  */
 class VideoThumbCache(context: Context) : Interceptor {
+    private val app = context.applicationContext
     private val dir = File(context.cacheDir, "video_thumbs").apply { mkdirs() }
     private var saved = 0
-    private val videoExt = Regex(".*\\.(mp4|mkv|avi|mov|webm|3gp|ts|m4v|wmv|flv|mpg|mpeg|m2ts)$", RegexOption.IGNORE_CASE)
+    private val videoExt = Regex(
+        ".*\\.(mp4|mkv|avi|mov|webm|3gp|ts|m4v|wmv|flv|mpg|mpeg|m2ts|asf|rmvb|rm|divx|vob|f4v|ogv|mxf|amv)$",
+        RegexOption.IGNORE_CASE,
+    )
 
-    private fun isVideo(s: String) = s.startsWith("content://media/") && s.contains("/video/") || videoExt.matches(s)
+    private fun isVideo(s: String) = s.startsWith("content://media/") && s.contains("/video/") ||
+        videoExt.matches(s) || videoExt.matches(android.net.Uri.decode(s))
 
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val request = chain.request
@@ -33,7 +38,26 @@ class VideoThumbCache(context: Context) : Interceptor {
         if (file.exists() && file.length() > 0) {
             return chain.withRequest(request.newBuilder().data(file).build()).proceed()
         }
+        val none = File(dir, "$name.none")
         val result = chain.proceed()
+        if (result !is SuccessResult) {
+            // Android couldn't read a frame (WMV, RMVB, ProRes MOV…): ask the VLC engine, once
+            if (none.exists()) return result
+            val bmp = com.melaik.badboda.player.VlcThumbnailer.frame(app, android.net.Uri.parse(key))
+            if (bmp == null) {
+                runCatching { none.createNewFile() }
+                return result
+            }
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val tmp = File(dir, "$name.tmp")
+                    tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                    tmp.renameTo(file)
+                }
+            }
+            bmp.recycle()
+            return if (file.exists()) chain.withRequest(request.newBuilder().data(file).build()).proceed() else result
+        }
         if (result is SuccessResult) {
             withContext(Dispatchers.IO) {
                 runCatching {

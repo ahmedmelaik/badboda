@@ -43,6 +43,11 @@ object ExtraFolders {
         VideoLibrary.invalidate()
     }
 
+    /** Drops the kept list only (the library is already reloading). */
+    fun dropCache() {
+        cache = null
+    }
+
     /** "primary:Movies/Old" → "/storage/emulated/0/Movies/Old", so they join the same folders as the rest. */
     fun pathOf(documentId: String): String {
         val volume = documentId.substringBefore(':')
@@ -57,7 +62,7 @@ object ExtraFolders {
             .getOrDefault(tree.toString())
 
     suspend fun scan(context: Context): List<Video> = withContext(Dispatchers.IO) {
-        cache?.let { (time, list) -> if (System.currentTimeMillis() - time < 60_000) return@withContext list }
+        cache?.let { (time, list) -> if (System.currentTimeMillis() - time < RESCAN_MS) return@withContext list }
         val found = mutableListOf<Video>()
         for (tree in folders(context)) {
             runCatching { walk(context, tree, DocumentsContract.getTreeDocumentId(tree), 0, found) }

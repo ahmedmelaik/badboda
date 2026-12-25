@@ -395,6 +395,19 @@ for f in test.rm test.asf; do
   adb shell input keyevent KEYCODE_BACK; sleep 3
   echo "CRASH LOG ($f):"; adb logcat -d -b crash | tail -40
 done
+echo "=== VLC THUMBNAILS ==="
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
+sleep 3
+adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 5
+tapd "Videos"; sleep 2
+for i in 1 2 3; do adb shell input swipe 160 560 160 200 300; sleep 1; done
+tapt "Download"; sleep 20
+shot THUMBS1
+adb shell input swipe 160 560 160 160 300; sleep 8
+shot THUMBS2
+adb logcat -d | grep -iE "vlc-thumbs|VlcThumbnailer|FATAL" | tail -5
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1
 echo "=== FFMPEG (AC3 file) ==="
 adb push test-ac3.mkv /sdcard/Download/test-ac3.mkv >/dev/null
 adb logcat -c

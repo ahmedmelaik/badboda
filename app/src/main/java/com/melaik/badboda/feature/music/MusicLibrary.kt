@@ -55,10 +55,29 @@ object MusicLibrary {
     fun allCachedSongs(): List<Song> = cached.orEmpty()
 
     /** Regular music: excluded folders and audiobook folders are removed. */
-    fun visible(songs: List<Song>): List<Song> = songs.filterNot {
-        it.folderPath.isNotEmpty() &&
-            (MusicStore.isExcluded(it.folderPath) || MusicStore.isAudiobookFolder(it.folderPath))
+    // Results below are kept for the exact list they were made from: opening the Music tab
+    // again (same songs) reuses them instead of filtering, grouping and sorting everything anew.
+    private val memo = HashMap<String, Pair<List<Any?>, Any>>()
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Any> remembered(kind: String, inputs: List<Any?>, make: () -> T): T {
+        synchronized(memo) {
+            memo[kind]?.let { (keys, value) ->
+                if (keys.size == inputs.size && keys.indices.all { keys[it] === inputs[it] }) return value as T
+            }
+        }
+        val value = make()
+        synchronized(memo) { memo[kind] = inputs to value }
+        return value
     }
+
+    fun visible(songs: List<Song>): List<Song> =
+        remembered("visible", listOf(songs, MusicStore.excludedFolders.value, MusicStore.audiobookFolders.value)) {
+            songs.filterNot {
+                it.folderPath.isNotEmpty() &&
+                    (MusicStore.isExcluded(it.folderPath) || MusicStore.isAudiobookFolder(it.folderPath))
+            }
+        }
 
     /** Audiobooks: one book per folder marked as an audiobook, chapters in natural order. */
     fun audiobooks(songs: List<Song>): List<SongGroup> = songs
@@ -167,7 +186,7 @@ object MusicLibrary {
         }.orEmpty()
     }.getOrDefault(emptyList())
 
-    fun albums(songs: List<Song>): List<SongGroup> = songs
+    fun albums(songs: List<Song>): List<SongGroup> = remembered("albums", listOf(songs)) { songs
         .groupBy { it.albumId }
         .map { (albumId, list) ->
             SongGroup(
@@ -177,9 +196,9 @@ object MusicLibrary {
                 songs = list,
             )
         }
-        .sortedBy { it.title.lowercase() }
+        .sortedBy { it.title.lowercase() } }
 
-    fun artists(songs: List<Song>): List<SongGroup> = songs
+    fun artists(songs: List<Song>): List<SongGroup> = remembered("artists", listOf(songs)) { songs
         .groupBy { it.artist }
         .map { (artist, list) ->
             SongGroup(
@@ -189,9 +208,9 @@ object MusicLibrary {
                 songs = list,
             )
         }
-        .sortedBy { it.title.lowercase() }
+        .sortedBy { it.title.lowercase() } }
 
-    fun folders(songs: List<Song>): List<SongGroup> = songs
+    fun folders(songs: List<Song>): List<SongGroup> = remembered("folders", listOf(songs)) { songs
         .filter { it.folderPath.isNotBlank() }
         .groupBy { it.folderPath }
         .map { (path, list) ->
@@ -202,7 +221,7 @@ object MusicLibrary {
                 songs = list,
             )
         }
-        .sortedBy { it.title.lowercase() }
+        .sortedBy { it.title.lowercase() } }
 
     fun search(songs: List<Song>, query: String): List<Song> {
         val q = query.trim()

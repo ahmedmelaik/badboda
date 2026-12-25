@@ -70,12 +70,25 @@ object VideoLibrary {
     fun cached(): List<Video>? {
         val all = cachedAll ?: return null
         val settings = com.melaik.badboda.settings.AppSettings.current
+        // same inputs → the very same list object, so the screen sees "nothing changed" and
+        // doesn't regroup and redraw every folder when you come back to the tab
+        val key = listOf(all, cachedExtra, cachedHidden, settings.showHidden, settings.excludedFolders)
+        lastMerged?.let { (k, v) -> if (k.size == key.size && k.indices.all { k[it] === key[it] || k[it] == key[it] && k[it] is Boolean }) return v }
         val list = all + cachedExtra + if (settings.showHidden) cachedHidden else emptyList()
-        return list.distinctBy { it.path }.filterNot { settings.isExcluded(it.folderPath) }
+        val merged = list.distinctBy { it.path }.filterNot { settings.isExcluded(it.folderPath) }
+        lastMerged = key to merged
+        return merged
     }
+
+    @Volatile private var lastMerged: Pair<List<Any?>, List<Video>>? = null
 
     suspend fun load(context: Context): List<Video> = kotlinx.coroutines.coroutineScope {
         val settings = com.melaik.badboda.settings.AppSettings.current
+        // files changed (or pull to refresh): look through hidden and picked folders again too
+        if (com.melaik.badboda.core.common.MediaChanges.videos.get()) {
+            HiddenVideos.forget()
+            ExtraFolders.dropCache()
+        }
         // the three sources don't depend on each other: read them at the same time
         val main = if (com.melaik.badboda.core.common.MediaChanges.videos.getAndSet(false) || cachedAll == null) {
             async { loadAll(context) }
@@ -166,12 +179,18 @@ fun formatDuration(ms: Long): String {
  * Videos Android's media list leaves out: in folders whose name starts with a dot, folders that
  * have a .nomedia file, or files whose name starts with a dot. Found by walking the storage.
  */
+/**
+ * Walking the storage is slow (and reads every hidden file's length), so its result is kept
+ * until files change or the user pulls to refresh, not redone on every visit to the tab.
+ */
+internal const val RESCAN_MS = 30 * 60_000L
+
 object HiddenVideos {
     private val extensions = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp", "ts", "m4v", "wmv", "flv", "mpg", "mpeg", "m2ts", "asf", "rmvb", "rm", "divx", "vob", "f4v", "ogv")
     @Volatile private var cache: Pair<Long, List<Video>>? = null
 
     suspend fun scan(context: Context): List<Video> = withContext(Dispatchers.IO) {
-        cache?.let { (time, list) -> if (System.currentTimeMillis() - time < 60_000) return@withContext list }
+        cache?.let { (time, list) -> if (System.currentTimeMillis() - time < RESCAN_MS) return@withContext list }
         val root = android.os.Environment.getExternalStorageDirectory()
         val found = mutableListOf<java.io.File>()
         fun walk(dir: java.io.File, hidden: Boolean, depth: Int) {
