@@ -36,7 +36,11 @@ object VlcThumbnailer {
         }
 
     suspend fun frame(context: Context, uri: Uri, maxWidth: Int = 480): Bitmap? = lock.withLock {
-        withContext(Dispatchers.IO) { runCatching { grab(context, uri, maxWidth) }.getOrNull() }
+        withContext(Dispatchers.IO) {
+            val r = runCatching { grab(context, uri, maxWidth) }
+            android.util.Log.i("VlcThumb", "$uri -> " + (r.getOrNull()?.let { "${it.width}x${it.height}" } ?: "none ${r.exceptionOrNull() ?: ""}"))
+            r.getOrNull()
+        }
     }
 
     private suspend fun grab(context: Context, uri: Uri, maxWidth: Int): Bitmap? {
@@ -63,7 +67,10 @@ object VlcThumbnailer {
                     break
                 }
             }
-            if (w <= 0 || h <= 0) return null
+            if (w <= 0 || h <= 0) {
+                android.util.Log.i("VlcThumb", "no video size, tracks=${media.trackCount}")
+                return null
+            }
             val outW = minOf(maxWidth, w) and 1.inv()
             val outH = (outW.toLong() * h / w).toInt().coerceAtLeast(2) and 1.inv()
             val duration = media.duration
