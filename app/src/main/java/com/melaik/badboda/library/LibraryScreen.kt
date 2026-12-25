@@ -650,8 +650,12 @@ fun LibraryScreen(
                 LaunchedEffect(Unit) {
                     dialog = null
                     pending = {
-                        toast(deletedText)
-                        refresh()
+                        scope.launch {
+                            // the system dialog covered the media-index files; the rest are deleted here
+                            VideoFileOps.deleteDirect(context, items.filterNot(VideoFileOps::isMediaStore))
+                            toast(deletedText)
+                            refresh()
+                        }
                     }
                     consent.launch(IntentSenderRequest.Builder(request.intentSender).build())
                 }

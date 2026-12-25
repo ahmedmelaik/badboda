@@ -37,11 +37,20 @@ object VideoFileOps {
     /** True when the system has to ask the user before changing these files. */
     val needsPermission: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
-    fun writeRequest(context: Context, videos: List<Video>): PendingIntent? =
-        if (needsPermission) MediaStore.createWriteRequest(context.contentResolver, videos.map { it.uri }) else null
+    /** Items from Android's media index; the system consent dialogs only accept these. */
+    fun isMediaStore(v: Video): Boolean = v.uri.authority == MediaStore.AUTHORITY
 
-    fun deleteRequest(context: Context, videos: List<Video>): PendingIntent? =
-        if (needsPermission) MediaStore.createDeleteRequest(context.contentResolver, videos.map { it.uri }) else null
+    // hidden files (file://) and picked-folder files (documents) aren't in the media index:
+    // passing them to createWriteRequest/createDeleteRequest throws, so they're left out here
+    fun writeRequest(context: Context, videos: List<Video>): PendingIntent? {
+        val uris = videos.filter(::isMediaStore).map { it.uri }
+        return if (needsPermission && uris.isNotEmpty()) MediaStore.createWriteRequest(context.contentResolver, uris) else null
+    }
+
+    fun deleteRequest(context: Context, videos: List<Video>): PendingIntent? {
+        val uris = videos.filter(::isMediaStore).map { it.uri }
+        return if (needsPermission && uris.isNotEmpty()) MediaStore.createDeleteRequest(context.contentResolver, uris) else null
+    }
 
     /** Copies the videos into [folder]. Returns how many were copied. */
     @Suppress("DEPRECATION")
@@ -127,9 +136,16 @@ object VideoFileOps {
     suspend fun deleteDirect(context: Context, videos: List<Video>): Int = withContext(Dispatchers.IO) {
         videos.count { v ->
             runCatching {
-                File(v.path).delete()
-                context.contentResolver.delete(v.uri, null, null)
-                true
+                when {
+                    v.uri.scheme == "content" && android.provider.DocumentsContract.isDocumentUri(context, v.uri) ->
+                        android.provider.DocumentsContract.deleteDocument(context.contentResolver, v.uri)
+                    v.uri.scheme == "file" -> File(v.path).delete()
+                    else -> {
+                        File(v.path).delete()
+                        context.contentResolver.delete(v.uri, null, null)
+                        true
+                    }
+                }
             }.getOrDefault(false)
         }
     }
