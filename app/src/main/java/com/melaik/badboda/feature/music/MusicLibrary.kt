@@ -221,7 +221,11 @@ object MusicLibrary {
 
 /** Loads embedded/album cover art, cached in memory. */
 object AlbumArtLoader {
-    private val cache = LruCache<Long, ImageBitmap>(120)
+    // sized in kilobytes, not by count: 120 covers at 512×512 could hold ~125 MB on a phone
+    // with a small heap; a twelfth of the heap keeps the recent ones and lets the rest go
+    private val cache = object : LruCache<Long, ImageBitmap>((Runtime.getRuntime().maxMemory() / 1024 / 12).toInt()) {
+        override fun sizeOf(key: Long, value: ImageBitmap): Int = (value.width * value.height * 4 / 1024).coerceAtLeast(1)
+    }
     private val misses = HashSet<Long>()
 
     fun cached(albumId: Long): ImageBitmap? = cache.get(albumId)
