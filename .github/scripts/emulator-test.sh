@@ -117,6 +117,13 @@ shot FOLDER
 adb shell input swipe 300 160 100 160 300; sleep 2
 shot VIDEOSWIPE
 adb shell input tap 160 60; sleep 1
+echo "=== SCROLL SPOT ==="
+adb shell input keyevent KEYCODE_BACK; sleep 2
+shot BACKSPOT
+tapd "Music"; sleep 3
+tapd "Videos"; sleep 3
+shot TABSPOT
+tapt "Download"; sleep 3
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
 V=$(grep -o 'text="Portrait clip"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
 echo "VIDEO: $V"
