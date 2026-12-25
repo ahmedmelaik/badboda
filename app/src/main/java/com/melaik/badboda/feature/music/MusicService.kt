@@ -386,9 +386,21 @@ class MusicService : MediaSessionService() {
 
     private val queuePrefs by lazy { getSharedPreferences("music_queue", MODE_PRIVATE) }
 
+    // the list itself is only rewritten when it changed; the 5-second ticks just store the spot
+    private var savedQueueKey = 0
+
     private fun saveQueue() {
         val player = exoPlayer ?: return
         if (restoring || player.mediaItemCount == 0) return
+        val key = (0 until player.mediaItemCount).fold(player.mediaItemCount) { h, i -> 31 * h + player.getMediaItemAt(i).mediaId.hashCode() }
+        if (key == savedQueueKey) {
+            queuePrefs.edit()
+                .putInt("index", player.currentMediaItemIndex)
+                .putLong("position", player.currentPosition.coerceAtLeast(0))
+                .apply()
+            return
+        }
+        savedQueueKey = key
         val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
         // songs are saved by id; radio stations with their details
         val entries = ids.map { item ->

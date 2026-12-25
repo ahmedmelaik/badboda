@@ -291,7 +291,8 @@ private fun MusicLibraryContent(
                     onSelect = { searchCat = it },
                 )
             }
-            if (searchResults.isEmpty() && albumHits.isEmpty() && artistHits.isEmpty() && folderHits.isEmpty()) {
+            // only once the search for what's typed has finished (no flash while typing)
+            if (q == query.trim() && searchResults.isEmpty() && albumHits.isEmpty() && artistHits.isEmpty() && folderHits.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     EmptyHint(text = stringResource(R.string.music_no_results))
                 }

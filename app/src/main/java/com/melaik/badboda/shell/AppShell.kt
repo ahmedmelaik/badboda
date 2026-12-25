@@ -137,8 +137,10 @@ fun AppShell(
     val musicState = if (musicController != null) com.melaik.badboda.feature.music.rememberMusicPlayerState() else null
     val miniVisible = showMini && musicState?.hasMedia == true
     // landscape: the tabs move to a rail on the side, so the short screen keeps its height
-    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // by width, as Android's adaptive-layout guidance suggests: phones in landscape and tablets
+    // (600 dp and wider) get the side rail, narrow screens keep the bottom bar
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape = config.screenWidthDp >= 600 && config.screenWidthDp > config.screenHeightDp * 0.9f
     val railShown = landscape && onTab && barVisible
 
     CompositionLocalProvider(
