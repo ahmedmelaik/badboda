@@ -199,6 +199,8 @@ private fun MusicLibraryContent(
     val topAlbums = remember(albums) { albums.sortedByDescending { it.songs.size }.take(12) }
 
     LazyVerticalGrid(
+        // back from another tab or page: the same spot in the same list
+        state = com.melaik.badboda.core.common.rememberGridSpot(if (searching) "music:search" else "music:" + tab.name),
         // two columns on a phone, more when there's room (landscape, tablets)
         columns = GridCells.Adaptive(minSize = 160.dp),
         modifier = Modifier.fillMaxSize(),

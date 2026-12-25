@@ -122,6 +122,7 @@ fun GalleryScreen(onOpen: (album: String?, photoId: Long) -> Unit) {
     if (albumsTab) {
         val albums = remember(all) { PhotoLibrary.albums(all) }
         LazyVerticalGrid(
+            state = com.melaik.badboda.core.common.rememberGridSpot("photos:albums"),
             columns = GridCells.Adaptive(160.dp),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = bottom + 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

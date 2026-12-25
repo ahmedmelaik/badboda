@@ -179,9 +179,11 @@ fun PhotoCollection(
         selected = if (adding) base + range else base - range.toSet()
     }
 
-    val gridState = rememberLazyGridState()
-    val staggeredState = rememberLazyStaggeredGridState()
-    val listState = rememberLazyListState()
+    // each album (and the all-photos list) keeps its scroll spot per layout
+    val spot = "photos:" + (title ?: "all")
+    val gridState = com.melaik.badboda.core.common.rememberGridSpot("$spot:grid")
+    val staggeredState = com.melaik.badboda.core.common.rememberStaggeredSpot("$spot:masonry")
+    val listState = com.melaik.badboda.core.common.rememberListSpot("$spot:metro")
     val scrollable: ScrollableState = when (GalleryPrefs.layout) {
         PhotoLayout.GRID -> gridState
         PhotoLayout.MASONRY -> staggeredState

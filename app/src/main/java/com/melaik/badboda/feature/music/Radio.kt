@@ -247,6 +247,7 @@ fun RadioScreen(onNavigateUp: () -> Unit, onOpenNowPlaying: () -> Unit) {
         modifier = Modifier.fillMaxSize(),
     ) {
     LazyColumn(
+        state = com.melaik.badboda.core.common.rememberListSpot("radio:" + category.name + ":" + query),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding + 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

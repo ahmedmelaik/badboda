@@ -178,6 +178,9 @@ private fun sortFolders(context: android.content.Context, list: List<FolderEntry
 }
 
 /** The video library: folders, then videos, in the layout the user picked. */
+/** The folder that was open in the Videos tab, kept while the app runs. */
+private var openFolder: String? = null
+
 @Composable
 fun LibraryScreen(
     onPlay: (List<Video>, Int) -> Unit,
@@ -196,7 +199,9 @@ fun LibraryScreen(
         videos = VideoLibrary.load(context)
         refreshing = false
     }
-    var path by rememberSaveable { mutableStateOf<String?>(null) }
+    // the open folder survives a trip to another tab, like the scroll spot does
+    var path by rememberSaveable { mutableStateOf(openFolder) }
+    LaunchedEffect(path) { openFolder = path }
     var showView by remember { mutableStateOf(false) }
 
     val all = videos.orEmpty()
@@ -369,6 +374,8 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
             LazyColumn(
+                // each folder remembers where it was scrolled to (back from a folder or another tab)
+                state = com.melaik.badboda.core.common.rememberListSpot("videos:" + (dir ?: "/")),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = if (selecting) 170.dp else bottom + 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize().navigationBarsPadding(),
