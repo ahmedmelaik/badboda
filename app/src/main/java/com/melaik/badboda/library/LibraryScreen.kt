@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.outlined.PushPin as OutlinedPushPin
 import androidx.compose.material.icons.rounded.PushPin
 import com.melaik.badboda.settings.VideoSort
@@ -1047,16 +1048,44 @@ private fun FolderCardFace(
 fun VideoThumb(video: Video, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val key = video.uri.toString()
-    AsyncImage(
-        model = ImageRequest.Builder(context)
-            .data(video.uri)
-            .videoFramePercent(thumbFramePercent(key))
-            .crossfade(true)
-            .build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
-    )
+    // Android can't make a picture of some formats (WMV, RMVB, ProRes MOV…): those show a
+    // tile with the format's name instead of an empty grey box
+    var failed by remember(key) { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier.background(
+            if (failed) {
+                androidx.compose.ui.graphics.Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.55f), colors.tertiary.copy(alpha = 0.35f)))
+            } else {
+                androidx.compose.ui.graphics.SolidColor(colors.surfaceVariant)
+            },
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (failed) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.Movie, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(28.dp))
+                Text(
+                    video.extension.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+            }
+        }
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(video.uri)
+                .videoFramePercent(thumbFramePercent(key))
+                .crossfade(true)
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onError = { failed = true },
+            onSuccess = { failed = false },
+            modifier = Modifier.matchParentSize(),
+        )
+    }
 }
 
 /** NEW / WATCHED label and the progress line drawn over a thumbnail. */
