@@ -289,8 +289,11 @@ fun LibraryScreen(
                 refresh()
             } else {
                 pending = {
-                    toast(hiddenText)
-                    refresh()
+                    scope.launch {
+                        VideoFileOps.deleteDirect(context, copied.filterNot(VideoFileOps::isMediaStore))
+                        toast(hiddenText)
+                        refresh()
+                    }
                 }
                 pendingCancel = { scope.launch { Locker.undo(context, copied) } }
                 // explain first, so the system's "delete" question doesn't look like a mistake
