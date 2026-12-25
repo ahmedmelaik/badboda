@@ -89,7 +89,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.melaik.badboda.R
@@ -111,7 +110,7 @@ private enum class Panel { NONE, TRACKS, SPEED, CLIP, ONLINE_SUBS, DECODER }
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(
-    player: ExoPlayer,
+    player: Player,
     inPip: Boolean,
     onBack: () -> Unit,
     onEnterPip: () -> Unit,
@@ -119,6 +118,8 @@ fun PlayerScreen(
     resumeAt: Long? = null,
     onResumeAnswer: (resume: Boolean, remember: Boolean) -> Unit = { _, _ -> },
     onSwitchDecoder: (com.melaik.badboda.settings.DecoderMode) -> Unit = {},
+    /** Set when another engine plays the video (shown on the decoder chip), e.g. "VLC". */
+    engine: String? = null,
 ) {
     val context = LocalContext.current
     val activity = context as Activity
@@ -210,6 +211,8 @@ fun PlayerScreen(
                     }
                 },
                 update = {
+                    // the engine can change mid-video (main player → VLC): move the picture over
+                    if (it.player !== player) it.player = player
                     it.resizeMode = fit.mode
                     it.subtitleView?.let { sv -> applySubtitleStyle(sv, appSettings) }
                 },
@@ -335,7 +338,7 @@ fun PlayerScreen(
                             onSpeed = { panel = Panel.SPEED },
                             onClip = { panel = Panel.CLIP },
                             onCastConnected = onCastConnected,
-                            decoderLabel = decoderShort(appSettings.decoderMode),
+                            decoderLabel = engine ?: decoderShort(appSettings.decoderMode),
                             onDecoder = { panel = Panel.DECODER },
                         )
                     }
@@ -399,9 +402,16 @@ private fun rotate(activity: Activity) {
     }
 }
 
-internal fun addSubtitle(context: Context, player: ExoPlayer, uri: Uri) {
+internal fun addSubtitle(context: Context, player: Player, uri: Uri) {
     val item = player.currentMediaItem ?: return
     val name = uri.lastPathSegment.orEmpty().lowercase()
+    if (player is VlcPlayer) {
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        player.addSubtitle(SubtitleEncoding.toUtf8(context, uri, name) ?: uri)
+        return
+    }
     val mime = when {
         name.endsWith(".vtt") -> MimeTypes.TEXT_VTT
         name.endsWith(".ass") || name.endsWith(".ssa") -> MimeTypes.TEXT_SSA
@@ -436,7 +446,7 @@ internal fun addSubtitle(context: Context, player: ExoPlayer, uri: Uri) {
  */
 @Composable
 private fun GestureLayer(
-    player: ExoPlayer,
+    player: Player,
     locked: Boolean,
     onTap: () -> Unit,
     onHint: (String) -> Unit,

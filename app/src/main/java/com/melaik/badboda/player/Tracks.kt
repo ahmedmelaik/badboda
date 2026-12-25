@@ -19,7 +19,6 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
-import androidx.media3.exoplayer.ExoPlayer
 import com.melaik.badboda.R
 import com.melaik.badboda.ui.Palette
 import java.util.Locale
@@ -37,8 +36,12 @@ private fun Format.label(fallback: String): String {
 
 /** Audio and subtitle tracks of the current video, plus "open a subtitle file". */
 @Composable
-fun TracksPanel(player: ExoPlayer, onSearchOnline: () -> Unit, onOpenSubtitle: () -> Unit, onClose: () -> Unit) {
+fun TracksPanel(player: androidx.media3.common.Player, onSearchOnline: () -> Unit, onOpenSubtitle: () -> Unit, onClose: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
+    if (player is VlcPlayer) {
+        VlcTracksPanel(player, onSearchOnline, onOpenSubtitle, onClose)
+        return
+    }
     val tracks: Tracks = remember(refresh) { player.currentTracks }
     val trackLabel = stringResource(R.string.track_n, 0).dropLast(1)
     SidePanel(title = stringResource(R.string.tracks), onClose = onClose) {
@@ -94,4 +97,29 @@ private fun Section(text: String) {
         color = Palette.SubText,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 2.dp),
     )
+}
+
+/** The same panel for videos played by the VLC engine, from VLC's own track lists. */
+@Composable
+private fun VlcTracksPanel(player: VlcPlayer, onSearchOnline: () -> Unit, onOpenSubtitle: () -> Unit, onClose: () -> Unit) {
+    var refresh by remember { mutableIntStateOf(0) }
+    val audio = remember(refresh) { player.audioTracks() }
+    val subs = remember(refresh) { player.subtitleTracks() }
+    val audioNow = remember(refresh) { player.audioTrack }
+    val subNow = remember(refresh) { player.subtitleTrack }
+    SidePanel(title = stringResource(R.string.tracks), onClose = onClose) {
+        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+            Section(stringResource(R.string.audio))
+            audio.forEach { t ->
+                PanelRow(t.name, selected = t.id == audioNow) { player.selectAudio(t.id); refresh++ }
+            }
+            Section(stringResource(R.string.subtitles))
+            PanelRow(stringResource(R.string.off), selected = subNow < 0) { player.selectSubtitle(-1); refresh++ }
+            subs.forEach { t ->
+                PanelRow(t.name, selected = t.id == subNow) { player.selectSubtitle(t.id); refresh++ }
+            }
+            PanelRow(stringResource(R.string.badboda_subs_online), selected = false, onClick = onSearchOnline)
+            PanelRow(stringResource(R.string.open_subtitle), selected = false, onClick = onOpenSubtitle)
+        }
+    }
 }

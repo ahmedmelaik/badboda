@@ -33,6 +33,13 @@ import com.melaik.badboda.ui.BadbodaTheme
 class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     private var player: ExoPlayer? = null
+
+    /** The VLC engine, when it took over for a file the main player can't play. */
+    private var vlc: VlcPlayer? = null
+
+    /** Whichever engine is playing now; the player screen follows it. */
+    private val current: Player? get() = vlc ?: player
+    private val activePlayer = mutableStateOf<Player?>(null)
     private var session: androidx.media3.session.MediaSession? = null
     val inPip = mutableStateOf(false)
 
@@ -70,7 +77,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
     /** Rebuilds the player with another decoder mode and continues where it was. */
     fun switchDecoder(mode: com.melaik.badboda.settings.DecoderMode) {
         com.melaik.badboda.settings.AppSettings.update { it.copy(decoderMode = mode) }
-        player?.let(::saveCurrent)
+        current?.let(::saveCurrent)
         recreate()
     }
 
@@ -130,6 +137,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             }
         })
         player = exo
+        activePlayer.value = exo
         // Bluetooth / headset buttons (play, pause, next, previous) control the video
         session = runCatching {
             androidx.media3.session.MediaSession.Builder(this, exo).setId("badboda_video").build()
@@ -191,6 +199,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
                 }
             }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (vlc != null) return
                 // the previous video played to its end: mark it as watched
                 val previous = currentKey
                 if (previous != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -217,15 +226,17 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
         setContent {
             BadbodaTheme {
+                val active = activePlayer.value ?: exo
                 PlayerScreen(
-                    player = exo,
+                    player = active,
+                    engine = if (active is VlcPlayer) "VLC" else null,
                     inPip = inPip.value,
                     onBack = { finish() },
                     onEnterPip = { enterPip() },
                     onCastConnected = { castCurrentVideo() },
                     resumeAt = resumeAsk.value,
                     onResumeAnswer = { resume, remember ->
-                        val exo2 = player
+                        val exo2 = current
                         if (exo2 != null) {
                             if (!resume) exo2.seekTo(0)
                             exo2.play()
@@ -246,10 +257,12 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        player?.let { saveCurrent(it); load(intent, it) }
+        current?.let(::saveCurrent)
+        player?.let { load(intent, it) }
     }
 
     private fun load(intent: Intent, exo: ExoPlayer) {
+        dropVlc()
         val uris = intent.getStringArrayListExtra(EXTRA_URIS)
         folders = uris?.let { u ->
             val f = intent.getStringArrayListExtra(EXTRA_FOLDERS)
@@ -278,7 +291,9 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         }
         forceResume = false
         if (fileExtension(Uri.parse(items[start].mediaId)) in VlcPlayerActivity.VLC_ONLY) {
-            openInVlc(items[start])
+            openInVlc(items[start], startPos, items, start)
+            vlc?.playWhenReady = !ask
+            resumeAsk.value = if (ask) saved else null
             return
         }
         exo.setMediaItems(items, start, startPos)
@@ -294,20 +309,57 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title ?: uri.lastPathSegment).build())
         .build()
 
-    private var sentToVlc = false
-
     private var retries = 0
 
-    private fun openInVlc(item: MediaItem?, startMs: Long = -1L) {
-        if (item == null || sentToVlc) return
-        sentToVlc = true
-        player?.stop()
-        val uri = item.localConfiguration?.uri ?: Uri.parse(item.mediaId)
-        startActivity(
-            VlcPlayerActivity.intent(this, uri, item.mediaMetadata.title?.toString(), item.mediaId)
-                .putExtra(VlcPlayerActivity.EXTRA_START, startMs),
-        )
-        finish()
+    /**
+     * Hands the queue to the VLC engine at [item], inside this same player screen (same controls,
+     * gestures, PiP and headset buttons). [list] is the queue when the main player has none yet.
+     */
+    private fun openInVlc(item: MediaItem?, startMs: Long = -1L, list: List<MediaItem>? = null, listIndex: Int = -1) {
+        if (item == null || vlc != null) return
+        val exo = player ?: return
+        val items = list ?: (0 until exo.mediaItemCount).map { exo.getMediaItemAt(it) }
+        if (items.isEmpty()) return
+        val index = if (listIndex >= 0) listIndex else items.indexOfFirst { it.mediaId == item.mediaId }.coerceAtLeast(0)
+        val start = when {
+            startMs >= 0 -> startMs
+            com.melaik.badboda.settings.AppSettings.current.resumeMode != com.melaik.badboda.settings.ResumeMode.START ->
+                PlaybackMemory.position(this, item.mediaId)
+            else -> 0L
+        }
+        exo.stop()
+        val engine = VlcPlayer(this, items, index, start)
+        engine.addListener(vlcListener)
+        vlc = engine
+        currentKey = items[index].mediaId
+        runCatching { session?.player = engine }
+        activePlayer.value = engine
+    }
+
+    /** Back to the main player (a new video was opened). */
+    private fun dropVlc() {
+        val engine = vlc ?: return
+        saveCurrent(engine)
+        vlc = null
+        player?.let { exo -> runCatching { session?.player = exo }; activePlayer.value = exo }
+        engine.removeListener(vlcListener)
+        engine.release()
+    }
+
+    private val vlcListener = object : Player.Listener {
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            updatePipParams()
+            fitOrientation(videoSize)
+        }
+        override fun onIsPlayingChanged(isPlaying: Boolean) = updatePipParams()
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val previous = currentKey
+            if (previous != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                PlaybackMemory.save(this@PlayerActivity, previous, 1L, 1L, null, asLastPlayed = false)
+            }
+            currentKey = mediaItem?.mediaId
+            mediaItem?.let { item -> folders[item.mediaId]?.let { PlaybackMemory.saveFolder(this@PlayerActivity, it, item.mediaId) } }
+        }
     }
 
     private val audioExtensions = setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "amr", "mka", "oga")
@@ -346,7 +398,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         }
     }
 
-    private fun saveCurrent(exo: ExoPlayer) {
+    private fun saveCurrent(exo: Player) {
         val item = exo.currentMediaItem ?: return
         folders[item.mediaId]?.let { PlaybackMemory.saveFolder(this, it, item.mediaId) }
         PlaybackMemory.save(this, item.mediaId, exo.currentPosition, exo.duration.coerceAtLeast(0), item.mediaMetadata.title?.toString())
@@ -367,7 +419,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     /** Sends the video that's playing to the connected TV and pauses it here. */
     private fun castCurrentVideo() {
-        val exo = player ?: return
+        val exo = current ?: return
         val item = exo.currentMediaItem ?: return
         val uri = item.localConfiguration?.uri ?: return
         if (com.melaik.badboda.core.ui.cast.BadbodaCast.isConnected(this) && uri == lastCastUri) return
@@ -405,7 +457,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     private fun pipParams(): PictureInPictureParams? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
-        val size = player?.videoSize
+        val size = current?.videoSize
         val ratio = if (size != null && size.width > 0 && size.height > 0) {
             val r = size.width.toFloat() / size.height
             when {
@@ -418,7 +470,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         }
         return PictureInPictureParams.Builder().setAspectRatio(ratio).apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setAutoEnterEnabled(player?.isPlaying == true && com.melaik.badboda.settings.AppSettings.current.autoPip)
+                setAutoEnterEnabled(current?.isPlaying == true && com.melaik.badboda.settings.AppSettings.current.autoPip)
                 setSeamlessResizeEnabled(false)
             }
         }.build()
@@ -439,7 +491,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Android 12+ enters by itself (auto-enter); older versions need this
-        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S && player?.isPlaying == true &&
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.S && current?.isPlaying == true &&
             com.melaik.badboda.settings.AppSettings.current.autoPip
         ) {
             enterPip()
@@ -451,14 +503,14 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         inPip.value = isInPictureInPictureMode
         // the small window was closed (swiped away or X): stop the video, don't keep playing sound
         if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-            player?.let { saveCurrent(it); it.pause() }
+            current?.let { saveCurrent(it); it.pause() }
             finish()
         }
     }
 
     override fun onPause() {
         super.onPause()
-        player?.let(::saveCurrent)
+        current?.let(::saveCurrent)
     }
 
     override fun onStop() {
@@ -466,13 +518,21 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         stopCastListening = null
         super.onStop()
         val pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
-        if (!pip) player?.pause()
+        if (!pip) current?.pause()
     }
 
     override fun onDestroy() {
         session?.release()
         session = null
-        player?.let { saveCurrent(it); it.release() }
+        val engine = vlc
+        if (engine != null) {
+            saveCurrent(engine)
+            engine.release()
+            vlc = null
+        } else {
+            player?.let(::saveCurrent)
+        }
+        player?.release()
         player = null
         super.onDestroy()
     }

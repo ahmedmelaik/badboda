@@ -164,7 +164,7 @@ fun OnlineSubtitleDialog(player: Player, onDismiss: () -> Unit) {
                                                 val uri = OnlineSubtitles.download(context, sub, guess)
                                                 loading = false
                                                 uri.onSuccess {
-                                                    (player as? androidx.media3.exoplayer.ExoPlayer)?.let { exo -> com.melaik.badboda.player.addSubtitle(context, exo, it) }
+                                                    com.melaik.badboda.player.addSubtitle(context, player, it)
                                                     Toast.makeText(
                                                         context,
                                                         R.string.badboda_subs_added,
