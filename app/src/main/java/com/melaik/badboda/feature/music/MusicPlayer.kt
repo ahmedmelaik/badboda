@@ -200,7 +200,11 @@ class MusicPlayerState {
         shuffle = player.shuffleModeEnabled
         repeatMode = player.repeatMode
         currentIndex = player.currentMediaItemIndex
-        queue = List(player.mediaItemCount) { player.getMediaItemAt(it) }
+        // the queue list only changes when its songs do; rebuilding it on every event made the
+        // up-next list re-check all its rows each time
+        val count = player.mediaItemCount
+        val sameQueue = count == queue.size && (0 until count).all { player.getMediaItemAt(it).mediaId == queue[it].mediaId }
+        if (!sameQueue) queue = List(count) { player.getMediaItemAt(it) }
         positionMs = player.currentPosition
         durationMs = player.duration.coerceAtLeast(0L)
         speed = player.playbackParameters.speed

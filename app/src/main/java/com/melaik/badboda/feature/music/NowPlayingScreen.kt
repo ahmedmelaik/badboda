@@ -98,13 +98,17 @@ fun NowPlayingScreen(onNavigateUp: () -> Unit) {
     val coverColor by produceState<Color?>(null, cover) {
         value = cover?.let { withContext(Dispatchers.Default) { it.dominantColor() } }
     }
-    val base by animateColorAsState(
-        targetValue = coverColor ?: lerp(themePrimary, Color.Black, 0.35f),
+    // The colour change is animated only where it's drawn (read inside draw lambdas), so a new
+    // song doesn't recompose the whole page and its up-next list on every frame of the fade.
+    val target = coverColor ?: lerp(themePrimary, Color.Black, 0.35f)
+    val baseAnim = animateColorAsState(
+        targetValue = target,
         animationSpec = tween(durationMillis = 900),
         label = "cover_color",
     )
+    val base = target
     val baseScheme = MaterialTheme.colorScheme
-    val coverScheme = baseScheme.copy(
+    val coverScheme = remember(base, baseScheme) { baseScheme.copy(
         onSurface = Color.White,
         onSurfaceVariant = Color.White.copy(alpha = 0.72f),
         onBackground = Color.White,
@@ -112,11 +116,11 @@ fun NowPlayingScreen(onNavigateUp: () -> Unit) {
         surfaceContainerHigh = lerp(base, Color.Black, 0.38f),
         surfaceContainerHighest = lerp(base, Color.Black, 0.3f),
         outlineVariant = Color.White.copy(alpha = 0.2f),
-    )
+    ) }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(lerp(base, Color.Black, 0.12f)),
+            .drawBehind { drawRect(lerp(baseAnim.value, Color.Black, 0.12f)) },
     ) {
         // 1) the cover, very see-through, fading away towards the middle of the screen
         androidx.compose.animation.Crossfade(
@@ -152,13 +156,16 @@ fun NowPlayingScreen(onNavigateUp: () -> Unit) {
         }
         // 2) the cover's color, getting darker going down, so text stays easy to read
         Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.45f to lerp(base, Color.Black, 0.45f).copy(alpha = 0.6f),
-                    1f to lerp(base, Color.Black, 0.85f),
-                ),
-            ),
+            Modifier.fillMaxSize().drawBehind {
+                val c = baseAnim.value
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.45f to lerp(c, Color.Black, 0.45f).copy(alpha = 0.6f),
+                        1f to lerp(c, Color.Black, 0.85f),
+                    ),
+                )
+            },
         )
         MaterialTheme(colorScheme = coverScheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
             CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -186,6 +193,7 @@ private fun NowPlayingContent(
     val glow = MaterialTheme.colorScheme.primary
     val favorites by MusicStore.favorites.collectAsState()
     var showLyrics by remember { mutableStateOf(false) }
+    val songsById = remember { MusicLibrary.cachedSongs().associateBy { it.id.toString() } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -423,7 +431,8 @@ private fun NowPlayingContent(
             }
             itemsIndexed(state.queue, key = { index, item -> "$index-${item.mediaId}" }) { index, item ->
                 val isCurrent = index == state.currentIndex
-                val song = MusicLibrary.cachedSongs().firstOrNull { it.id.toString() == item.mediaId }
+                // looked up in a map built once, not by scanning (and re-filtering) every song per row
+                val song = songsById[item.mediaId]
                     ?: Song(
                         id = item.mediaId.toLongOrNull() ?: 0L,
                         uri = android.net.Uri.EMPTY,
