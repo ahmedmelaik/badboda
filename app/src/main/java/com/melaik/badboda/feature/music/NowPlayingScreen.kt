@@ -195,57 +195,20 @@ private fun NowPlayingContent(
     var showLyrics by remember { mutableStateOf(false) }
     val songsById = remember { MusicLibrary.cachedSongs().associateBy { it.id.toString() } }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledTonalIconButton(onClick = onNavigateUp) {
-                    Icon(AppIcons.CollapseDown, contentDescription = null)
-                }
-                Text(
-                    text = stringResource(R.string.music_now_playing),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+    // the cover / visualizer / lyrics block: on top in portrait, on the left in landscape
+    val art: @Composable (Modifier) -> Unit = { mod ->
+        Box(
+            modifier = mod.drawBehind {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(glow.copy(alpha = 0.45f), Color.Transparent),
+                        center = Offset(size.width / 2, size.height / 2),
+                        radius = size.maxDimension * 0.7f,
+                    ),
+                    radius = size.maxDimension * 0.7f,
                 )
-                val castScope = rememberCoroutineScope()
-                val castContext = LocalContext.current
-                CastButton(
-                    modifier = Modifier.size(48.dp),
-                    onConnected = {
-                        castScope.launch { castCurrentSong(castContext, state) }
-                    },
-                )
-            }
-        }
-
-        item {
-            // landscape: keep the cover small enough that the controls stay on screen
-            val config = androidx.compose.ui.platform.LocalConfiguration.current
-            val artMax = if (config.screenWidthDp > config.screenHeightDp) (config.screenHeightDp * 0.62f).dp else 2000.dp
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentWidth()
-                    .widthIn(max = artMax)
-                    .padding(horizontal = 18.dp, vertical = 12.dp)
-                    .drawBehind {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                listOf(glow.copy(alpha = 0.45f), Color.Transparent),
-                                center = Offset(size.width / 2, size.height / 2),
-                                radius = size.maxDimension * 0.7f,
-                            ),
-                            radius = size.maxDimension * 0.7f,
-                        )
-                    },
-            ) {
+            },
+        ) {
                 if (showLyrics) {
                     LyricsPanel(
                         state = state,
@@ -291,6 +254,54 @@ private fun NowPlayingContent(
                         }
                     }
                 }
+        }
+    }
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val wide = config.screenWidthDp > config.screenHeightDp && config.screenWidthDp >= 560
+
+    Row(Modifier.fillMaxSize()) {
+    if (wide) {
+        // landscape: big cover on the left, title / controls / up next scroll on the right
+        Box(
+            Modifier.weight(0.42f).fillMaxHeight().statusBarsPadding().navigationBarsPadding().padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            art(Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true))
+        }
+    }
+    LazyColumn(
+        modifier = Modifier.weight(if (wide) 0.58f else 1f).fillMaxHeight(),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalIconButton(onClick = onNavigateUp) {
+                    Icon(AppIcons.CollapseDown, contentDescription = null)
+                }
+                Text(
+                    text = stringResource(R.string.music_now_playing),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                val castScope = rememberCoroutineScope()
+                val castContext = LocalContext.current
+                CastButton(
+                    modifier = Modifier.size(48.dp),
+                    onConnected = {
+                        castScope.launch { castCurrentSong(castContext, state) }
+                    },
+                )
+            }
+        }
+
+        if (!wide) {
+            item {
+                art(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp))
             }
         }
 
@@ -448,6 +459,7 @@ private fun NowPlayingContent(
         }
 
         item { Spacer(modifier = Modifier.navigationBarsPadding().height(24.dp)) }
+    }
     }
 }
 

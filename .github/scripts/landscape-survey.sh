@@ -54,7 +54,7 @@ dump; V=$(grep -o 'text="Portrait clip"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[
 if [ -n "$V" ]; then X=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1 \3/' | awk '{print int(($1+$2)/2)}'); Y=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2 \4/' | awk '{print int(($1+$2)/2)}'); adb shell input swipe $X $Y $X $Y 900; sleep 2; fi
 shot L_SELECT
 back
-home() { adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; adb shell cmd window user-rotation lock 1; sleep 3; }
+home() { adb shell am force-stop com.melaik.badboda.player; adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; adb shell cmd window user-rotation lock 1; sleep 3; }
 home
 tapd "Search"; sleep 2
 shot L_SEARCH
@@ -78,6 +78,7 @@ tapd "Music"; sleep 5
 shot L_MUSIC
 tapt "Albums"; sleep 2; shot L_MUSIC_ALBUMS
 tapt "Songs"; sleep 2
+for i in 1 2 3; do adb shell input swipe 400 280 400 80 300; sleep 1; done
 tapt "Cover Song"; sleep 4
 shot L_MUSIC_MINI
 dump; M=$(grep -o 'text="Cover Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tail -1); [ -n "$M" ] && tapb "$M"; sleep 3
@@ -95,6 +96,8 @@ shot L_PHOTOS
 tapt "Albums"; sleep 2; shot L_PHOTO_ALBUMS
 tapt "Photos"; sleep 2
 adb shell input tap 200 160; sleep 3
+adb shell input swipe 400 280 400 120 300; sleep 1
+adb shell input tap 400 200; sleep 3
 shot L_VIEWER
 tapd "Edit"; sleep 4
 shot L_EDITOR

@@ -576,8 +576,8 @@ private fun HeroCarousel(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalPager(
             state = pagerState,
-            // big card in the middle, neighbours peek in on both sides
-            contentPadding = PaddingValues(horizontal = 64.dp),
+            // big card in the middle, neighbours peek in on both sides; landscape shows three
+            contentPadding = PaddingValues(horizontal = if (heroWide()) 160.dp else 64.dp),
             pageSpacing = 12.dp,
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
@@ -645,7 +645,8 @@ private fun HeroPoster(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(310.dp)
+            // shorter in landscape so it doesn't fill the whole screen height
+            .height(if (heroWide()) 220.dp else 310.dp)
             .shadow(elevation = 12.dp, shape = heroShape)
             .clip(heroShape),
     ) {
@@ -1055,4 +1056,10 @@ private fun SearchCats(selected: SearchCat, counts: Map<SearchCat, Int>, onSelec
             )
         }
     }
+}
+
+@Composable
+private fun heroWide(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return c.screenWidthDp > c.screenHeightDp && c.screenWidthDp >= 560
 }
