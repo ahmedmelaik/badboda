@@ -11,6 +11,10 @@ on:
         description: Android API level
         required: false
         default: "33"
+      script:
+        description: Test script in .github/scripts
+        required: false
+        default: emulator-test.sh
 
 jobs:
   run:
@@ -71,7 +75,7 @@ jobs:
           disk-size: 3000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash .github/scripts/emulator-test.sh
+          script: bash .github/scripts/${{ inputs.script }}
 
       - name: Upload log
         if: always()
