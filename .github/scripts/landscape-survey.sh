@@ -31,15 +31,20 @@ adb shell wm size
 # portrait first launch (onboarding), then turn the phone sideways
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
+adb shell cmd window user-rotation lock 1
+sleep 2
 adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null
 sleep 6
+adb shell cmd window user-rotation lock 1
+sleep 2
+adb shell dumpsys window | grep -iE "mRotation|mCurrentRotation|rotation=" | head -3
 shot L_ONBOARD
 tapt "Skip"; sleep 4
 shot L_HOME
-adb shell input swipe 1200 800 1200 300 400; sleep 2
+adb shell input swipe 320 260 320 80 400; sleep 2
 shot L_HOME_SCROLL
-adb shell input swipe 1200 300 1200 900 400; sleep 1
-for i in 1 2 3; do adb shell input swipe 1200 900 1200 250 300; sleep 1; done
+adb shell input swipe 320 80 320 280 400; sleep 1
+for i in 1 2 3; do adb shell input swipe 320 280 320 70 300; sleep 1; done
 tapt "Download"; sleep 3
 shot L_FOLDER
 tapd "View"; sleep 2
@@ -73,7 +78,7 @@ tapt "Cover Song"; sleep 4
 shot L_MUSIC_MINI
 dump; M=$(grep -o 'text="Cover Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tail -1); [ -n "$M" ] && tapb "$M"; sleep 3
 shot L_NOWPLAYING
-adb shell input swipe 1200 900 1200 300 400; sleep 2
+adb shell input swipe 320 280 320 80 400; sleep 2
 shot L_NOWPLAYING_UPNEXT
 back
 tapd "Radio"; sleep 6
@@ -86,7 +91,7 @@ tapt "Albums"; sleep 2; shot L_PHOTO_ALBUMS
 tapt "Photos"; sleep 2
 dump; P=$(grep -o 'class="android.view.View"[^>]*clickable="true"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | sed -n 3p)
 echo "PHOTO: $P"
-adb shell input tap 700 600; sleep 3
+adb shell input tap 200 160; sleep 3
 shot L_VIEWER
 tapd "Edit"; sleep 4
 shot L_EDITOR
@@ -98,7 +103,7 @@ back
 adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/test.mp4 -t video/mp4 -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity >/dev/null
 sleep 6
 dump; G=$(grep -o 'text="Got it"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1); [ -n "$G" ] && tapb "$G" && sleep 2
-adb shell input tap 1200 540; sleep 1
+adb shell input tap 320 160; sleep 1
 shot L_PLAYER
 tapd "Cut / GIF"; sleep 3; shot L_CLIP; back
 back
