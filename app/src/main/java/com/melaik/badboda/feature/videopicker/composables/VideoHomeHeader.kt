@@ -210,7 +210,10 @@ private fun QuickActions(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        actions.chunked(3).forEach { row ->
+        // landscape / wide screens: all six shortcuts in one row, so the list starts higher
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        val perRow = if (config.screenWidthDp >= 600 && config.screenWidthDp > config.screenHeightDp) 6 else 3
+        actions.chunked(perRow).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { action ->
                     val tileColor = action.color

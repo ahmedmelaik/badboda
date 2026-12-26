@@ -357,11 +357,12 @@ fun LibraryScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val width = maxWidth
             val folderList = settings.folderLayout == com.melaik.badboda.settings.FolderLayout.LIST
-            val folderCols = if (folderList) (width.value / 420).toInt().coerceIn(1, 3) else (width.value / 170).toInt().coerceIn(2, 6)
+            // rows go two-up once there's room (landscape, tablets); a phone held upright keeps one
+            val folderCols = if (folderList) (width.value / 270).toInt().coerceIn(1, 3) else (width.value / 170).toInt().coerceIn(2, 6)
             val videoCols = when (settings.videoLayout) {
                 VideoLayout.GRID -> (width.value / 115).toInt().coerceIn(3, 8)
                 VideoLayout.CARDS -> (width.value / 300).toInt().coerceIn(1, 4)
-                VideoLayout.LIST -> (width.value / 420).toInt().coerceIn(1, 3)
+                VideoLayout.LIST -> (width.value / 270).toInt().coerceIn(1, 3)
             }
             val bottom = LocalNavigationBottomPadding.current
             // pull down to look for new videos
@@ -809,11 +810,36 @@ private fun SelectionBar(
     onLocker: () -> Unit,
     onShare: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(10.dp)
-            .clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(vertical = 6.dp),
-    ) {
+    val actions: @Composable () -> Unit = {
+        BarAction(Icons.Rounded.ContentCopy, stringResource(R.string.lib_copy), onCopy)
+        BarAction(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.lib_cut), onCut)
+        BarAction(Icons.Rounded.Delete, stringResource(R.string.lib_delete), onDelete)
+        if (single) BarAction(Icons.Rounded.DriveFileRenameOutline, stringResource(R.string.lib_rename), onRename)
+        if (single) BarAction(Icons.Rounded.Edit, stringResource(R.string.lib_edit), onEdit)
+        if (single) BarAction(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo)
+        BarAction(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist), onPlaylist)
+        BarAction(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker)
+        BarAction(Icons.Rounded.Share, stringResource(R.string.lib_share), onShare)
+    }
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val wide = config.screenWidthDp > config.screenHeightDp && config.screenWidthDp >= 600
+    val bar = Modifier.fillMaxWidth().navigationBarsPadding().padding(10.dp)
+        .clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        .padding(vertical = 6.dp)
+    if (wide) {
+        // landscape: count, actions and select-all on one line, so the list keeps its height
+        Row(bar.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, null) }
+            Text(stringResource(R.string.lib_selected, count), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+            ) { actions() }
+            IconButton(onClick = onSelectAll) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.lib_select_all)) }
+        }
+        return
+    }
+    Column(bar) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
             IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, null) }
             Text(
@@ -826,17 +852,7 @@ private fun SelectionBar(
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            BarAction(Icons.Rounded.ContentCopy, stringResource(R.string.lib_copy), onCopy)
-            BarAction(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.lib_cut), onCut)
-            BarAction(Icons.Rounded.Delete, stringResource(R.string.lib_delete), onDelete)
-            if (single) BarAction(Icons.Rounded.DriveFileRenameOutline, stringResource(R.string.lib_rename), onRename)
-            if (single) BarAction(Icons.Rounded.Edit, stringResource(R.string.lib_edit), onEdit)
-            if (single) BarAction(Icons.Rounded.Info, stringResource(R.string.lib_info), onInfo)
-            BarAction(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.lib_add_playlist), onPlaylist)
-            BarAction(Icons.Rounded.Lock, stringResource(R.string.locker), onLocker)
-            BarAction(Icons.Rounded.Share, stringResource(R.string.lib_share), onShare)
-        }
+        ) { actions() }
     }
 }
 
