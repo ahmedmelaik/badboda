@@ -54,22 +54,26 @@ dump; V=$(grep -o 'text="Portrait clip"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[
 if [ -n "$V" ]; then X=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\1 \3/' | awk '{print int(($1+$2)/2)}'); Y=$(echo $V | sed -E 's/\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]/\2 \4/' | awk '{print int(($1+$2)/2)}'); adb shell input swipe $X $Y $X $Y 900; sleep 2; fi
 shot L_SELECT
 back
-back
+home() { adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; adb shell cmd window user-rotation lock 1; sleep 3; }
+home
 tapd "Search"; sleep 2
 shot L_SEARCH
-back
+home
 tapt "Settings"; sleep 3
 shot L_SETTINGS
 tapt "Video player"; sleep 2; shot L_SET_VIDEO; back
 tapt "Subtitles"; sleep 2; shot L_SET_SUBS; back
 tapt "Theme"; sleep 2; shot L_SET_THEME; back
 tapt "About"; sleep 2; shot L_SET_ABOUT; back
-back
-tapt "Playlists"; sleep 3; shot L_PLAYLISTS; back
-tapt "Your stats"; sleep 3; shot L_STATS; back
-tapt "Locker"; sleep 3; shot L_LOCKER; back
+home
+tapt "Playlists"; sleep 3; shot L_PLAYLISTS
+home
+tapt "Your stats"; sleep 3; shot L_STATS
+home
+tapt "Locker"; sleep 3; shot L_LOCKER
 
 # music
+home
 tapd "Music"; sleep 5
 shot L_MUSIC
 tapt "Albums"; sleep 2; shot L_MUSIC_ALBUMS
@@ -80,24 +84,21 @@ dump; M=$(grep -o 'text="Cover Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9
 shot L_NOWPLAYING
 adb shell input swipe 320 280 320 80 400; sleep 2
 shot L_NOWPLAYING_UPNEXT
-back
+home
 tapd "Radio"; sleep 6
 shot L_RADIO
 
 # photos
+home
 tapd "Photos"; sleep 4
 shot L_PHOTOS
 tapt "Albums"; sleep 2; shot L_PHOTO_ALBUMS
 tapt "Photos"; sleep 2
-dump; P=$(grep -o 'class="android.view.View"[^>]*clickable="true"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | sed -n 3p)
-echo "PHOTO: $P"
 adb shell input tap 200 160; sleep 3
 shot L_VIEWER
 tapd "Edit"; sleep 4
 shot L_EDITOR
 tapt "Adjust"; sleep 2; shot L_EDITOR_ADJUST
-back; back
-back
 
 # video player and editor
 adb shell am start -W -a android.intent.action.VIEW -d file:///sdcard/Download/test.mp4 -t video/mp4 -n com.melaik.badboda.player/com.melaik.badboda.player.PlayerActivity >/dev/null
