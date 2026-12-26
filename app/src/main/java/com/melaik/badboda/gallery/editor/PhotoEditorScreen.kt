@@ -1,5 +1,7 @@
 package com.melaik.badboda.gallery.editor
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -218,8 +220,9 @@ fun PhotoEditorScreen(uri: Uri, name: String, onBack: () -> Unit) {
             }
         }
 
+        val pictureArea: @Composable (Modifier) -> Unit = { mod ->
         // the picture
-        Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
+        Box(mod.padding(10.dp), contentAlignment = Alignment.Center) {
             val bmp = if (tool == Tool.CROP) uncropped else preview
             if (bmp == null) {
                 CircularProgressIndicator()
@@ -247,9 +250,11 @@ fun PhotoEditorScreen(uri: Uri, name: String, onBack: () -> Unit) {
             }
         }
 
+        }
+        val optionsArea: @Composable (Modifier) -> Unit = { mod ->
         // tool options
         Column(
-            Modifier.fillMaxWidth().background(Color(0xFF1A1A1E)).padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 110.dp),
+            mod.background(Color(0xFF1A1A1E)).padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 110.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (tool) {
@@ -286,9 +291,11 @@ fun PhotoEditorScreen(uri: Uri, name: String, onBack: () -> Unit) {
                 )
             }
         }
+        }
+        val toolsArea: @Composable (Modifier) -> Unit = { mod ->
         // tools
         Row(
-            Modifier.fillMaxWidth().background(Color(0xFF1A1A1E)).navigationBarsPadding().horizontalScroll(rememberScrollState())
+            mod.background(Color(0xFF1A1A1E)).navigationBarsPadding().horizontalScroll(rememberScrollState())
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
@@ -306,6 +313,22 @@ fun PhotoEditorScreen(uri: Uri, name: String, onBack: () -> Unit) {
                     )
                 }
             }
+        }
+        }
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        if (config.screenWidthDp > config.screenHeightDp && config.screenWidthDp >= 560) {
+            // landscape: picture on the left, the tool's options and the tools on the right
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                pictureArea(Modifier.weight(0.6f).fillMaxHeight())
+                Column(Modifier.weight(0.4f).fillMaxHeight().background(Color(0xFF1A1A1E))) {
+                    optionsArea(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()))
+                    toolsArea(Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            pictureArea(Modifier.weight(1f).fillMaxWidth())
+            optionsArea(Modifier.fillMaxWidth())
+            toolsArea(Modifier.fillMaxWidth())
         }
     }
 

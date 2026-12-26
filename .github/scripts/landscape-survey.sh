@@ -63,7 +63,9 @@ tapt "Settings"; sleep 3
 shot L_SETTINGS
 tapt "Video player"; sleep 2; shot L_SET_VIDEO; back
 tapt "Subtitles"; sleep 2; shot L_SET_SUBS; back
+adb shell input swipe 320 280 320 60 300; sleep 1
 tapt "Theme"; sleep 2; shot L_SET_THEME; back
+adb shell input swipe 320 280 320 60 300; sleep 1
 tapt "About"; sleep 2; shot L_SET_ABOUT; back
 home
 tapt "Playlists"; sleep 3; shot L_PLAYLISTS
@@ -96,8 +98,7 @@ shot L_PHOTOS
 tapt "Albums"; sleep 2; shot L_PHOTO_ALBUMS
 tapt "Photos"; sleep 2
 adb shell input tap 200 160; sleep 3
-adb shell input swipe 400 280 400 120 300; sleep 1
-adb shell input tap 400 200; sleep 3
+adb shell input tap 150 220; sleep 3
 shot L_VIEWER
 tapd "Edit"; sleep 4
 shot L_EDITOR
