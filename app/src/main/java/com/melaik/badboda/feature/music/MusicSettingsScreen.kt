@@ -181,38 +181,6 @@ fun MusicSettingsScreen(onNavigateUp: () -> Unit) {
                         ),
                     )
                 }
-                // lyrics are also saved as "Song name.lrc" next to each song; Music and similar
-                // folders need the user's permission once
-                Text(
-                    text = stringResource(R.string.music_lyrics_files_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                var lyricTrees by remember { mutableStateOf(LyricsFiles.trees(context)) }
-                val pickLyricsFolder = androidx.activity.compose.rememberLauncherForActivityResult(
-                    androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
-                ) { tree ->
-                    if (tree != null) {
-                        LyricsFiles.addTree(context, tree)
-                        lyricTrees = LyricsFiles.trees(context)
-                    }
-                }
-                lyricTrees.forEach { tree ->
-                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            LyricsFiles.pathOf(tree).removePrefix("/storage/emulated/0/"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        androidx.compose.material3.TextButton(onClick = {
-                            LyricsFiles.removeTree(context, tree)
-                            lyricTrees = LyricsFiles.trees(context)
-                        }) { Text(stringResource(R.string.music_lyrics_files_remove)) }
-                    }
-                }
-                androidx.compose.material3.OutlinedButton(onClick = { pickLyricsFolder.launch(null) }) {
-                    Text(stringResource(R.string.music_lyrics_files_allow))
-                }
             }
         }
         item {

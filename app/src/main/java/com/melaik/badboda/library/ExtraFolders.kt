@@ -20,8 +20,6 @@ object ExtraFolders {
         context.contentResolver.persistedUriPermissions
             .filter { it.isReadPermission && runCatching { DocumentsContract.isTreeUri(it.uri) }.getOrDefault(false) }
             .map { it.uri }
-            // folders granted only for saving lyrics files aren't video folders
-            .filterNot { it in com.melaik.badboda.feature.music.LyricsFiles.trees(context) }
 
     fun add(context: Context, tree: Uri) {
         runCatching {

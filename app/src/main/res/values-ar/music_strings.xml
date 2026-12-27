@@ -100,7 +100,4 @@
     <string name="music_no_bookmarks">مفيش علامات لسه</string>
     <string name="music_done">تمام</string>
     <string name="music_search_all">الكل</string>
-    <string name="music_lyrics_files_desc">الكلمات بتتحفظ كمان كملف «اسم الأغنية.lrc» في فولدر كل أغنية. أندرويد بيسمح للتطبيق يكتب لوحده في Download وDocuments بس؛ لفولدر Music أو غيره، اسمح بالفولدر مرة واحدة:</string>
-    <string name="music_lyrics_files_allow">السماح بفولدر الأغاني</string>
-    <string name="music_lyrics_files_remove">شيل</string>
 </resources>

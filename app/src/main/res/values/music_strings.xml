@@ -100,7 +100,4 @@
     <string name="music_no_bookmarks">No bookmarks yet</string>
     <string name="music_done">Done</string>
     <string name="music_search_all">All</string>
-    <string name="music_lyrics_files_desc">Lyrics are also saved as “Song name.lrc” in each song’s folder. Android lets the app write there by itself only in Download and Documents; for Music or other folders, allow the folder once:</string>
-    <string name="music_lyrics_files_allow">Allow a music folder</string>
-    <string name="music_lyrics_files_remove">Remove</string>
 </resources>
