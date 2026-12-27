@@ -233,7 +233,7 @@ fun PhotoCollection(
         // top: the header stays the same height while selecting (the selection bar is drawn over it),
         // so the photos don't jump away from under the finger
         Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-            Box(Modifier.graphicsLayer { alpha = if (selecting) 0f else 1f }) {
+            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = if (selecting) 0f else 1f }) {
             Column {
                 if (header != null) header()
                 if (title != null) {

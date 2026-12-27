@@ -159,9 +159,11 @@ fun GalleryScreen(onOpen: (album: String?, photoId: Long) -> Unit) {
 
 @Composable
 private fun GalleryHeader(albums: Boolean, onAlbums: (Boolean) -> Unit) {
-    Column(Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp)) {
-        Text(stringResource(R.string.photos), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    // landscape: title and the two tabs share one line, so more of the photos show
+    val wide = config.screenWidthDp > config.screenHeightDp && config.screenWidthDp >= 560
+    val tabs: @Composable () -> Unit = {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(false to R.string.photos_all, true to R.string.photos_albums).forEach { (value, label) ->
                 val on = value == albums
                 Text(
@@ -174,6 +176,20 @@ private fun GalleryHeader(albums: Boolean, onAlbums: (Boolean) -> Unit) {
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
+        }
+    }
+    if (wide) {
+        Row(
+            Modifier.statusBarsPadding().padding(top = 6.dp, bottom = 4.dp, end = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.photos), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, end = 20.dp))
+            tabs()
+        }
+    } else {
+        Column(Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.photos), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
+            Box(Modifier.padding(top = 10.dp)) { tabs() }
         }
     }
 }
