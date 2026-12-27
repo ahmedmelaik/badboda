@@ -394,4 +394,5 @@
     <string name="extra_folders_empty">ملفات RMVB وRM وDivX وVOB مش بتظهر في قايمة فيديوهات أندرويد. ضيف الفولدرات اللي فيها علشان التطبيق يلاقيها.</string>
     <string name="extra_folders_add">إضافة فولدر</string>
     <string name="extra_folders_remove">شيل</string>
+    <string name="photos_layout">طريقة العرض</string>
 </resources>

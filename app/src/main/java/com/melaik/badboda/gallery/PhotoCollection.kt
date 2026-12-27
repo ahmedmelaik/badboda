@@ -1,5 +1,6 @@
 package com.melaik.badboda.gallery
 
+import androidx.compose.material.icons.rounded.Check
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -232,7 +233,8 @@ fun PhotoCollection(
         // top: the header stays the same height while selecting (the selection bar is drawn over it),
         // so the photos don't jump away from under the finger
         Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-            Column(Modifier.graphicsLayer { alpha = if (selecting) 0f else 1f }) {
+            Box(Modifier.graphicsLayer { alpha = if (selecting) 0f else 1f }) {
+            Column {
                 if (header != null) header()
                 if (title != null) {
                     Row(Modifier.statusBarsPadding().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -245,9 +247,16 @@ fun PhotoCollection(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        LayoutPicker(enabled = !selecting)
                     }
                 }
-                LayoutPicker(enabled = !selecting)
+            }
+            // the layout choice is one button with a menu, so it doesn't take a row of its own
+            if (title == null) {
+                Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 4.dp)) {
+                    LayoutPicker(enabled = !selecting)
+                }
+            }
             }
             if (selecting) {
                 Row(
@@ -470,29 +479,40 @@ fun PhotoCollection(
 @Composable
 private fun LayoutPicker(enabled: Boolean = true) {
     val context = LocalContext.current
-    Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(
-            Triple(PhotoLayout.GRID, Icons.Rounded.GridView, R.string.photos_layout_grid),
-            Triple(PhotoLayout.MASONRY, Icons.Rounded.Dashboard, R.string.photos_layout_masonry),
-            Triple(PhotoLayout.METRO, Icons.Rounded.ViewQuilt, R.string.photos_layout_metro),
-        ).forEach { (layout, icon, label) ->
-            val on = GalleryPrefs.layout == layout
-            Row(
-                Modifier.clip(RoundedCornerShape(50))
-                    .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(enabled = enabled) {
+    var open by remember { mutableStateOf(false) }
+    val options = listOf(
+        Triple(PhotoLayout.GRID, Icons.Rounded.GridView, R.string.photos_layout_grid),
+        Triple(PhotoLayout.MASONRY, Icons.Rounded.Dashboard, R.string.photos_layout_masonry),
+        Triple(PhotoLayout.METRO, Icons.Rounded.ViewQuilt, R.string.photos_layout_metro),
+    )
+    val current = options.first { it.first == GalleryPrefs.layout }
+    Box {
+        androidx.compose.material3.FilledTonalIconButton(onClick = { open = true }, enabled = enabled) {
+            Icon(current.second, stringResource(R.string.photos_layout))
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (layout, icon, label) ->
+                val on = layout == GalleryPrefs.layout
+                androidx.compose.material3.DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(label),
+                            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(icon, null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    trailingIcon = if (on) {
+                        { Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        open = false
                         GalleryPrefs.layout = layout
                         GalleryPrefs.save(context)
-                    }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon, null, tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                Text(
-                    stringResource(label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 6.dp),
+                    },
                 )
             }
         }

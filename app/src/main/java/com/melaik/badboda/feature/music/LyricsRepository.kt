@@ -58,9 +58,15 @@ object LyricsRepository {
         withContext(Dispatchers.IO) {
             if (!forceRefresh) {
                 memory[song.id]?.let { return@withContext LyricsResult.Found(it) }
+                // a .lrc file beside the song comes first
+                LyricsFiles.read(song)?.takeIf { it.hasContent }?.let {
+                    memory[song.id] = it
+                    return@withContext LyricsResult.Found(it)
+                }
                 if (song.id in misses) return@withContext LyricsResult.NotFound
                 readCache(context, song.id)?.let {
                     memory[song.id] = it
+                    LyricsFiles.save(context, song, it)
                     return@withContext LyricsResult.Found(it)
                 }
             }
@@ -70,6 +76,8 @@ object LyricsRepository {
                     if (lyrics != null && lyrics.hasContent) {
                         memory[song.id] = lyrics
                         writeCache(context, song.id, lyrics)
+                        // also as "Song name.lrc" in the song's own folder
+                        LyricsFiles.save(context, song, lyrics)
                         LyricsResult.Found(lyrics)
                     } else {
                         misses += song.id
@@ -162,6 +170,9 @@ object LyricsRepository {
         .replace(Regex("""\s+(feat\.|ft\.|featuring)\s+.*$""", RegexOption.IGNORE_CASE), "")
         .trim()
         .ifBlank { title }
+
+    /** Lyrics kept on the phone for [songId], if any. */
+    fun savedLyrics(context: Context, songId: Long): SongLyrics? = memory[songId] ?: readCache(context, songId)
 
     /** True when this song's lyrics are already saved on the phone (or known to be missing). */
     fun isSaved(context: Context, songId: Long): Boolean =
@@ -268,6 +279,9 @@ object LyricsBulkDownloader {
         val app = context.applicationContext
         job = scope.launch {
             val songs = MusicLibrary.visible(MusicLibrary.loadSongs(app))
+            // lyrics downloaded before get their "Song name.lrc" beside the song too
+            songs.filter { LyricsRepository.isSaved(app, it.id) && LyricsFiles.sidecar(it)?.exists() == false }
+                .forEach { song -> LyricsRepository.savedLyrics(app, song.id)?.let { LyricsFiles.save(app, song, it) } }
             val todo = songs.filterNot { LyricsRepository.isSaved(app, it.id) }
             var found = songs.size - todo.size
             stateFlow.value = LyricsBulkState(songs.size - todo.size, songs.size, found, running = true)

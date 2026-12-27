@@ -394,4 +394,5 @@
     <string name="extra_folders_empty">RMVB, RM, DivX and VOB files don\'t appear in Android\'s video list. Add the folders they\'re in so the app can find them.</string>
     <string name="extra_folders_add">Add a folder</string>
     <string name="extra_folders_remove">Remove</string>
+    <string name="photos_layout">Layout</string>
 </resources>
