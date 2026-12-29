@@ -46,6 +46,8 @@ allow() { for i in $(seq 1 12); do
       # a real TV shows its own TV dialog. Our own screen is reached with the D-pad.
       if grep -q 'Allow all\|Don.t allow' u.xml; then key KEYCODE_TAB; else key KEYCODE_DPAD_DOWN; fi
     fi; done; echo "ALLOW NOT REACHED"; }
+# test helper (not a remote action): bring the app back to the front if a step left it
+front() { adb shell dumpsys window | grep -q "mCurrentFocus.*badboda" || { echo "APP LEFT, reopening"; adb shell am start -n com.melaik.badboda.player/com.melaik.badboda.MainActivity >/dev/null; sleep 4; }; }
 adb install -r app.apk
 adb push test.mp4 /sdcard/Download/test.mp4 >/dev/null
 adb push test.mp4 /sdcard/Movies/Trip/day1.mp4 >/dev/null
@@ -105,6 +107,7 @@ foc
 key KEYCODE_BACK 1.5
 foc
 echo "== tracks panel"
+key KEYCODE_DPAD_UP 1
 seek KEYCODE_DPAD_RIGHT Tracks 6 || seek KEYCODE_DPAD_UP Tracks 3
 key KEYCODE_DPAD_CENTER 1.5
 shot TV_TRACKS_PANEL
@@ -124,9 +127,13 @@ seek KEYCODE_DPAD_RIGHT Continue 4 || seek KEYCODE_DPAD_DOWN Continue 4
 key KEYCODE_DPAD_CENTER 2
 shot TV_CONTINUED
 foc
-key KEYCODE_BACK 1.5
 key KEYCODE_BACK 3
+front
+foc
+dump; grep -q 'content-desc="decoder"' u.xml && { key KEYCODE_BACK 3; }
+front
 key KEYCODE_BACK 3
+front
 foc
 shot TV_HOME_BACK
 echo "== music"
@@ -144,12 +151,14 @@ foc
 key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_RIGHT; foc
 shot TV_NOWPLAYING_FOCUS
 key KEYCODE_BACK 2
+front
 echo "== radio"
 for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
 seek KEYCODE_DPAD_DOWN Radio 6 || seek KEYCODE_DPAD_UP Radio 6
 key KEYCODE_DPAD_CENTER 4
 key KEYCODE_DPAD_RIGHT; foc
 shot TV_RADIO
+front
 echo "== photos"
 for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
 seek KEYCODE_DPAD_DOWN Photos 6 || seek KEYCODE_DPAD_UP Photos 6
@@ -162,6 +171,7 @@ key KEYCODE_DPAD_CENTER 3
 key KEYCODE_DPAD_RIGHT 1.5
 shot TV_PHOTO_NEXT
 key KEYCODE_BACK 2
+front
 echo "== settings > theme > TV mode"
 for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
 seek KEYCODE_DPAD_UP Videos 6
