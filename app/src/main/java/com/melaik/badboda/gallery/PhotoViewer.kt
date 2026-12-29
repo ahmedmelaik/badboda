@@ -1,5 +1,9 @@
 package com.melaik.badboda.gallery
 
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onKeyEvent
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
@@ -107,13 +111,46 @@ fun PhotoViewer(album: String?, startId: Long, onBack: () -> Unit, onEdit: (Phot
     }
     var confirmDelete by remember { mutableStateOf<Photo?>(null) }
 
+    // TV remote: left/right go to the previous/next photo, OK shows or hides the bars
+    val tv = com.melaik.badboda.core.common.Tv.isTv
+    val pagerFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyScope = androidx.compose.runtime.rememberCoroutineScope()
+    if (tv) {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(150)
+            runCatching { pagerFocus.requestFocus() }
+        }
+    }
+    val tvKeys = if (!tv) Modifier else Modifier
+        .onKeyEvent { e ->
+            val n = e.nativeKeyEvent
+            if (n.action != android.view.KeyEvent.ACTION_DOWN) return@onKeyEvent false
+            when (n.keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (pager.currentPage < photos.size - 1) keyScope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+                    true
+                }
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (pager.currentPage > 0) keyScope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+                    true
+                }
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER -> {
+                    bars = !bars
+                    true
+                }
+                else -> false
+            }
+        }
+        .focusRequester(pagerFocus)
+        .focusable()
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(
             state = pager,
             userScrollEnabled = !zoomed,
             beyondViewportPageCount = 1,
             key = { photos[it].id },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(tvKeys),
         ) { page ->
             ZoomableImage(
                 photo = photos[page],
