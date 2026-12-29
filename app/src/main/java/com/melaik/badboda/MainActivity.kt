@@ -47,6 +47,7 @@ class MainActivity : FragmentActivity() {
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.melaik.badboda.core.common.AppLanguage.wrap(newBase))
+        com.melaik.badboda.core.common.Tv.sizeOverride(newBase)?.let { applyOverrideConfiguration(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,7 +60,10 @@ class MainActivity : FragmentActivity() {
         AppSettings.init(this)
         // "adb shell am start ... --es tv_mode on|off|auto" (also used by the TV test)
         intent?.getStringExtra("tv_mode")?.let { m ->
+            val before = com.melaik.badboda.core.common.Tv.isTv
             runCatching { com.melaik.badboda.core.common.Tv.setMode(this, com.melaik.badboda.core.common.Tv.Mode.valueOf(m.uppercase())) }
+            intent.removeExtra("tv_mode")
+            if (before != com.melaik.badboda.core.common.Tv.isTv) recreate()
         }
         lifecycleScope.launch { runCatching { BackupManager.autoBackupIfDue(this@MainActivity) } }
         val coldStart = savedInstanceState == null

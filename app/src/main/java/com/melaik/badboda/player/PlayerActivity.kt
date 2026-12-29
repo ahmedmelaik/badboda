@@ -51,6 +51,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(com.melaik.badboda.core.common.AppLanguage.wrap(newBase))
+        com.melaik.badboda.core.common.Tv.sizeOverride(newBase)?.let { applyOverrideConfiguration(it) }
     }
 
     private fun renderersFactory(): DefaultRenderersFactory {

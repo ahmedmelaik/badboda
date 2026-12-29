@@ -43,6 +43,22 @@ object Tv {
         context.getSharedPreferences("tv", Context.MODE_PRIVATE).edit().putString("mode", m.name).apply()
     }
 
+    /** Everything a bit bigger on a TV, which is read from the couch (like "display size"). */
+    const val SCALE = 1.2f
+
+    /** For attachBaseContext: the same screen with bigger dp, or null when not a TV. */
+    fun sizeOverride(base: Context): Configuration? {
+        if (!isTv) return null
+        val now = base.resources.configuration
+        if (now.densityDpi <= 0 || now.screenWidthDp <= 0) return null
+        return Configuration().apply {
+            densityDpi = (now.densityDpi * SCALE).toInt()
+            screenWidthDp = (now.screenWidthDp / SCALE).toInt()
+            screenHeightDp = (now.screenHeightDp / SCALE).toInt()
+            smallestScreenWidthDp = (now.smallestScreenWidthDp / SCALE).toInt()
+        }
+    }
+
     fun detect(context: Context): Boolean {
         val pm = context.packageManager
         val ui = (context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.currentModeType ==

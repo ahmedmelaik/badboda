@@ -206,8 +206,8 @@ fun PlayerScreen(
     val tv = com.melaik.badboda.core.common.Tv.isTv
     val playFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     BackHandler(enabled = tv && showControls && panel == Panel.NONE && !locked && !inPip) { showControls = false }
-    LaunchedEffect(showControls, locked) {
-        if (showControls && !locked && tv) {
+    LaunchedEffect(showControls, locked, panel) {
+        if (showControls && !locked && tv && panel == Panel.NONE) {
             // the controls fade in: try a few times until the play button is there
             repeat(6) {
                 delay(120)
@@ -847,9 +847,19 @@ private fun SpeedPanel(current: Float, onPick: (Float) -> Unit, onClose: () -> U
 
 @Composable
 fun SidePanel(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    // TV remote: the focus goes into the panel, onto its first choice
+    val inside = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (com.melaik.badboda.core.common.Tv.isTv) {
+        LaunchedEffect(Unit) {
+            repeat(5) {
+                delay(100)
+                if (runCatching { inside.requestFocus() }.isSuccess) return@LaunchedEffect
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().clickable(onClick = onClose)) {
         Column(
-            Modifier.align(Alignment.CenterEnd).safeDrawingPadding().padding(12.dp).width(300.dp)
+            Modifier.align(Alignment.CenterEnd).focusRequester(inside).safeDrawingPadding().padding(12.dp).width(300.dp)
                 .clip(RoundedCornerShape(24.dp)).background(Palette.Surface.copy(alpha = 0.97f))
                 .clickable(enabled = false) {}
                 .padding(vertical = 12.dp),

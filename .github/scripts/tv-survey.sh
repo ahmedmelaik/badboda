@@ -33,23 +33,33 @@ key() { adb shell input keyevent $1; sleep ${2:-0.8}; }
 # press KEY until the focused item shows TEXT (at most N times)
 seek() { for i in $(seq 1 ${3:-12}); do foc "$2" >/dev/null && { foc; return 0; }; key $1; done; foc "$2"; echo "NOT FOUND $2"; return 1; }
 
-adb install -r -g app.apk
+adb install -r app.apk
 adb push test.mp4 /sdcard/Download/test.mp4 >/dev/null
 adb push test.mp4 /sdcard/Movies/Trip/day1.mp4 >/dev/null
 adb push test-song.m4a /sdcard/Music/test-song.m4a >/dev/null
 for i in 1 2 3; do adb push pic$i.jpg /sdcard/DCIM/Camera/IMG_$i.jpg >/dev/null; done
 adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1
+echo "== TV home screen entry"
+adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER | grep -i badboda || echo "NO LEANBACK ENTRY"
 # a TV-like screen: 1920x1080 at 320 dpi = 960x540 dp
 adb shell wm size 1920x1080
 adb shell wm density 320
 adb shell settings put system accelerometer_rotation 0
 sleep 3
 adb shell am start -W -n com.melaik.badboda.player/com.melaik.badboda.MainActivity --es tv_mode on >/dev/null
-sleep 7
+sleep 8
 shot TV_ONBOARD
 foc
 echo "== onboarding by D-pad"
 seek KEYCODE_DPAD_DOWN Skip 6 || seek KEYCODE_DPAD_RIGHT Skip 6 || seek KEYCODE_TAB Skip 12
+key KEYCODE_DPAD_CENTER 4
+shot TV_PERMISSION
+echo "== permission screen by D-pad"
+seek KEYCODE_DPAD_DOWN Allow 6 || seek KEYCODE_DPAD_RIGHT Allow 6
+key KEYCODE_DPAD_CENTER 3
+shot TV_PERMISSION_DIALOG
+foc
+seek KEYCODE_DPAD_DOWN Allow 6 || seek KEYCODE_DPAD_UP Allow 6
 key KEYCODE_DPAD_CENTER 4
 shot TV_HOME
 foc
@@ -57,11 +67,9 @@ echo "== into the content"
 key KEYCODE_DPAD_RIGHT; foc
 shot TV_HOME_FOCUS
 seek KEYCODE_DPAD_DOWN Download 14
-shot TV_ON_FOLDER
 key KEYCODE_DPAD_CENTER 3
 shot TV_FOLDER
 foc test || echo "FIRST FOCUS MISSING"
-shot TV_ON_VIDEO
 echo "== long press OK = select"
 adb shell input keyevent --longpress KEYCODE_DPAD_CENTER; sleep 2
 shot TV_LONGPRESS
@@ -72,61 +80,92 @@ key KEYCODE_DPAD_CENTER 5
 shot TV_PLAYER
 foc
 sleep 6
-shot TV_PLAYER_HIDDEN
 key KEYCODE_DPAD_RIGHT 0.6
 shot TV_SEEK_HINT
 key KEYCODE_DPAD_CENTER 1.5
 shot TV_PAUSED
 foc
-key KEYCODE_DPAD_DOWN; foc
-shot TV_SEEKBAR
-key KEYCODE_DPAD_DOWN; foc
-shot TV_BOTTOM_ROW
-key KEYCODE_DPAD_UP; key KEYCODE_DPAD_UP; key KEYCODE_DPAD_UP; foc
-shot TV_TOP_ROW
-key KEYCODE_MEDIA_PLAY_PAUSE 1
+echo "== speed panel"
+seek KEYCODE_DPAD_UP Speed 3; seek KEYCODE_DPAD_RIGHT Speed 8
+key KEYCODE_DPAD_CENTER 1.5
+shot TV_SPEED_PANEL
+foc
+key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_DOWN; foc
+key KEYCODE_DPAD_CENTER 1.5
+shot TV_SPEED_PICKED
+foc
+key KEYCODE_BACK 1.5
+foc
+echo "== tracks panel"
+seek KEYCODE_DPAD_RIGHT Tracks 6 || seek KEYCODE_DPAD_UP Tracks 3
+key KEYCODE_DPAD_CENTER 1.5
+shot TV_TRACKS_PANEL
+foc
+key KEYCODE_BACK 1.5
+foc
+shot TV_AFTER_PANEL
 echo "== back: hide controls, then leave"
 key KEYCODE_BACK 1.5
-shot TV_BACK1
 key KEYCODE_BACK 3
-shot TV_BACK2
 foc test || echo "RESTORE MISSING"
-echo "== back to home: folder gets the focus again"
+echo "== play again: continue dialog by remote"
+key KEYCODE_DPAD_CENTER 4
+shot TV_CONTINUE
+foc
+seek KEYCODE_DPAD_RIGHT Continue 4 || seek KEYCODE_DPAD_DOWN Continue 4
+key KEYCODE_DPAD_CENTER 2
+shot TV_CONTINUED
+foc
+key KEYCODE_BACK 1.5
 key KEYCODE_BACK 3
-foc Download || echo "HOME RESTORE MISSING"
+key KEYCODE_BACK 3
+foc
 shot TV_HOME_BACK
-echo "== other tabs"
+echo "== music"
 for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done; foc
 seek KEYCODE_DPAD_DOWN Music 5 || seek KEYCODE_DPAD_UP Music 6
 key KEYCODE_DPAD_CENTER 3
 shot TV_MUSIC
-key KEYCODE_DPAD_RIGHT; key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_DOWN; foc
-shot TV_MUSIC_FOCUS
-for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done; foc
-seek KEYCODE_DPAD_UP Photos 6 || seek KEYCODE_DPAD_DOWN Photos 6
+foc
+seek KEYCODE_DPAD_RIGHT Allow 4 && { key KEYCODE_DPAD_CENTER 3; seek KEYCODE_DPAD_DOWN Allow 6; key KEYCODE_DPAD_CENTER 4; }
+key KEYCODE_DPAD_RIGHT; foc
+seek KEYCODE_DPAD_DOWN "Play now" 4 || seek KEYCODE_DPAD_RIGHT "Play now" 4
+key KEYCODE_DPAD_CENTER 4
+shot TV_NOWPLAYING
+foc
+key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_RIGHT; foc
+shot TV_NOWPLAYING_FOCUS
+key KEYCODE_BACK 2
+echo "== radio"
+for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
+seek KEYCODE_DPAD_DOWN Radio 6 || seek KEYCODE_DPAD_UP Radio 6
+key KEYCODE_DPAD_CENTER 4
+key KEYCODE_DPAD_RIGHT; foc
+shot TV_RADIO
+echo "== photos"
+for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
+seek KEYCODE_DPAD_DOWN Photos 6 || seek KEYCODE_DPAD_UP Photos 6
 key KEYCODE_DPAD_CENTER 3
-shot TV_PHOTOS
+seek KEYCODE_DPAD_RIGHT Allow 4 && { key KEYCODE_DPAD_CENTER 3; seek KEYCODE_DPAD_DOWN Allow 6; key KEYCODE_DPAD_CENTER 4; }
 sleep 1
 key KEYCODE_DPAD_RIGHT; foc || { key KEYCODE_DPAD_RIGHT; foc; }
 shot TV_PHOTOS_FOCUS
 key KEYCODE_DPAD_CENTER 3
-shot TV_PHOTO_VIEW
-foc
 key KEYCODE_DPAD_RIGHT 1.5
 shot TV_PHOTO_NEXT
 key KEYCODE_BACK 2
-foc
-shot TV_PHOTOS_BACK
-echo "== settings"
+echo "== settings > theme > TV mode"
 for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
 seek KEYCODE_DPAD_UP Videos 6
 key KEYCODE_DPAD_CENTER 3
-key KEYCODE_DPAD_RIGHT; foc
+key KEYCODE_DPAD_RIGHT
+seek KEYCODE_DPAD_UP Music 4
 seek KEYCODE_DPAD_RIGHT Settings 8 && key KEYCODE_DPAD_CENTER 3
 shot TV_SETTINGS
+seek KEYCODE_DPAD_DOWN Theme 10 && key KEYCODE_DPAD_CENTER 3
+seek KEYCODE_DPAD_DOWN "TV mode" 4 || seek KEYCODE_DPAD_DOWN Automatic 4
+shot TV_SETTINGS_TV
 foc
-key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_DOWN; foc
-shot TV_SETTINGS_FOCUS
 echo "== done"
 adb shell wm size reset
 adb shell wm density reset

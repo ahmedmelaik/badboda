@@ -303,7 +303,12 @@ fun SettingsScreen(
                         ),
                         selected = com.melaik.badboda.core.common.Tv.mode,
                         hint = stringResource(R.string.tv_mode_hint),
-                    ) { m -> com.melaik.badboda.core.common.Tv.setMode(context, m) }
+                    ) { m ->
+                        val before = com.melaik.badboda.core.common.Tv.isTv
+                        com.melaik.badboda.core.common.Tv.setMode(context, m)
+                        // sizes change with TV mode: rebuild the screen
+                        if (before != com.melaik.badboda.core.common.Tv.isTv) (context as? android.app.Activity)?.recreate()
+                    }
                 }
             item(span = full) {
                 Column {
