@@ -97,27 +97,35 @@ foc Download || echo "HOME RESTORE MISSING"
 shot TV_HOME_BACK
 echo "== other tabs"
 for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done; foc
-key KEYCODE_DPAD_DOWN; foc
+seek KEYCODE_DPAD_DOWN Music 5 || seek KEYCODE_DPAD_UP Music 6
 key KEYCODE_DPAD_CENTER 3
 shot TV_MUSIC
-key KEYCODE_DPAD_RIGHT; foc
+key KEYCODE_DPAD_RIGHT; key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_DOWN; foc
 shot TV_MUSIC_FOCUS
-for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done; foc
-key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_DOWN; foc
+for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done; foc
+seek KEYCODE_DPAD_UP Photos 6 || seek KEYCODE_DPAD_DOWN Photos 6
 key KEYCODE_DPAD_CENTER 3
 shot TV_PHOTOS
 key KEYCODE_DPAD_RIGHT; key KEYCODE_DPAD_DOWN; foc
 shot TV_PHOTOS_FOCUS
 key KEYCODE_DPAD_CENTER 3
 shot TV_PHOTO_VIEW
+foc
+key KEYCODE_DPAD_RIGHT 1.5
+shot TV_PHOTO_NEXT
 key KEYCODE_BACK 2
+foc
+shot TV_PHOTOS_BACK
 echo "== settings"
-for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done
-for i in 1 2 3; do key KEYCODE_DPAD_UP 0.5; done
+for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
+seek KEYCODE_DPAD_UP Videos 6
 key KEYCODE_DPAD_CENTER 3
-seek KEYCODE_DPAD_RIGHT Settings 10 && key KEYCODE_DPAD_CENTER 3
+key KEYCODE_DPAD_RIGHT; foc
+seek KEYCODE_DPAD_RIGHT Settings 8 && key KEYCODE_DPAD_CENTER 3
 shot TV_SETTINGS
 foc
+key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_DOWN; foc
+shot TV_SETTINGS_FOCUS
 echo "== done"
 adb shell wm size reset
 adb shell wm density reset
