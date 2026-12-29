@@ -60,8 +60,7 @@ seek KEYCODE_DPAD_DOWN Download 14
 shot TV_ON_FOLDER
 key KEYCODE_DPAD_CENTER 3
 shot TV_FOLDER
-foc || { key KEYCODE_DPAD_DOWN; foc; }
-seek KEYCODE_DPAD_DOWN test 8
+foc test || echo "FIRST FOCUS MISSING"
 shot TV_ON_VIDEO
 echo "== long press OK = select"
 adb shell input keyevent --longpress KEYCODE_DPAD_CENTER; sleep 2
@@ -69,7 +68,6 @@ shot TV_LONGPRESS
 key KEYCODE_BACK 2
 foc
 echo "== play"
-seek KEYCODE_DPAD_DOWN test 4
 key KEYCODE_DPAD_CENTER 5
 shot TV_PLAYER
 foc
@@ -83,7 +81,6 @@ foc
 key KEYCODE_DPAD_DOWN; foc
 shot TV_SEEKBAR
 key KEYCODE_DPAD_DOWN; foc
-key KEYCODE_DPAD_RIGHT; foc
 shot TV_BOTTOM_ROW
 key KEYCODE_DPAD_UP; key KEYCODE_DPAD_UP; key KEYCODE_DPAD_UP; foc
 shot TV_TOP_ROW
@@ -93,16 +90,19 @@ key KEYCODE_BACK 1.5
 shot TV_BACK1
 key KEYCODE_BACK 3
 shot TV_BACK2
-foc || { key KEYCODE_DPAD_DOWN; foc; }
+foc test || echo "RESTORE MISSING"
+echo "== back to home: folder gets the focus again"
+key KEYCODE_BACK 3
+foc Download || echo "HOME RESTORE MISSING"
+shot TV_HOME_BACK
 echo "== other tabs"
-key KEYCODE_BACK 2
 for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done; foc
 key KEYCODE_DPAD_DOWN; foc
 key KEYCODE_DPAD_CENTER 3
 shot TV_MUSIC
 key KEYCODE_DPAD_RIGHT; foc
 shot TV_MUSIC_FOCUS
-for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done
+for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done; foc
 key KEYCODE_DPAD_DOWN; key KEYCODE_DPAD_DOWN; foc
 key KEYCODE_DPAD_CENTER 3
 shot TV_PHOTOS
@@ -111,6 +111,13 @@ shot TV_PHOTOS_FOCUS
 key KEYCODE_DPAD_CENTER 3
 shot TV_PHOTO_VIEW
 key KEYCODE_BACK 2
+echo "== settings"
+for i in 1 2 3 4; do key KEYCODE_DPAD_LEFT 0.5; done
+for i in 1 2 3; do key KEYCODE_DPAD_UP 0.5; done
+key KEYCODE_DPAD_CENTER 3
+seek KEYCODE_DPAD_RIGHT Settings 10 && key KEYCODE_DPAD_CENTER 3
+shot TV_SETTINGS
+foc
 echo "== done"
 adb shell wm size reset
 adb shell wm density reset

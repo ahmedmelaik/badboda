@@ -208,8 +208,11 @@ fun PlayerScreen(
     BackHandler(enabled = tv && showControls && panel == Panel.NONE && !locked && !inPip) { showControls = false }
     LaunchedEffect(showControls, locked) {
         if (showControls && !locked && tv) {
-            delay(60)
-            runCatching { playFocus.requestFocus() }
+            // the controls fade in: try a few times until the play button is there
+            repeat(6) {
+                delay(120)
+                if (runCatching { playFocus.requestFocus() }.isSuccess) return@LaunchedEffect
+            }
         }
     }
     DisposableEffect(player) {

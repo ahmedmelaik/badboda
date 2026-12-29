@@ -1,5 +1,6 @@
 package com.melaik.badboda.gallery
 
+import com.melaik.badboda.core.common.tvFocusItem
 import androidx.compose.material.icons.rounded.Check
 import android.app.Activity
 import android.content.Context
@@ -218,8 +219,10 @@ fun PhotoCollection(
         onChanged()
     }
 
+    val firstId = photos.firstOrNull()?.id
     val itemModifier: (Photo) -> Modifier = { p ->
         Modifier
+            .tvFocusItem("photos:" + (title ?: "all"), p.id.toString(), first = title != null && p.id == firstId)
             .clickable {
                 if (selecting) {
                     selected = if (p.id in selected) selected - p.id else selected + p.id

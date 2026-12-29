@@ -7,6 +7,8 @@ import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 
 /**
  * TV / remote-control mode. On a TV (or a box with no touch screen) the app is driven by the
@@ -64,3 +66,28 @@ fun <I> androidx.activity.result.ActivityResultLauncher<I>.launchSafely(context:
         ).show()
     }
 }
+
+/** Remembers, per screen, which item had the remote's focus, to give it back on return. */
+object TvFocus {
+    internal val last = mutableMapOf<String, String>()
+}
+
+/**
+ * TV only: when a screen opens, its [first] item gets the focus; when you come back to it,
+ * the item you left from gets it again (like a TV launcher). Nothing changes with touch.
+ */
+fun androidx.compose.ui.Modifier.tvFocusItem(screen: String, key: String, first: Boolean = false): androidx.compose.ui.Modifier =
+    androidx.compose.ui.composed {
+        if (!Tv.isTv) return@composed this
+        val requester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+        androidx.compose.runtime.LaunchedEffect(screen, key) {
+            val want = TvFocus.last[screen]
+            if (want == key || (want == null && first)) {
+                kotlinx.coroutines.delay(120)
+                runCatching { requester.requestFocus() }
+            }
+        }
+        this
+            .then(androidx.compose.ui.Modifier.focusRequester(requester))
+            .then(androidx.compose.ui.Modifier.onFocusChanged { if (it.hasFocus) TvFocus.last[screen] = key })
+    }

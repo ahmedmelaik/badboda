@@ -68,12 +68,22 @@ private class FocusRingNode(private val source: InteractionSource) :
             val w = 3.dp.toPx()
             val r = 14.dp.toPx().coerceAtMost(size.minDimension / 2)
             drawRoundRect(Color.White.copy(alpha = 0.12f), cornerRadius = CornerRadius(r))
+            // accent ring with a white line inside it, so it shows on any colour (also on
+            // buttons that are the accent colour themselves)
             drawRoundRect(
                 color,
                 topLeft = Offset(w / 2, w / 2),
                 size = Size(size.width - w, size.height - w),
                 cornerRadius = CornerRadius(r),
                 style = Stroke(w),
+            )
+            val i = w + 1.dp.toPx()
+            drawRoundRect(
+                Color.White,
+                topLeft = Offset(i, i),
+                size = Size(size.width - i * 2, size.height - i * 2),
+                cornerRadius = CornerRadius((r - w).coerceAtLeast(0f)),
+                style = Stroke(1.5.dp.toPx()),
             )
         }
     }

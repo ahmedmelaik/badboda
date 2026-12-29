@@ -1,5 +1,6 @@
 package com.melaik.badboda.library
 
+import com.melaik.badboda.core.common.tvFocusItem
 import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
@@ -417,7 +418,9 @@ fun LibraryScreen(
                                 FolderCard(
                                     folder = f,
                                     asRow = folderList,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).tvFocusItem(
+                                        "videos:$path", "f:" + f.path, first = path != null && f.path == folders.first().path,
+                                    ),
                                     isLast = lastFolder == f.path,
                                     newCount = FolderSeen.countIn(newCounts, f.path, exact = !tree),
                                     onClick = { if (swiped != null) swiped = null else path = f.path },
@@ -485,7 +488,9 @@ fun LibraryScreen(
                                     isLast = v.uri.toString() == lastKey,
                                     selecting = selecting,
                                     checked = v.id in selected,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().tvFocusItem(
+                                        "videos:$path", "v:" + v.id, first = path != null && folders.isEmpty() && i == 0,
+                                    ),
                                     onClick = {
                                         if (swiped != null) {
                                             swiped = null
