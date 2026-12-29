@@ -40,7 +40,7 @@ seek() { for i in $(seq 1 ${3:-12}); do foc "$2" >/dev/null && { foc; return 0; 
 
 # permission: our "Allow" screen and/or the system dialog, by D-pad only
 allow() { for i in $(seq 1 12); do
-    if foc "=Allow all" >/dev/null || foc "=Allow" >/dev/null || foc "=Allow access to music and audio" >/dev/null; then foc; key KEYCODE_DPAD_CENTER 3; dump; grep -q 'Allow all\|Don.t allow\|text="Allow"' u.xml || return 0
+    if foc "=Allow all" >/dev/null || foc "=Allow" >/dev/null || foc "=Allow access" >/dev/null; then foc; key KEYCODE_DPAD_CENTER 3; dump; grep -q 'Allow all\|Don.t allow\|text="Allow"' u.xml || return 0
     else
       # the system permission dialog (phone style on this test image) only moves its focus with Tab;
       # a real TV shows its own TV dialog. Our own screen is reached with the D-pad.
@@ -114,6 +114,7 @@ shot TV_TRACKS_PANEL
 foc
 key KEYCODE_BACK 1.5
 foc
+dump; grep -q 'text="Subtitles"' u.xml && echo "PANEL STILL OPEN AFTER BACK"
 shot TV_AFTER_PANEL
 echo "== back: hide controls, then leave"
 key KEYCODE_BACK 1.5
@@ -177,7 +178,7 @@ for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
 seek KEYCODE_DPAD_UP Videos 6
 key KEYCODE_DPAD_CENTER 3
 key KEYCODE_DPAD_RIGHT
-seek KEYCODE_DPAD_UP Music 4
+seek KEYCODE_DPAD_DOWN Music 4
 seek KEYCODE_DPAD_RIGHT Settings 8 && key KEYCODE_DPAD_CENTER 3
 shot TV_SETTINGS
 seek KEYCODE_DPAD_DOWN Theme 10 && key KEYCODE_DPAD_CENTER 3

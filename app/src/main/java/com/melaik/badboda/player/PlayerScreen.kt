@@ -857,7 +857,8 @@ fun SidePanel(title: String, onClose: () -> Unit, content: @Composable () -> Uni
             }
         }
     }
-    Box(Modifier.fillMaxSize().clickable(onClick = onClose)) {
+    // tapping outside closes it; a tap area, not a button, so the remote never lands on it
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onClose() } }) {
         Column(
             Modifier.align(Alignment.CenterEnd).focusRequester(inside).safeDrawingPadding().padding(12.dp).width(300.dp)
                 .clip(RoundedCornerShape(24.dp)).background(Palette.Surface.copy(alpha = 0.97f))
