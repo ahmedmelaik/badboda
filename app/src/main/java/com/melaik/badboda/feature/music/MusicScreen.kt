@@ -1,5 +1,6 @@
 package com.melaik.badboda.feature.music
 
+import com.melaik.badboda.core.common.tvLeaveWithArrows
 import android.Manifest
 import android.os.Build
 import androidx.compose.foundation.background
@@ -859,7 +860,7 @@ private fun MusicSearchField(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).then(Modifier.tvLeaveWithArrows()),
         singleLine = true,
         placeholder = { Text(stringResource(R.string.music_search_hint)) },
         leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },

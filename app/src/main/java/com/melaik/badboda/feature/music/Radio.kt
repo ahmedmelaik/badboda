@@ -1,5 +1,6 @@
 package com.melaik.badboda.feature.music
 
+import com.melaik.badboda.core.common.tvLeaveWithArrows
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -277,7 +278,7 @@ fun RadioScreen(onNavigateUp: () -> Unit, onOpenNowPlaying: () -> Unit) {
                 leadingIcon = { Icon(AppIcons.Search, null) },
                 placeholder = { Text(stringResource(CoreR.string.badboda_radio_search)) },
                 shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvLeaveWithArrows(),
             )
         }
         item {

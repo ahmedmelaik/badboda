@@ -1,5 +1,6 @@
 package com.melaik.badboda.library
 
+import com.melaik.badboda.core.common.tvLeaveWithArrows
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +103,7 @@ fun VideoSearchScreen(onBack: () -> Unit, onPlay: (List<Video>, Int) -> Unit) {
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
-                modifier = Modifier.weight(1f).focusRequester(focus),
+                modifier = Modifier.weight(1f).focusRequester(focus).tvLeaveWithArrows(),
             )
         }
         if (words.isNotEmpty() && results.isEmpty()) {

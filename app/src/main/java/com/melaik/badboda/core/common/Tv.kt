@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 
 /**
  * TV / remote-control mode. On a TV (or a box with no touch screen) the app is driven by the
@@ -108,3 +109,22 @@ fun androidx.compose.ui.Modifier.tvFocusItem(screen: String, key: String, first:
             .then(androidx.compose.ui.Modifier.focusRequester(requester))
             .then(androidx.compose.ui.Modifier.onFocusChanged { if (it.hasFocus) TvFocus.last[screen] = key })
     }
+
+/**
+ * TV only, for text fields: up/down leave the field (otherwise the remote is stuck in it,
+ * since the field keeps the arrow keys for the cursor).
+ */
+fun androidx.compose.ui.Modifier.tvLeaveWithArrows(): androidx.compose.ui.Modifier = composed {
+    if (!Tv.isTv) return@composed this
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    this.then(
+        androidx.compose.ui.Modifier.onPreviewKeyEvent { e ->
+            if (e.nativeKeyEvent.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+            when (e.nativeKeyEvent.keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_DOWN -> focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
+                android.view.KeyEvent.KEYCODE_DPAD_UP -> focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)
+                else -> false
+            }
+        },
+    )
+}
