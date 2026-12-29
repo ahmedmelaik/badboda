@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.composed
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 
@@ -77,7 +78,7 @@ object TvFocus {
  * the item you left from gets it again (like a TV launcher). Nothing changes with touch.
  */
 fun androidx.compose.ui.Modifier.tvFocusItem(screen: String, key: String, first: Boolean = false): androidx.compose.ui.Modifier =
-    androidx.compose.ui.composed {
+    composed {
         if (!Tv.isTv) return@composed this
         val requester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
         androidx.compose.runtime.LaunchedEffect(screen, key) {
