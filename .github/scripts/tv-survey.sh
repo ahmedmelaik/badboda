@@ -41,7 +41,11 @@ seek() { for i in $(seq 1 ${3:-12}); do foc "$2" >/dev/null && { foc; return 0; 
 # permission: our "Allow" screen and/or the system dialog, by D-pad only
 allow() { for i in $(seq 1 12); do
     if foc "=Allow all" >/dev/null || foc "=Allow" >/dev/null || foc "=Allow access to music and audio" >/dev/null; then foc; key KEYCODE_DPAD_CENTER 3; dump; grep -q 'Allow all\|Don.t allow\|text="Allow"' u.xml || return 0
-    else key KEYCODE_DPAD_DOWN; fi; done; echo "ALLOW NOT REACHED"; }
+    else
+      # the system permission dialog (phone style on this test image) only moves its focus with Tab;
+      # a real TV shows its own TV dialog. Our own screen is reached with the D-pad.
+      if grep -q 'Allow all\|Don.t allow' u.xml; then key KEYCODE_TAB; else key KEYCODE_DPAD_DOWN; fi
+    fi; done; echo "ALLOW NOT REACHED"; }
 adb install -r app.apk
 adb push test.mp4 /sdcard/Download/test.mp4 >/dev/null
 adb push test.mp4 /sdcard/Movies/Trip/day1.mp4 >/dev/null
