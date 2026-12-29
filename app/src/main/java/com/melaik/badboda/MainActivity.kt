@@ -1,5 +1,8 @@
 package com.melaik.badboda
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import com.melaik.badboda.core.common.launchSafely
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -54,6 +57,10 @@ class MainActivity : FragmentActivity() {
         )
         super.onCreate(savedInstanceState)
         AppSettings.init(this)
+        // "adb shell am start ... --es tv_mode on|off|auto" (also used by the TV test)
+        intent?.getStringExtra("tv_mode")?.let { m ->
+            runCatching { com.melaik.badboda.core.common.Tv.setMode(this, com.melaik.badboda.core.common.Tv.Mode.valueOf(m.uppercase())) }
+        }
         lifecycleScope.launch { runCatching { BackupManager.autoBackupIfDue(this@MainActivity) } }
         val coldStart = savedInstanceState == null
         setContent {
@@ -89,7 +96,13 @@ class MainActivity : FragmentActivity() {
                             onAccent = colors.onPrimary.toArgb(),
                         )
                     }
-                    Box(Modifier.fillMaxSize()) {
+                    // TV: keep clear of the screen edges, which many TVs cut off (overscan)
+                    val tvEdge = if (com.melaik.badboda.core.common.Tv.isTv) {
+                        Modifier.padding(horizontal = 32.dp, vertical = 12.dp)
+                    } else {
+                        Modifier
+                    }
+                    Box(Modifier.fillMaxSize().then(tvEdge)) {
                         if (!settings.onboardingDone) {
                             OnboardingScreen(
                                 selectedStyle = settings.themeStyle,
@@ -105,7 +118,7 @@ class MainActivity : FragmentActivity() {
                             AppShell(
                                 onPlayVideos = ::play,
                                 onPlayUri = ::playUri,
-                                onPickFile = { pickFile.launch(arrayOf("video/*")) },
+                                onPickFile = { pickFile.launchSafely(this@MainActivity, arrayOf("video/*")) },
                             )
                         }
                     }

@@ -1,5 +1,10 @@
 package com.melaik.badboda.player
 
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.focus.focusRequester
+import com.melaik.badboda.core.common.launchSafely
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -193,7 +198,77 @@ fun PlayerScreen(
     }
     BackHandler(enabled = panel != Panel.NONE) { panel = Panel.NONE }
 
+
     fun flash(text: String) { hint = text; hintTick++ }
+
+    // TV remote: with the controls hidden, OK plays/pauses and shows them, left/right jump
+    // 10 seconds; with them shown the D-pad moves between the buttons. Back hides them first.
+    val tv = com.melaik.badboda.core.common.Tv.isTv
+    val playFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    BackHandler(enabled = tv && showControls && panel == Panel.NONE && !locked && !inPip) { showControls = false }
+    LaunchedEffect(showControls, locked) {
+        if (showControls && !locked && tv) {
+            delay(60)
+            runCatching { playFocus.requestFocus() }
+        }
+    }
+    DisposableEffect(player) {
+        val host = activity as? PlayerActivity
+        host?.keyHandler = handler@{ e ->
+            val down = e.action == android.view.KeyEvent.ACTION_DOWN
+            fun jump(ms: Long) {
+                val d = player.duration.coerceAtLeast(0L)
+                val target = (player.currentPosition + ms).coerceIn(0L, if (d > 0) d else Long.MAX_VALUE)
+                player.seekTo(target)
+                position = target
+                flash((if (ms > 0) "+" else "−") + "${kotlin.math.abs(ms) / 1000}s")
+            }
+            fun toggle() {
+                if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+                if (player.isPlaying) player.pause() else player.play()
+            }
+            when (e.keyCode) {
+                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
+                    if (down && e.repeatCount == 0) { toggle(); showControls = true; interaction++ }
+                    return@handler true
+                }
+                android.view.KeyEvent.KEYCODE_MEDIA_PLAY -> { if (down) player.play(); return@handler true }
+                android.view.KeyEvent.KEYCODE_MEDIA_PAUSE -> { if (down) { player.pause(); showControls = true }; return@handler true }
+                android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { if (down) jump(10_000); return@handler true }
+                android.view.KeyEvent.KEYCODE_MEDIA_REWIND -> { if (down) jump(-10_000); return@handler true }
+                android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> { if (down && player.hasNextMediaItem()) player.seekToNextMediaItem(); return@handler true }
+                android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { if (down && player.hasPreviousMediaItem()) player.seekToPreviousMediaItem(); return@handler true }
+            }
+            if (panel != Panel.NONE || inPip) return@handler false
+            if (locked) {
+                // locked: keys only bring back the unlock button
+                if (down && e.keyCode != android.view.KeyEvent.KEYCODE_BACK) { showControls = true; interaction++ }
+                return@handler false
+            }
+            if (!showControls) {
+                when (e.keyCode) {
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> { if (down) jump(-10_000); true }
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> { if (down) jump(10_000); true }
+                    android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
+                    android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                        if (down && e.repeatCount == 0) { toggle(); showControls = true; interaction++ }
+                        true
+                    }
+                    android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+                    android.view.KeyEvent.KEYCODE_MENU -> {
+                        if (down) { showControls = true; interaction++ }
+                        true
+                    }
+                    else -> false
+                }
+            } else {
+                // any key keeps the controls up a bit longer
+                if (down) interaction++
+                false
+            }
+        }
+        onDispose { if (host?.keyHandler != null) host.keyHandler = null }
+    }
 
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) addSubtitle(context, player, uri)
@@ -309,6 +384,14 @@ fun PlayerScreen(
                             onPrev = { player.seekToPreviousMediaItem() },
                             onNext = { player.seekToNextMediaItem() },
                             onLock = { locked = true },
+                            tv = tv,
+                            playFocus = playFocus,
+                            onJump = { ms ->
+                                val d = player.duration.coerceAtLeast(0L)
+                                val target = (player.currentPosition + ms).coerceIn(0L, if (d > 0) d else Long.MAX_VALUE)
+                                player.seekTo(target)
+                                interaction++
+                            },
                             abA = abA,
                             abB = abB,
                             onAb = {
@@ -350,7 +433,7 @@ fun PlayerScreen(
                         onSearchOnline = { panel = Panel.ONLINE_SUBS },
                         onOpenSubtitle = {
                             panel = Panel.NONE
-                            subtitlePicker.launch(arrayOf("application/x-subrip", "text/*", "application/octet-stream", "*/*"))
+                            subtitlePicker.launchSafely(context, arrayOf("application/x-subrip", "text/*", "application/octet-stream", "*/*"))
                         },
                         onClose = { panel = Panel.NONE },
                     )
@@ -563,6 +646,9 @@ private fun Controls(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onLock: () -> Unit,
+    tv: Boolean,
+    playFocus: androidx.compose.ui.focus.FocusRequester,
+    onJump: (Long) -> Unit,
     abA: Long?,
     abB: Long?,
     onAb: () -> Unit,
@@ -618,7 +704,7 @@ private fun Controls(
         ) {
             RoundButton(Icons.Rounded.SkipPrevious, size = 52, onClick = { if (hasPrev) onPrev() })
             Box(
-                Modifier.size(76.dp).clip(CircleShape).background(Palette.Accent).clickable(onClick = onPlayPause),
+                Modifier.size(76.dp).focusRequester(playFocus).clip(CircleShape).background(Palette.Accent).clickable(onClick = onPlayPause),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -637,7 +723,26 @@ private fun Controls(
                 val shownPosition = dragValue?.let { (it * duration).toLong() } ?: position
                 Text(formatDuration(shownPosition), color = Color.White, style = MaterialTheme.typography.labelLarge)
                 val fraction = dragValue ?: if (duration > 0) position.toFloat() / duration else 0f
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                val seekKeys = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                androidx.compose.foundation.layout.BoxWithConstraints(
+                    Modifier.weight(1f).padding(horizontal = 12.dp).then(
+                        if (tv) {
+                            Modifier.onKeyEvent { e ->
+                                val n = e.nativeKeyEvent
+                                when (n.keyCode) {
+                                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> { if (n.action == android.view.KeyEvent.ACTION_DOWN) onJump(-10_000); true }
+                                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> { if (n.action == android.view.KeyEvent.ACTION_DOWN) onJump(10_000); true }
+                                    else -> false
+                                }
+                            }
+                                .focusable(interactionSource = seekKeys)
+                                .indication(seekKeys, androidx.compose.foundation.LocalIndication.current)
+                                .padding(vertical = 8.dp)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                ) {
                     // seeking happens once, when the finger is lifted: no lag while dragging
                     MinimalSeekBar(
                         fraction = fraction,
@@ -695,8 +800,10 @@ private fun Controls(
                 Text(formatDuration(duration), color = Color.White, style = MaterialTheme.typography.labelLarge)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.lock), tint = Color.White) }
-                IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.rotate), tint = Color.White) }
+                if (!tv) {
+                    IconButton(onClick = onLock) { Icon(Icons.Rounded.LockOpen, stringResource(R.string.lock), tint = Color.White) }
+                    IconButton(onClick = onRotate) { Icon(Icons.Rounded.ScreenRotation, stringResource(R.string.rotate), tint = Color.White) }
+                }
                 val abActive = abA != null
                 Text(
                     if (abA != null && abB == null) "A–?" else "A–B",
@@ -716,8 +823,10 @@ private fun Controls(
                     Text(fitLabel, color = Color.White, modifier = Modifier.padding(start = 6.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onPip) {
-                    Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.pip), tint = Color.White)
+                if (!tv) {
+                    IconButton(onClick = onPip) {
+                        Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.pip), tint = Color.White)
+                    }
                 }
             }
         }

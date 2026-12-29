@@ -395,4 +395,10 @@
     <string name="extra_folders_add">Add a folder</string>
     <string name="extra_folders_remove">Remove</string>
     <string name="photos_layout">Layout</string>
+    <string name="tv_no_picker">This device has no file picker.</string>
+    <string name="tv_mode">TV mode (remote control)</string>
+    <string name="tv_mode_auto">Automatic</string>
+    <string name="tv_mode_on">On</string>
+    <string name="tv_mode_off">Off</string>
+    <string name="tv_mode_hint">For TVs and TV boxes: clear focus outline, remote keys in the player. Automatic turns it on for TVs.</string>
 </resources>

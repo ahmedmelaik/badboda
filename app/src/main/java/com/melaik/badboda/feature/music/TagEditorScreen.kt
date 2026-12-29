@@ -1,5 +1,6 @@
 package com.melaik.badboda.feature.music
 
+import com.melaik.badboda.core.common.launchSafely
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -206,7 +207,7 @@ fun TagEditorScreen(songId: Long, onNavigateUp: () -> Unit) {
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = { pickImage.launch("image/*") }) {
+                    FilledTonalButton(onClick = { pickImage.launchSafely(context, "image/*") }) {
                         Text(stringResource(R.string.music_tag_pick_cover))
                     }
                     FilledTonalButton(onClick = { searchOnline() }, enabled = !searching) {

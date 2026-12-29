@@ -59,5 +59,7 @@ private fun Typography.withFont(): Typography {
 
 @Composable
 fun BadbodaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Scheme, typography = Typography().withFont(), content = content)
+    MaterialTheme(colorScheme = Scheme, typography = Typography().withFont()) {
+        com.melaik.badboda.core.ui.FocusLocals(content)
+    }
 }

@@ -1,5 +1,6 @@
 package com.melaik.badboda.shell
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.slideOutHorizontally
@@ -250,6 +251,9 @@ private enum class ShellTab { VIDEO, MUSIC, RADIO, PHOTOS }
 
 private val RAIL_WIDTH = 76.dp
 
+/** The first focus on a TV is given once per app start, not on every return to a tab. */
+private var tvStartFocused = false
+
 @Composable
 private fun RailTab(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -289,7 +293,15 @@ private fun TabBar(
                     .background(colors.surfaceContainerHigh).padding(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                RailTab(AppIcons.Video, stringResource(R.string.videos), current == ShellTab.VIDEO, onVideo)
+                // TV: start with the focus on the current tab, so the remote has a place to start
+                val first = remember { androidx.compose.ui.focus.FocusRequester() }
+                val tv = com.melaik.badboda.core.common.Tv.isTv
+                LaunchedEffect(tv) {
+                    if (tv && !tvStartFocused) tvStartFocused = runCatching { first.requestFocus() }.isSuccess
+                }
+                Box(Modifier.focusRequester(first)) {
+                    RailTab(AppIcons.Video, stringResource(R.string.videos), current == ShellTab.VIDEO, onVideo)
+                }
                 RailTab(AppIcons.Music, stringResource(R.string.music), current == ShellTab.MUSIC, onMusic)
                 RailTab(AppIcons.Radio, stringResource(R.string.badboda_radio), current == ShellTab.RADIO, onRadio)
                 RailTab(androidx.compose.material.icons.Icons.Rounded.PhotoLibrary, stringResource(R.string.photos), current == ShellTab.PHOTOS, onPhotos)

@@ -412,10 +412,18 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
     private var folders: Map<String, String> = emptyMap()
     private var currentKey: String? = null
 
+    /** Set by the player screen: gets the remote's keys first (TV, keyboard). */
+    var keyHandler: ((android.view.KeyEvent) -> Boolean)? = null
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        keyHandler?.invoke(event) == true || super.dispatchKeyEvent(event)
+
     /** True after the rotate button was used, so the video's shape doesn't override it. */
     var manualOrientation = false
 
     private fun fitOrientation(size: VideoSize) {
+        // a TV is always landscape; asking for portrait there can turn the whole picture
+        if (com.melaik.badboda.core.common.Tv.isTv) return
         if (manualOrientation || size.width == 0 || size.height == 0 || isInPictureInPictureMode) return
         val w = size.width * size.pixelWidthHeightRatio
         requestedOrientation = if (size.height > w) {

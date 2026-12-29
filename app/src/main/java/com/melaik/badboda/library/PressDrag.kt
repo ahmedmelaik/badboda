@@ -12,6 +12,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -46,7 +52,45 @@ fun Modifier.pressAndStretch(
     val click = rememberUpdatedState(onClick)
     val long = rememberUpdatedState(onLongClick)
     val release = rememberUpdatedState(onLongRelease)
+    // TV remote / keyboard: OK opens, holding OK (or the menu key) is the long press
+    val focusSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val heldLong = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(focused) {
+        scale.animateTo(if (focused) 1.04f else 1f, spring(dampingRatio = 0.7f))
+    }
     this
+        .onFocusChanged { focused = it.isFocused }
+        .onKeyEvent { e ->
+            val n = e.nativeKeyEvent
+            when (n.keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
+                android.view.KeyEvent.KEYCODE_NUMPAD_ENTER, android.view.KeyEvent.KEYCODE_BUTTON_A -> {
+                    if (n.action == android.view.KeyEvent.ACTION_DOWN) {
+                        if (n.repeatCount == 0) heldLong[0] = false
+                        if (n.isLongPress && !heldLong[0]) {
+                            heldLong[0] = true
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            long.value()
+                        }
+                    } else if (n.action == android.view.KeyEvent.ACTION_UP) {
+                        if (heldLong[0]) release.value() else click.value()
+                        heldLong[0] = false
+                    }
+                    true
+                }
+                android.view.KeyEvent.KEYCODE_MENU -> {
+                    if (n.action == android.view.KeyEvent.ACTION_UP) {
+                        long.value()
+                        release.value()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+        .focusable(interactionSource = focusSource)
+        .indication(focusSource, androidx.compose.foundation.LocalIndication.current)
         .pointerInput(Unit) {
             val maxPull = 36.dp.toPx()
             fun stretch(d: Float): Float = sign(d) * maxPull * (1f - exp(-abs(d) / (maxPull * 2.2f)))

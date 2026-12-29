@@ -395,4 +395,10 @@
     <string name="extra_folders_add">إضافة فولدر</string>
     <string name="extra_folders_remove">شيل</string>
     <string name="photos_layout">طريقة العرض</string>
+    <string name="tv_no_picker">الجهاز ده مفيهوش برنامج لاختيار الملفات.</string>
+    <string name="tv_mode">وضع التلفزيون (الريموت)</string>
+    <string name="tv_mode_auto">تلقائي</string>
+    <string name="tv_mode_on">شغّال</string>
+    <string name="tv_mode_off">مقفول</string>
+    <string name="tv_mode_hint">للتلفزيون وأجهزة TV Box: إطار واضح حوالين العنصر المختار، وأزرار الريموت في المشغل. «تلقائي» بيشغله على التلفزيونات لوحده.</string>
 </resources>

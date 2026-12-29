@@ -1,5 +1,6 @@
 package com.melaik.badboda.shell
 
+import com.melaik.badboda.core.common.launchSafely
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -176,7 +177,7 @@ fun SettingsScreen(
                 },
             )
             item(span = full) {
-                Link(Icons.Rounded.CreateNewFolder, stringResource(R.string.extra_folders_add)) { pickFolder.launch(null) }
+                Link(Icons.Rounded.CreateNewFolder, stringResource(R.string.extra_folders_add)) { pickFolder.launchSafely(context, null) }
             }
             }
             "subs" -> {
@@ -292,6 +293,18 @@ fun SettingsScreen(
             )
             }
             "theme" -> {
+                item(span = full) {
+                    Choices(
+                        title = stringResource(R.string.tv_mode),
+                        options = listOf(
+                            com.melaik.badboda.core.common.Tv.Mode.AUTO to stringResource(R.string.tv_mode_auto),
+                            com.melaik.badboda.core.common.Tv.Mode.ON to stringResource(R.string.tv_mode_on),
+                            com.melaik.badboda.core.common.Tv.Mode.OFF to stringResource(R.string.tv_mode_off),
+                        ),
+                        selected = com.melaik.badboda.core.common.Tv.mode,
+                        hint = stringResource(R.string.tv_mode_hint),
+                    ) { m -> com.melaik.badboda.core.common.Tv.setMode(context, m) }
+                }
             item(span = full) {
                 Column {
                     Section(stringResource(R.string.shell_theme))

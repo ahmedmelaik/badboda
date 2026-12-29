@@ -1,5 +1,6 @@
 package com.melaik.badboda.feature.backup
 
+import com.melaik.badboda.core.common.launchSafely
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -124,7 +125,7 @@ fun BackupScreen(onNavigateUp: () -> Unit) {
             enabled = !working,
             onClick = {
                 val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                saveLauncher.launch("badboda-backup-$stamp.json")
+                saveLauncher.launchSafely(context, "badboda-backup-$stamp.json")
             },
         )
         BackupAction(
@@ -132,7 +133,7 @@ fun BackupScreen(onNavigateUp: () -> Unit) {
             title = stringResource(R.string.badboda_backup_restore),
             description = stringResource(R.string.badboda_backup_restore_desc),
             enabled = !working,
-            onClick = { restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
+            onClick = { restoreLauncher.launchSafely(context, arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) },
         )
         val autoFolder = remember(autoTick) { BackupManager.autoFolder(context) }
         val lastAuto = remember(autoTick) { BackupManager.lastAutoBackup(context) }
@@ -158,7 +159,7 @@ fun BackupScreen(onNavigateUp: () -> Unit) {
                         checked = autoFolder != null,
                         onCheckedChange = { on ->
                             if (on) {
-                                folderLauncher.launch(null)
+                                folderLauncher.launchSafely(context, null)
                             } else {
                                 BackupManager.setAutoFolder(context, null)
                                 autoTick++

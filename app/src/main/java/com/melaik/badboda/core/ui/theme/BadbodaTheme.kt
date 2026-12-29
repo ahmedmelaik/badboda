@@ -51,10 +51,14 @@ fun BadbodaPlayerTheme(
                 typography = badbodaTypography(),
                 shapes = BadbodaShapes,
             ) {
-                BadbodaSpaceBackground(darkTheme = style.isDark(true), style = style, content = content)
+                com.melaik.badboda.core.ui.FocusLocals {
+                    BadbodaSpaceBackground(darkTheme = style.isDark(true), style = style, content = content)
+                }
             }
         } else {
-            MaterialTheme(colorScheme = scheme, typography = badbodaTypography(), shapes = BadbodaShapes, content = content)
+            MaterialTheme(colorScheme = scheme, typography = badbodaTypography(), shapes = BadbodaShapes) {
+                com.melaik.badboda.core.ui.FocusLocals(content)
+            }
         }
     }
 }
