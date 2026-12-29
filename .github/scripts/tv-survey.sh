@@ -26,6 +26,11 @@ inside=[(a(n,'text') or a(n,'content-desc')) for n in nodes if b(n) and fb and b
 inside=[t for t in inside if t]
 print("FOCUS", fb, "|", " / ".join(inside[:4]))
 want=sys.argv[1] if len(sys.argv)>1 else ''
+if want.startswith('='):
+    # exact: a small focused item (a button), whose own text is the wanted one
+    want=want[1:]
+    small=(fb[2]-fb[0])<900 and (fb[3]-fb[1])<300
+    sys.exit(0 if small and any(t==want for t in inside) else 1)
 sys.exit(0 if (not want or any(want in t for t in inside)) else 1)
 PY
 foc() { dump; python3 fx.py "$1"; }
@@ -33,6 +38,10 @@ key() { adb shell input keyevent $1; sleep ${2:-0.8}; }
 # press KEY until the focused item shows TEXT (at most N times)
 seek() { for i in $(seq 1 ${3:-12}); do foc "$2" >/dev/null && { foc; return 0; }; key $1; done; foc "$2"; echo "NOT FOUND $2"; return 1; }
 
+# permission: our "Allow" screen and/or the system dialog, by D-pad only
+allow() { for i in $(seq 1 12); do
+    if foc "=Allow all" >/dev/null || foc "=Allow" >/dev/null || foc "=Allow access to music and audio" >/dev/null; then foc; key KEYCODE_DPAD_CENTER 3; dump; grep -q 'Allow all\|Don.t allow\|text="Allow"' u.xml || return 0
+    else key KEYCODE_DPAD_DOWN; fi; done; echo "ALLOW NOT REACHED"; }
 adb install -r app.apk
 adb push test.mp4 /sdcard/Download/test.mp4 >/dev/null
 adb push test.mp4 /sdcard/Movies/Trip/day1.mp4 >/dev/null
@@ -54,13 +63,8 @@ echo "== onboarding by D-pad"
 seek KEYCODE_DPAD_DOWN Skip 6 || seek KEYCODE_DPAD_RIGHT Skip 6 || seek KEYCODE_TAB Skip 12
 key KEYCODE_DPAD_CENTER 4
 shot TV_PERMISSION
-echo "== permission screen by D-pad"
-seek KEYCODE_DPAD_DOWN Allow 6 || seek KEYCODE_DPAD_RIGHT Allow 6
-key KEYCODE_DPAD_CENTER 3
-shot TV_PERMISSION_DIALOG
-foc
-seek KEYCODE_DPAD_DOWN Allow 6 || seek KEYCODE_DPAD_UP Allow 6
-key KEYCODE_DPAD_CENTER 4
+echo "== permission by D-pad"
+allow
 shot TV_HOME
 foc
 echo "== into the content"
@@ -127,7 +131,7 @@ seek KEYCODE_DPAD_DOWN Music 5 || seek KEYCODE_DPAD_UP Music 6
 key KEYCODE_DPAD_CENTER 3
 shot TV_MUSIC
 foc
-seek KEYCODE_DPAD_RIGHT Allow 4 && { key KEYCODE_DPAD_CENTER 3; seek KEYCODE_DPAD_DOWN Allow 6; key KEYCODE_DPAD_CENTER 4; }
+dump; grep -q 'text="Allow' u.xml && allow
 key KEYCODE_DPAD_RIGHT; foc
 seek KEYCODE_DPAD_DOWN "Play now" 4 || seek KEYCODE_DPAD_RIGHT "Play now" 4
 key KEYCODE_DPAD_CENTER 4
@@ -146,7 +150,7 @@ echo "== photos"
 for i in 1 2 3 4 5; do key KEYCODE_DPAD_LEFT 0.5; done
 seek KEYCODE_DPAD_DOWN Photos 6 || seek KEYCODE_DPAD_UP Photos 6
 key KEYCODE_DPAD_CENTER 3
-seek KEYCODE_DPAD_RIGHT Allow 4 && { key KEYCODE_DPAD_CENTER 3; seek KEYCODE_DPAD_DOWN Allow 6; key KEYCODE_DPAD_CENTER 4; }
+dump; grep -q 'text="Allow' u.xml && allow
 sleep 1
 key KEYCODE_DPAD_RIGHT; foc || { key KEYCODE_DPAD_RIGHT; foc; }
 shot TV_PHOTOS_FOCUS
