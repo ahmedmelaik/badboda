@@ -270,6 +270,10 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             if (f != null && f.size == u.size) u.zip(f).toMap() else null
         }.orEmpty()
         manualOrientation = false
+        // a folder or a playlist: start again after the last video, if chosen in Settings
+        val s = com.melaik.badboda.settings.AppSettings.current
+        repeatAll = !uris.isNullOrEmpty() &&
+            (if (intent.getBooleanExtra(EXTRA_PLAYLIST, false)) s.playlistRepeat else s.folderRepeat)
         val titles = intent.getStringArrayListExtra(EXTRA_TITLES)
         val items: List<MediaItem>
         val start: Int
@@ -297,6 +301,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
             resumeAsk.value = if (ask) saved else null
             return
         }
+        exo.repeatMode = if (repeatAll) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
         exo.setMediaItems(items, start, startPos)
         exo.prepare()
         // wait for the answer before playing
@@ -316,6 +321,9 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
      * Hands the queue to the VLC engine at [item], inside this same player screen (same controls,
      * gestures, PiP and headset buttons). [list] is the queue when the main player has none yet.
      */
+    /** Start the list again after its last video (folder / playlist setting). */
+    private var repeatAll = false
+
     private fun openInVlc(item: MediaItem?, startMs: Long = -1L, list: List<MediaItem>? = null, listIndex: Int = -1) {
         if (item == null || vlc != null) return
         val exo = player ?: return
@@ -330,6 +338,7 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         }
         exo.stop()
         val engine = VlcPlayer(this, items, index, start)
+        engine.repeatAll = repeatAll
         engine.addListener(vlcListener)
         vlc = engine
         currentKey = items[index].mediaId
@@ -579,8 +588,10 @@ class PlayerActivity : androidx.fragment.app.FragmentActivity() {
         private const val EXTRA_TITLES = "titles"
         private const val EXTRA_INDEX = "index"
         private const val EXTRA_FOLDERS = "folders"
+        private const val EXTRA_PLAYLIST = "playlist"
 
-        fun intent(context: Context, videos: List<Video>, index: Int) = Intent(context, PlayerActivity::class.java)
+        fun intent(context: Context, videos: List<Video>, index: Int, playlist: Boolean = false) = Intent(context, PlayerActivity::class.java)
+            .putExtra(EXTRA_PLAYLIST, playlist)
             .putStringArrayListExtra(EXTRA_URIS, ArrayList(videos.map { it.uri.toString() }))
             .putStringArrayListExtra(EXTRA_TITLES, ArrayList(videos.map { it.title }))
             .putExtra(EXTRA_INDEX, index)

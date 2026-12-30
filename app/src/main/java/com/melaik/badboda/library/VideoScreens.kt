@@ -181,14 +181,14 @@ fun VideoPlaylistsScreen(onBack: () -> Unit, onPlay: (List<Video>, Int) -> Unit)
             }) { Icon(Icons.Rounded.Delete, stringResource(R.string.lib_delete_playlist)) }
         }
         if (list.isNotEmpty()) {
-            Button(onClick = { onPlay(list, 0) }, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)) {
+            Button(onClick = { playPlaylist(context, list, 0) }, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)) {
                 Icon(Icons.Rounded.PlayArrow, null)
                 Text(stringResource(R.string.lib_play_all), modifier = Modifier.padding(start = 6.dp))
             }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(list, key = { it.id }) { v ->
-                VideoRow(v, onClick = { onPlay(list, list.indexOf(v)) }) {
+                VideoRow(v, onClick = { playPlaylist(context, list, list.indexOf(v)) }) {
                     IconButton(onClick = { VideoPlaylists.remove(context, current, v.uri.toString()) }) {
                         Icon(Icons.Rounded.Close, stringResource(R.string.lib_remove))
                     }
@@ -196,4 +196,9 @@ fun VideoPlaylistsScreen(onBack: () -> Unit, onPlay: (List<Video>, Int) -> Unit)
             }
         }
     }
+}
+
+/** A playlist opens with its own "after the last video" setting (repeat or stop). */
+private fun playPlaylist(context: android.content.Context, list: List<Video>, index: Int) {
+    context.startActivity(com.melaik.badboda.player.PlayerActivity.intent(context, list, index, playlist = true))
 }

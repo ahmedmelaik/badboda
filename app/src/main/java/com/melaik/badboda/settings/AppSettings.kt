@@ -43,6 +43,10 @@ data class Settings(
     /** Folders kept at the top of the list. */
     val pinnedFolders: List<String> = emptyList(),
     val resumeMode: ResumeMode = ResumeMode.ASK,
+    /** After the folder's last video: start the folder again (true) or stop. */
+    val folderRepeat: Boolean = false,
+    /** After a playlist's last video: start it again (true) or stop. */
+    val playlistRepeat: Boolean = false,
     val decoderMode: DecoderMode = DecoderMode.HYBRID,
     /** Jump to the nearest key frame when seeking: instant, a second or two off. */
     val fastSeek: Boolean = true,
@@ -97,6 +101,8 @@ object AppSettings {
                 .getOrDefault(if (p.getBoolean("resume", true)) ResumeMode.ASK else ResumeMode.START),
             decoderMode = runCatching { DecoderMode.valueOf(p.getString("decoder", null)!!) }.getOrDefault(DecoderMode.HYBRID),
             fastSeek = p.getBoolean("fast_seek", true),
+            folderRepeat = p.getBoolean("folder_repeat", false),
+            playlistRepeat = p.getBoolean("playlist_repeat", false),
             showHidden = p.getBoolean("show_hidden", false),
             language = p.getString("language", "").orEmpty(),
             subLanguage = p.getString("sub_lang", "").orEmpty(),
@@ -127,6 +133,8 @@ object AppSettings {
             ?.putString("resume_mode", new.resumeMode.name)
             ?.putString("decoder", new.decoderMode.name)
             ?.putBoolean("fast_seek", new.fastSeek)
+            ?.putBoolean("folder_repeat", new.folderRepeat)
+            ?.putBoolean("playlist_repeat", new.playlistRepeat)
             ?.putBoolean("show_hidden", new.showHidden)
             ?.putString("language", new.language)
             ?.putString("sub_lang", new.subLanguage)

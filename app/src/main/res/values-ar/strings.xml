@@ -401,4 +401,8 @@
     <string name="tv_mode_on">شغّال</string>
     <string name="tv_mode_off">مقفول</string>
     <string name="tv_mode_hint">للتلفزيون وأجهزة TV Box: إطار واضح حوالين العنصر المختار، وأزرار الريموت في المشغل. «تلقائي» بيشغله على التلفزيونات لوحده.</string>
+    <string name="end_of_folder">بعد آخر فيديو في الفولدر</string>
+    <string name="end_of_playlist">بعد آخر فيديو في البلاي ليست</string>
+    <string name="end_stop">يوقف</string>
+    <string name="end_repeat">يعيد من الأول</string>
 </resources>

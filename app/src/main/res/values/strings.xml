@@ -401,4 +401,8 @@
     <string name="tv_mode_on">On</string>
     <string name="tv_mode_off">Off</string>
     <string name="tv_mode_hint">For TVs and TV boxes: clear focus outline, remote keys in the player. Automatic turns it on for TVs.</string>
+    <string name="end_of_folder">After the last video of a folder</string>
+    <string name="end_of_playlist">After the last video of a playlist</string>
+    <string name="end_stop">Stop</string>
+    <string name="end_repeat">Start again from the first</string>
 </resources>

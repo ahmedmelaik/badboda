@@ -130,6 +130,20 @@ fun SettingsScreen(
             }
             item(span = full) {
                 Choices(
+                    title = stringResource(R.string.end_of_folder),
+                    options = listOf(false to stringResource(R.string.end_stop), true to stringResource(R.string.end_repeat)),
+                    selected = settings.folderRepeat,
+                ) { v -> AppSettings.update { it.copy(folderRepeat = v) } }
+            }
+            item(span = full) {
+                Choices(
+                    title = stringResource(R.string.end_of_playlist),
+                    options = listOf(false to stringResource(R.string.end_stop), true to stringResource(R.string.end_repeat)),
+                    selected = settings.playlistRepeat,
+                ) { v -> AppSettings.update { it.copy(playlistRepeat = v) } }
+            }
+            item(span = full) {
+                Choices(
                     title = stringResource(R.string.decoder_title),
                     options = listOf(
                         com.melaik.badboda.settings.DecoderMode.HYBRID to stringResource(R.string.decoder_hybrid_short),

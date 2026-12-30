@@ -40,6 +40,9 @@ class VlcPlayer(
     private val mp = MediaPlayer(libVlc)
 
     private var playlist: List<MediaItem> = items
+
+    /** Start the list again after its last item. */
+    var repeatAll = false
     private var index = startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
     private var playWhenReady = true
     private var state = Player.STATE_BUFFERING
@@ -131,6 +134,10 @@ class VlcPlayer(
             MediaPlayer.Event.EndReached -> {
                 if (index < playlist.lastIndex) {
                     load(index + 1, 0)
+                    return
+                }
+                if (repeatAll && playlist.isNotEmpty()) {
+                    load(0, 0)
                     return
                 }
                 lastTime = lengthMs.coerceAtLeast(0)

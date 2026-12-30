@@ -155,7 +155,7 @@ private fun entryOf(path: String, videos: List<Video>) = FolderEntry(
 )
 
 /** Orders videos by the chosen sort. */
-private fun sortVideos(context: android.content.Context, list: List<Video>, by: VideoSort, asc: Boolean): List<Video> {
+internal fun sortVideos(context: android.content.Context, list: List<Video>, by: VideoSort, asc: Boolean): List<Video> {
     val sorted = when (by) {
         VideoSort.NAME -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         VideoSort.DATE -> list.sortedBy { it.dateAdded }

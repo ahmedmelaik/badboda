@@ -148,6 +148,21 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun playUri(uri: Uri) {
+        // a video from the library (e.g. "continue watching"): play it with the rest of its
+        // folder, in the folder's order, so the next one follows when it ends
+        val all = com.melaik.badboda.library.VideoLibrary.cached()
+        val video = all?.firstOrNull { it.uri == uri }
+        if (all != null && video != null) {
+            val s = AppSettings.current
+            val folder = com.melaik.badboda.library.sortVideos(
+                this, all.filter { it.folderPath == video.folderPath }, s.sort, s.sortAscending,
+            )
+            val index = folder.indexOfFirst { it.uri == uri }
+            if (index >= 0) {
+                play(folder, index)
+                return
+            }
+        }
         startActivity(
             Intent(this, PlayerActivity::class.java)
                 .setAction(Intent.ACTION_VIEW)
