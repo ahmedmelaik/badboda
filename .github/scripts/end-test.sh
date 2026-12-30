@@ -59,7 +59,8 @@ echo "== watched ep1 a bit, back home"
 for i in 1 2 3 4; do dump; grep -q 'text="Recently added"' u.xml && break; key KEYCODE_BACK 2.5; done
 shot END_HOME
 echo "== continue watching card"
-seek KEYCODE_DPAD_DOWN "Continue watching" 8 || seek KEYCODE_DPAD_UP "Continue watching" 8
+key KEYCODE_DPAD_RIGHT
+seek KEYCODE_DPAD_DOWN "Continue watching" 6 || seek KEYCODE_DPAD_UP "Continue watching" 8 || echo "CARD NOT REACHED"
 key KEYCODE_DPAD_CENTER 4
 sleep 3
 dump; grep -q 'Start over' u.xml && { seek KEYCODE_DPAD_DOWN "=Continue" 4 || seek KEYCODE_DPAD_RIGHT "=Continue" 4; key KEYCODE_DPAD_CENTER 3; }
@@ -69,6 +70,7 @@ for i in $(seq 1 18); do adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.3;
 sleep 15
 key KEYCODE_DPAD_UP 1
 shot END_AFTER
-dump; if grep -q 'text="ep2"' u.xml; then echo "NEXT IN FOLDER: OK (ep2 playing)"; else echo "NEXT IN FOLDER: FAILED"; grep -o 'text="[^"]*"' u.xml | head -20; fi
+adb shell dumpsys window | grep mCurrentFocus
+dump; if adb shell dumpsys window | grep -q "mCurrentFocus.*PlayerActivity" && grep -q 'text="ep2"' u.xml; then echo "NEXT IN FOLDER: OK (ep2 playing)"; else echo "NEXT IN FOLDER: FAILED"; grep -o 'text="[^"]*"' u.xml | head -20; fi
 echo "== done"
 adb shell wm size reset; adb shell wm density reset
