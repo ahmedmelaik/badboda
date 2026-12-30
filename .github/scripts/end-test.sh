@@ -59,10 +59,10 @@ echo "== watched ep1 a bit, back home"
 for i in 1 2 3 4; do dump; grep -q 'text="Recently added"' u.xml && break; key KEYCODE_BACK 2.5; done
 shot END_HOME
 echo "== continue watching card"
-seek KEYCODE_DPAD_UP ep1 8 || seek KEYCODE_DPAD_DOWN ep1 8
+seek KEYCODE_DPAD_DOWN "Continue watching" 8 || seek KEYCODE_DPAD_UP "Continue watching" 8
 key KEYCODE_DPAD_CENTER 4
 dump; grep -q 'Continue' u.xml && { seek KEYCODE_DPAD_RIGHT "=Continue" 4; key KEYCODE_DPAD_CENTER 3; }
-sleep 4; key KEYCODE_BACK 1.5
+sleep 8
 echo "== jump to the end of ep1"
 for i in $(seq 1 18); do adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.3; done
 sleep 15
