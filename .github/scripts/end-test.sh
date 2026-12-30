@@ -55,8 +55,8 @@ key KEYCODE_DPAD_CENTER 3
 seek KEYCODE_DPAD_DOWN ep1 4
 key KEYCODE_DPAD_CENTER 6
 echo "== watched ep1 a bit, back home"
-key KEYCODE_BACK 1.5; key KEYCODE_BACK 3; dump; grep -q 'text="ep1"' u.xml && key KEYCODE_BACK 3
-key KEYCODE_BACK 3
+# back until the home screen (the folder's name "Ep" shows as a folder tile there)
+for i in 1 2 3 4; do dump; grep -q 'text="Recently added"' u.xml && break; key KEYCODE_BACK 2.5; done
 shot END_HOME
 echo "== continue watching card"
 seek KEYCODE_DPAD_UP ep1 8 || seek KEYCODE_DPAD_DOWN ep1 8
