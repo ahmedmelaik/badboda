@@ -259,4 +259,5 @@ private fun VisualizerStyle.labelRes(): Int = when (this) {
     VisualizerStyle.WAVE -> R.string.music_visualizer_wave
     VisualizerStyle.SPIKES -> R.string.music_visualizer_spikes
     VisualizerStyle.PULSE -> R.string.music_visualizer_pulse
+    VisualizerStyle.VINYL -> R.string.music_visualizer_vinyl
 }

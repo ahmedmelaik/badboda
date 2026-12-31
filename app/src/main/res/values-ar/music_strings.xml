@@ -69,6 +69,7 @@
     <string name="music_visualizer_wave">موجة</string>
     <string name="music_visualizer_spikes">أشعة شمس</string>
     <string name="music_visualizer_pulse">نبض</string>
+    <string name="music_visualizer_vinyl">مشغل أسطوانات</string>
     <string name="music_widget_name">Bod Media Player</string>
     <string name="music_widget_desc">صورة الأغنية وأزرار التشغيل</string>
     <string name="music_widget_idle">دوس تشغيل للموسيقى</string>

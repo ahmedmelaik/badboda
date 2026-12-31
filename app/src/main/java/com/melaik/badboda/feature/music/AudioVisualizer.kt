@@ -48,6 +48,9 @@ enum class VisualizerStyle {
 
     /** Soft rings that pulse with the beat. */
     PULSE,
+
+    /** An old record player: the cover turns as the label of a black record. */
+    VINYL,
 }
 
 /**
@@ -178,6 +181,9 @@ fun AudioVisualizerRing(
                 }
                 drawPath(spike, brush = Brush.linearGradient(listOf(color, secondaryColor), start = base, end = tip), alpha = 0.6f + 0.4f * amp)
             }
+
+            // drawn by VinylPlayer instead of this ring
+            VisualizerStyle.VINYL -> Unit
 
             VisualizerStyle.PULSE -> {
                 val bass = (amps.take(bars / 6).average().toFloat() + amps[0]) / 2f

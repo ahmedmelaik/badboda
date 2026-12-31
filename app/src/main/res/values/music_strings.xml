@@ -69,6 +69,7 @@
     <string name="music_visualizer_wave">Wave</string>
     <string name="music_visualizer_spikes">Sun spikes</string>
     <string name="music_visualizer_pulse">Pulse</string>
+    <string name="music_visualizer_vinyl">Record player</string>
     <string name="music_widget_name">Bod Media Player</string>
     <string name="music_widget_desc">Song cover and play controls</string>
     <string name="music_widget_idle">Tap play for music</string>

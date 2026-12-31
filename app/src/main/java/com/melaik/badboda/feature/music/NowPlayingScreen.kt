@@ -226,6 +226,15 @@ private fun NowPlayingContent(
                         contentAlignment = Alignment.Center,
                     ) {
                         val visualizerStyle by MusicStore.visualizerStyle.collectAsState()
+                        if (visualizerStyle == VisualizerStyle.VINYL) {
+                            VinylPlayer(
+                                song = state.currentSong,
+                                isPlaying = state.isPlaying,
+                                accent = MaterialTheme.colorScheme.primary,
+                                radioArtwork = if (state.isRadio) state.artworkUri?.toString() else null,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
                         AudioVisualizerRing(
                             isPlaying = state.isPlaying,
                             permissionGranted = micGranted,
@@ -251,6 +260,7 @@ private fun NowPlayingContent(
                                     .fillMaxSize(0.76f)
                                     .clip(themedArtShape() ?: CircleShape),
                             )
+                        }
                         }
                     }
                 }

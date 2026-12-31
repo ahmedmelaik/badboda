@@ -270,6 +270,15 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml
 MB=$(grep -o 'text="Cover Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tail -1)
 echo "MINI PLAYER: $MB"; [ -n "$MB" ] && tapb "$MB"; sleep 5
 shot NOWPLAYING
+# record-player look: tap the cover until it comes (it's the last style)
+for i in 1 2 3 4 5; do adb shell input tap 160 230; sleep 0.6; done
+sleep 2
+shot VINYL1
+sleep 1
+shot VINYL2
+adb shell input keyevent KEYCODE_MEDIA_PLAY_PAUSE; sleep 2.5
+shot VINYL_PAUSED
+adb shell input keyevent KEYCODE_MEDIA_PLAY_PAUSE; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tapd "Videos"; sleep 3
 shot MINIVIDEO
