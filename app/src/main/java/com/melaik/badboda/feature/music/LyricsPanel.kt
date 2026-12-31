@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -65,10 +67,14 @@ fun LyricsPanel(state: MusicPlayerState, modifier: Modifier = Modifier) {
         }
     }
 
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
             .clip(RoundedCornerShape(40.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f)),
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f))
+            .shimmerBorder(MaterialTheme.colorScheme.primary, 40.dp),
         contentAlignment = Alignment.Center,
     ) {
         when (val r = result) {
@@ -119,13 +125,62 @@ fun LyricsPanel(state: MusicPlayerState, modifier: Modifier = Modifier) {
                             .padding(24.dp),
                     )
                 }
-                Text(
-                    text = stringResource(R.string.music_lyrics_source),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
-                )
             }
+        }
+    }
+    // the source, small, under the box
+    if (result is LyricsResult.Found) {
+        Text(
+            text = stringResource(R.string.music_lyrics_source),
+            fontSize = 9.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+    }
+}
+
+/**
+ * A thin edge with a soft light that slowly travels around it.
+ */
+@Composable
+private fun Modifier.shimmerBorder(color: androidx.compose.ui.graphics.Color, corner: androidx.compose.ui.unit.Dp): Modifier {
+    val spin by androidx.compose.animation.core.rememberInfiniteTransition(label = "lyrics_edge").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(7000, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "lyrics_edge_spin",
+    )
+    return this.drawWithCache {
+        val w = 1.5.dp.toPx()
+        val r = corner.toPx()
+        val path = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(
+                androidx.compose.ui.geometry.RoundRect(
+                    w / 2, w / 2, size.width - w / 2, size.height - w / 2,
+                    androidx.compose.ui.geometry.CornerRadius(r - w / 2),
+                ),
+            )
+        }
+        val clear = android.graphics.Color.TRANSPARENT
+        val tint = color.copy(alpha = 0.85f).toArgb()
+        val white = android.graphics.Color.argb(230, 255, 255, 255)
+        val shader = android.graphics.SweepGradient(
+            size.width / 2, size.height / 2,
+            intArrayOf(clear, tint, white, tint, clear, clear),
+            floatArrayOf(0f, 0.08f, 0.12f, 0.16f, 0.24f, 1f),
+        )
+        val matrix = android.graphics.Matrix()
+        onDrawWithContent {
+            drawContent()
+            // the quiet edge all around
+            drawPath(path, color.copy(alpha = 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            // and the light moving over it
+            matrix.setRotate(spin, size.width / 2, size.height / 2)
+            shader.setLocalMatrix(matrix)
+            drawPath(path, androidx.compose.ui.graphics.ShaderBrush(shader), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 1.4f))
         }
     }
 }

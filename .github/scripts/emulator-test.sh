@@ -279,6 +279,9 @@ shot VINYL2
 adb shell input keyevent KEYCODE_MEDIA_PLAY_PAUSE; sleep 2.5
 shot VINYL_PAUSED
 adb shell input keyevent KEYCODE_MEDIA_PLAY_PAUSE; sleep 1
+tapt "Lyrics"; sleep 6
+shot LYRICS_BOX
+tapt "Lyrics"; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tapd "Videos"; sleep 3
 shot MINIVIDEO
