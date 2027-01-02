@@ -81,6 +81,8 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
+    // puts the song's sound on an exported video
+    implementation(libs.media3.transformer)
     implementation(libs.coil.compose)
     implementation(libs.coil.video)
     implementation(libs.coroutines)

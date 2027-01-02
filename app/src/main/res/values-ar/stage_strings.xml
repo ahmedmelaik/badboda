@@ -73,4 +73,20 @@
     <string name="stage_shift_earlier">الكلمات تظهر بعد الغناء؟ قدّمها (بالثانية)</string>
     <string name="stage_shift_later">الكلمات تسبق الغناء؟ أخّرها (بالثانية)</string>
     <string name="stage_shift_reset">رجوع للأصلي</string>
+    <string name="stage_viz_title">أشكال الصوت</string>
+    <string name="stage_viz_drag">اسحب الشكل بإصبعك في الصفحة لتغيير مكانه.</string>
+    <string name="stage_video">فيديو</string>
+    <string name="stage_video_title">حفظ كفيديو</string>
+    <string name="stage_video_span">من %1$s إلى %2$s</string>
+    <string name="stage_video_change">تغيير</string>
+    <string name="stage_video_quality">الجودة</string>
+    <string name="stage_video_help">تُصوَّر الصفحة أثناء تشغيل الأغنية بالكلمات والتأثيرات وشكل الصوت. اترك التطبيق مفتوحًا حتى ينتهي.</string>
+    <string name="stage_video_start">ابدأ التصوير</string>
+    <string name="stage_video_working">جارٍ التصوير %1$d%%</string>
+    <string name="stage_video_cancel">إلغاء</string>
+    <string name="stage_video_done">الفيديو جاهز</string>
+    <string name="stage_video_where">حُفظ في Movies/Boda Lyrics وستجده في معرض الصور.</string>
+    <string name="stage_video_share">مشاركة</string>
+    <string name="stage_video_open">مشاهدة</string>
+    <string name="stage_video_failed">تعذّر حفظ الفيديو</string>
 </resources>

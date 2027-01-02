@@ -21,6 +21,19 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class EffectChoice(val id: String, val amount: Float = 0.75f)
 
+/** The drawing that moves with the sound: which one, where, how big and in which colours. */
+@Serializable
+data class VizChoice(
+    val id: String = "",
+    val x: Float = 0.5f,
+    val y: Float = 0.36f,
+    val size: Float = 1f,
+    val colors: String = "CREAM",
+) {
+    val kind: Viz? get() = Viz.entries.firstOrNull { it.name == id }
+    val palette: VizColors get() = VizColors.entries.firstOrNull { it.name == colors } ?: VizColors.CREAM
+}
+
 /** How the lyrics are written; the same for every song. */
 @Serializable
 data class StageStyle(
@@ -37,6 +50,7 @@ data class StageStyle(
     val background: String? = null,
     /** The small text at the foot of the page; empty = none. */
     val watermark: String = "Melaik art  -  fb.com/melaik",
+    val viz: VizChoice = VizChoice(),
     /** Effects for songs that don't have their own. */
     val effects: List<EffectChoice> = emptyList(),
 )

@@ -73,4 +73,20 @@
     <string name="stage_shift_earlier">Lyrics come too late? Move them earlier (seconds)</string>
     <string name="stage_shift_later">Lyrics come too early? Move them later (seconds)</string>
     <string name="stage_shift_reset">Back to the original</string>
+    <string name="stage_viz_title">Visualizer</string>
+    <string name="stage_viz_drag">Drag it on the page with your finger to move it.</string>
+    <string name="stage_video">Video</string>
+    <string name="stage_video_title">Save as a video</string>
+    <string name="stage_video_span">From %1$s to %2$s</string>
+    <string name="stage_video_change">Change</string>
+    <string name="stage_video_quality">Quality</string>
+    <string name="stage_video_help">The page is filmed as the song plays, with its lyrics, effects and visualizer. Keep the app open until it ends.</string>
+    <string name="stage_video_start">Start</string>
+    <string name="stage_video_working">Filming %1$d%%</string>
+    <string name="stage_video_cancel">Cancel</string>
+    <string name="stage_video_done">The video is ready</string>
+    <string name="stage_video_where">Saved in Movies/Boda Lyrics; you will find it in your gallery.</string>
+    <string name="stage_video_share">Share</string>
+    <string name="stage_video_open">Watch</string>
+    <string name="stage_video_failed">The video could not be saved</string>
 </resources>

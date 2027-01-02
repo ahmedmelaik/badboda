@@ -82,7 +82,7 @@ jobs:
           pip install -q pillow mutagen
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           ffmpeg -loglevel error -f lavfi -i "mandelbrot=s=1200x1200:start_scale=0.9:start_x=-0.75" -frames:v 1 cover.png
-          ffmpeg -loglevel error -f lavfi -i "sine=frequency=300" -i cover.png -t 300 -map 0:a -map 1:v -c:a libmp3lame -c:v mjpeg \
+          ffmpeg -loglevel error -f lavfi -i "aevalsrc='0.35*sin(2*PI*70*t)*exp(-6*mod(t,0.5))+0.18*sin(2*PI*(330+110*floor(mod(t,4)))*t)+0.10*sin(2*PI*1900*t)*lt(mod(t,0.25),0.05)+0.05*(random(0)-0.5)':s=44100" -i cover.png -t 300 -map 0:a -map 1:v -c:a libmp3lame -c:v mjpeg \
             -disposition:v attached_pic -id3v2_version 3 -metadata title="Test Song" -metadata artist="Boda" test-song.mp3
           python3 -c "from mutagen.id3 import ID3,USLT; t=ID3('test-song.mp3'); t.add(USLT(encoding=1,lang='ara',desc='',text=open('.github/scripts/lyrics-test.lrc',encoding='utf8').read())); t.save(v2_version=3)"
           ffmpeg -loglevel error -f lavfi -i "testsrc2=s=1280x720:r=30" -t 8 -c:v libx264 -pix_fmt yuv420p clip.mp4
@@ -104,3 +104,4 @@ jobs:
           path: |
             logcat.txt
             shot-*.png
+            export.mp4

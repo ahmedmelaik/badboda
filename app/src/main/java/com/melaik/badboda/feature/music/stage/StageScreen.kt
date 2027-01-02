@@ -3,11 +3,15 @@ package com.melaik.badboda.feature.music.stage
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -16,6 +20,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -28,6 +34,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +54,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AvTimer
 import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +76,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -99,9 +110,12 @@ import com.melaik.badboda.feature.music.LyricsResult
 import com.melaik.badboda.feature.music.MusicPlayerState
 import com.melaik.badboda.feature.music.formatMusicTime
 import com.melaik.badboda.feature.music.rememberMusicPlayerState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-private enum class StagePanel { NONE, STYLE, EFFECTS, PART, TIMING, EDITOR }
+private enum class StagePanel { NONE, STYLE, EFFECTS, PART, TIMING, VIZ, EXPORT, EDITOR }
 
 /** Now Playing as a lyric video: a picture or video fills the page and the words appear as they are sung. */
 @Composable
@@ -116,6 +130,12 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     val file = remember(song, style.background) { StageStore.backgroundFile(context, song, style) }
 
     var panel by remember { mutableStateOf(StagePanel.NONE) }
+    // null = not filming; otherwise how much of the video is done
+    var filming by remember { mutableStateOf<Float?>(null) }
+    var filmed by remember { mutableStateOf<Uri?>(null) }
+    var filmJob by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    BackHandler(enabled = filming != null) { filmJob?.cancel() }
     var controls by remember { mutableStateOf(true) }
     var touches by remember { mutableIntStateOf(0) }
     LaunchedEffect(controls, touches, state.isPlaying, panel) {
@@ -124,14 +144,14 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             controls = false
         }
     }
-    LaunchedEffect(state.isPlaying) { if (!state.isPlaying) controls = true }
+    LaunchedEffect(state.isPlaying, filming) { if (!state.isPlaying && filming == null) controls = true }
 
     val setBottomBarVisible = LocalTopLevelBottomBarVisibleSetter.current
     DisposableEffect(Unit) {
         setBottomBarVisible(false)
         onDispose { setBottomBarVisible(true) }
     }
-    StageWindow(keepOn = state.isPlaying, showBars = controls || panel != StagePanel.NONE)
+    StageWindow(keepOn = state.isPlaying || filming != null, showBars = filming == null && (controls || panel != StagePanel.NONE))
 
     // the song's position on every frame, so the words move smoothly
     val position = remember { mutableLongStateOf(0L) }
@@ -172,7 +192,23 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     // the lyrics follow the finger; the new place is saved when it lifts
     var drag by remember { mutableStateOf<Offset?>(null) }
     val place by rememberUpdatedState(Offset(style.x, style.y))
-    val canDrag by rememberUpdatedState(panel == StagePanel.NONE)
+    val canDrag by rememberUpdatedState(panel == StagePanel.NONE && filming == null)
+    val busy by rememberUpdatedState(filming != null)
+
+    // the moving drawing follows the finger in the same way
+    var vizDrag by remember { mutableStateOf<Offset?>(null) }
+    var vizBounds by remember { mutableStateOf(Rect.Zero) }
+    val vizPlace by rememberUpdatedState(Offset(style.viz.x, style.viz.y))
+    val vizShown by rememberUpdatedState(style.viz.kind != null)
+    val vizRestingY by animateFloatAsState(
+        targetValue = vizDrag?.y ?: if (panel == StagePanel.VIZ) 0.22f else style.viz.y,
+        animationSpec = if (vizDrag != null) snap() else tween(350),
+        label = "viz_y",
+    )
+    val backdrop = rememberGraphicsLayer()
+    val cover by produceState<ImageBitmap?>(null, state.mediaId) {
+        value = state.currentSong?.let { bigCover(context, it) }
+    }
 
     // the lyrics step out of the way of the buttons and the style panel
     val targetY = when {
@@ -193,12 +229,20 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
                 onDragStart = { at ->
                     // only a pull that starts on the lyrics, or close to them
                     val shown = currentY()
-                    if (canDrag && abs(at.y - shown * size.height) < 120.dp.toPx()) {
+                    val toLyrics = abs(at.y - shown * size.height)
+                    if (canDrag && vizShown && vizBounds.contains(at) && abs(at.y - vizBounds.center.y) <= toLyrics) {
+                        controls = false
+                        vizDrag = vizPlace
+                    } else if (canDrag && abs(at.y - shown * size.height) < 120.dp.toPx()) {
                         controls = false
                         drag = Offset(place.x, shown)
                     }
                 },
                 onDrag = { change, by ->
+                    vizDrag?.let {
+                        change.consume()
+                        vizDrag = Offset((it.x + by.x / size.width).coerceIn(0f, 1f), (it.y + by.y / size.height).coerceIn(0.04f, 0.96f))
+                    }
                     drag?.let {
                         change.consume()
                         drag = Offset(
@@ -208,16 +252,29 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
                     }
                 },
                 onDragEnd = {
+                    vizDrag?.let { end ->
+                        // close to the middle means the middle
+                        val x = if (abs(end.x - 0.5f) < 0.035f) 0.5f else end.x
+                        StageStore.updateStyle { it.copy(viz = it.viz.copy(x = x, y = end.y)) }
+                    }
+                    vizDrag = null
                     drag?.let { end -> StageStore.updateStyle { it.copy(x = centred(end.x), y = end.y) } }
                     drag = null
                 },
-                onDragCancel = { drag = null },
+                onDragCancel = {
+                    drag = null
+                    vizDrag = null
+                },
             )
         }.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) {
-            if (choosing) panel = StagePanel.NONE else controls = !controls
+            when {
+                busy -> Unit
+                choosing -> panel = StagePanel.NONE
+                else -> controls = !controls
+            }
         },
     ) {
         StageBackground(
@@ -227,9 +284,25 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             effects = song?.effects ?: style.effects,
             clock = { clock.floatValue },
             lyricsY = { lyricsY },
+            // glass needs the picture a second time, to blur it
+            modifier = if (!style.viz.isGlass) Modifier else Modifier.drawWithContent {
+                backdrop.record { this@drawWithContent.drawContent() }
+                drawLayer(backdrop)
+            },
         )
+        if (style.viz.kind != null && (panel == StagePanel.NONE || panel == StagePanel.VIZ)) {
+            StageVisualizer(
+                choice = style.viz,
+                state = state,
+                cover = cover,
+                at = { Offset(vizDrag?.x ?: style.viz.x, vizRestingY) },
+                clock = { clock.floatValue },
+                backdrop = backdrop,
+                onBounds = { vizBounds = it },
+            )
+        }
 
-        StageLyrics(
+        if (panel != StagePanel.VIZ) StageLyrics(
             lines = lines,
             position = { position.longValue },
             style = drag?.let { style.copy(x = centred(it.x), y = it.y) } ?: style,
@@ -242,7 +315,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
         if (style.watermark.isNotBlank()) {
             Watermark(style.watermark.trim(), clock = { clock.floatValue }, modifier = Modifier.align(Alignment.BottomCenter))
         }
-        if (lines.isEmpty() && panel == StagePanel.NONE && !state.isRadio && state.hasMedia) {
+        if (lines.isEmpty() && panel == StagePanel.NONE && filming == null && style.viz.kind == null && !state.isRadio && state.hasMedia) {
             NoLyrics(
                 result = lyrics,
                 onWrite = { panel = StagePanel.EDITOR },
@@ -251,7 +324,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
         }
 
         AnimatedVisibility(
-            visible = controls && panel == StagePanel.NONE,
+            visible = controls && filming == null && panel == StagePanel.NONE,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter),
@@ -262,17 +335,18 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
                 onEdit = { panel = StagePanel.EDITOR },
                 onStyle = { panel = StagePanel.STYLE },
                 onEffects = { panel = StagePanel.EFFECTS },
+                onViz = { panel = StagePanel.VIZ },
             )
         }
         AnimatedVisibility(
-            visible = controls && panel == StagePanel.NONE,
+            visible = controls && filming == null && panel == StagePanel.NONE,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             // player buttons and the time bar run left to right in every language
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                StageControls(state, song?.takeIf { it.hasPart }, { panel = StagePanel.PART }, song?.offsetMs ?: 0L, { panel = StagePanel.TIMING }, onOpenQueue) { touches++ }
+                StageControls(state, song?.takeIf { it.hasPart }, { panel = StagePanel.PART }, song?.offsetMs ?: 0L, { panel = StagePanel.TIMING }, { panel = StagePanel.EXPORT }, onOpenQueue) { touches++ }
             }
         }
         AnimatedVisibility(
@@ -307,6 +381,56 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
         ) {
             StageTimingPanel(mediaId = state.mediaId, onClose = { panel = StagePanel.NONE })
         }
+        AnimatedVisibility(
+            visible = panel == StagePanel.VIZ,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            StageVizPanel(cover = cover, onClose = { panel = StagePanel.NONE })
+        }
+        AnimatedVisibility(
+            visible = panel == StagePanel.EXPORT,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            StageExportPanel(
+                state = state,
+                part = song?.takeIf { it.hasPart },
+                onPart = { panel = StagePanel.PART },
+                onClose = { panel = StagePanel.NONE },
+                onStart = { from, to, wide ->
+                    val window = context.activity()?.window
+                    val player = state.controller
+                    val now = state.currentSong
+                    if (window != null && player != null && now != null) {
+                        panel = StagePanel.NONE
+                        controls = false
+                        filming = 0f
+                        filmJob = scope.launch {
+                            StageStore.partSuspended = true
+                            try {
+                                filmed = VideoExport.export(context, window, player, now, from, to, wide) { filming = it }
+                            } catch (e: CancellationException) {
+                                player.pause()
+                                throw e
+                            } catch (e: Throwable) {
+                                android.util.Log.e("VideoExport", "failed", e)
+                                player.pause()
+                                Toast.makeText(context, R.string.stage_video_failed, Toast.LENGTH_LONG).show()
+                            } finally {
+                                StageStore.partSuspended = false
+                                filming = null
+                            }
+                        }
+                    }
+                },
+            )
+        }
+        // in windows of their own, so the camera doesn't see them
+        filming?.let { FilmingNote(it) { filmJob?.cancel() } }
+        filmed?.let { uri -> FilmedNote(uri) { filmed = null } }
         val current = state.currentSong
         if (panel == StagePanel.EDITOR && current != null) {
             LyricsEditor(
@@ -378,7 +502,7 @@ private fun NoLyrics(result: LyricsResult, onWrite: () -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdit: () -> Unit, onStyle: () -> Unit, onEffects: () -> Unit) {
+private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdit: () -> Unit, onStyle: () -> Unit, onEffects: () -> Unit, onViz: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -402,6 +526,7 @@ private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdi
             )
         }
         if (!state.isRadio) StageButton(Icons.Rounded.Lyrics, R.string.stage_edit_lyrics, onClick = onEdit)
+        StageButton(Icons.Rounded.GraphicEq, R.string.stage_viz_title, onClick = onViz)
         StageButton(Icons.Rounded.AutoAwesome, R.string.stage_effects, onClick = onEffects)
         StageButton(Icons.Rounded.Palette, R.string.stage_style, onClick = onStyle)
     }
@@ -414,6 +539,7 @@ private fun StageControls(
     onPart: () -> Unit,
     shift: Long,
     onShift: () -> Unit,
+    onExport: () -> Unit,
     onOpenQueue: () -> Unit,
     onTouch: () -> Unit,
 ) {
@@ -450,7 +576,10 @@ private fun StageControls(
         Row(Modifier.widthIn(max = 640.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(formatMusicTime((value * duration).toLong()), color = Color.White, fontSize = 13.sp)
             if (!state.isRadio && state.durationMs > 0) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.weight(1f, fill = false).padding(horizontal = 6.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     SmallChip(
                         Icons.Rounded.ContentCut,
                         if (part != null) partTime(part.partFrom) + " – " + partTime(part.partTo) else stringResource(R.string.stage_part),
@@ -463,6 +592,7 @@ private fun StageControls(
                         on = shift != 0L,
                         onClick = onShift,
                     )
+                    SmallChip(Icons.Rounded.Movie, stringResource(R.string.stage_video), on = false, onClick = onExport)
                 }
             }
             Text(formatMusicTime(state.durationMs), color = Color.White, fontSize = 13.sp)
@@ -525,7 +655,7 @@ private fun SmallChip(icon: ImageVector, label: String, on: Boolean, onClick: ()
 
 @Composable
 internal fun StageButton(icon: ImageVector, label: Int, size: Int = 26, faded: Boolean = false, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(52.dp)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(
             icon,
             contentDescription = stringResource(label),

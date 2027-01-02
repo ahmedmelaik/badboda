@@ -50,7 +50,7 @@ class MusicService : MediaSessionService() {
         MusicStore.init(this)
         // FFmpeg decoders as a fallback, so formats the phone can't play itself still work
         val renderers = runCatching {
-            androidx.media3.exoplayer.DefaultRenderersFactory(applicationContext)
+            SoundTap.renderers(applicationContext)
                 .setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 .setEnableDecoderFallback(true)
         }.getOrNull()
@@ -86,7 +86,12 @@ class MusicService : MediaSessionService() {
 
         player.addListener(
             object : Player.Listener {
+                override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
+                    SoundTap.onPlayback(player.isPlaying, playbackParameters.speed)
+                }
+
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    SoundTap.onPlayback(isPlaying, player.playbackParameters.speed)
                     saveBookProgress()
                     saveQueue()
                     handler.removeCallbacks(progressSaver)
