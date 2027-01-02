@@ -13,7 +13,8 @@ PY
 }
 tap() { # tap a node by text or description; falls back to the given point
   rm -f u.xml; adb shell rm -f /sdcard/u.xml
-  timeout 20 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  adb get-state >/dev/null 2>&1 || { echo "DEVICE GONE before $1"; exit 0; }
+  timeout 8 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
   local B=$(grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" u.xml 2>/dev/null | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
   echo "TAP $1: ${B:-none, fallback $2 $3}"
   if [ -n "$B" ]; then adb shell input tap $(echo "$B" | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
@@ -24,6 +25,7 @@ adb install -r -g app.apk
 adb push test-song.mp3 /sdcard/Music/test-song.mp3; adb push clip.mp4 /sdcard/Movies/clip.mp4
 adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary
 adb logcat -c
+adb logcat > logcat.txt &
 adb shell am start -W -n $PKG/com.melaik.badboda.MainActivity; sleep 8
 for i in 1 2 3; do tap Skip; sleep 5; grep -q "\"Skip\"" u.xml || break; done
 shot MUSIC
@@ -48,22 +50,26 @@ for m in Pop "From blur" Flip; do tap "$m"; sleep 1; for k in 1 2 3; do shot "M$
 tap Close; sleep 1; tap Lyrics; sleep 2; shot LINES
 tap "Add sentence"; sleep 2; shot LINEADD; adb shell input tap 540 300; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Close; sleep 1
-tap Visualizer 800 215; sleep 3; shot VZ0
-for i in 1 2 3; do adb shell input swipe 540 2150 540 1500 500; sleep 1; shot VZ$i; done
-for i in 1 2 3; do adb shell input swipe 540 1500 540 2150 300; done; sleep 1
+viz() { tap Visualizer 744 217; sleep 3; }
+vizclose() { tap Close 994 1091; sleep 1; }
+viz; shot VZ0
+for i in 1 2 3 4 5; do adb shell input swipe 540 2150 540 1600 500; sleep 2; echo "AT VZ$i"; shot VZ$i; done
+for i in 1 2 3 4; do adb shell input swipe 540 1500 540 2250 200; done; sleep 1
 frames() { adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 6; shot $1; sleep 1; shot $1b; adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; }
-tap "Glass card"; sleep 1; tap Close; sleep 1; frames GLASS
-tap Visualizer 800 215; sleep 2; tap "Mirror bars"; sleep 1; tap Close; sleep 1; frames MIRROR
-adb shell input tap 540 300; sleep 1; adb shell input swipe 540 864 540 400 1500; sleep 2; shot VDRAG; adb shell input tap 540 1500; sleep 1
-tap Effects; sleep 2; tap Particles; sleep 2; tap Hearts; sleep 1; tap Close; sleep 1
-tap Visualizer 800 215; sleep 2; tap "Glass card"; sleep 1; tap Close; sleep 2
-tap Part; sleep 2; tap "Only this part"; sleep 1
+tap "Glass card" 206 1455; sleep 1; vizclose; frames GLASS
+viz; adb shell input tap 540 1900; sleep 1; vizclose; frames MIRROR
+adb shell input swipe 540 864 540 400 1500; sleep 2; shot VDRAG; adb shell input tap 540 1500; sleep 1
+viz; adb shell input tap 206 1530; sleep 1; vizclose; shot BACK
+tap Part 296 1991; sleep 2; tap "Only this part" 560 1383; sleep 1
 adb shell input swipe 56 1538 250 1538 800; sleep 1; adb shell input swipe 1020 1538 290 1538 800; sleep 2; shot PARTSET
-tap Close; sleep 2; tap Video; sleep 2; shot EXPORT
-tap Start; sleep 9; shot FILMING
-for k in $(seq 1 24); do sleep 3; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; grep -q "The video is ready" u.xml && break; done; shot FILMED
-adb logcat -d | grep -E "VideoExport|ExportException" -A6 | head -30
-F=$(adb shell ls "/sdcard/Movies/Boda\\ Lyrics/" | tr -d '\r' | tail -1); echo "FILE $F"; adb pull "/sdcard/Movies/Boda Lyrics/$F" export.mp4
+tap Close 991 1206; sleep 2; shot PARTCONTROLS
+adb shell input keyevent KEYCODE_MEDIA_PLAY; for k in $(seq 1 12); do echo "PARTPOS $(adb shell dumpsys media_session | grep -A12 "$PKG" | grep -oE "position=[0-9]+" | head -1)"; sleep 2; done
+adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
+tap Video 850 1991; sleep 2; shot EXPORT
+tap Start 180 2200; sleep 9; shot FILMING
+for k in $(seq 1 40); do sleep 3; F=$(adb shell ls "/sdcard/Movies/Boda\\ Lyrics/" 2>/dev/null | grep mp4 | tail -1 | tr -d '\r'); [ -n "$F" ] && break; done; sleep 2; shot FILMED
+grep -E "VideoExport|ExportException" -A6 logcat.txt | head -30
+echo "FILE $F"; adb pull "/sdcard/Movies/Boda Lyrics/$F" export.mp4
 ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames:format=duration,size -of default=nw=1 export.mp4
 for k in 1 4 7 10; do ffmpeg -v error -y -ss $k -i export.mp4 -frames:v 1 shot-x.png && python3 - $k <<'PY'
 import sys,base64,io
@@ -80,6 +86,5 @@ tap "[^\"]*٫٥[^\"]*" 400 1800; sleep 1; shot SHIFTED; tap "إغلاق"; sleep 
 tap "إغلاق"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; shot ARMUSIC
 tap "إعدادات الموسيقى"; sleep 2; shot ARSETTINGS
 echo "FOCUS $(adb shell dumpsys activity activities | grep topResumedActivity | head -1)"
-adb logcat -d > logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 logcat.txt | head -60
 true

@@ -224,7 +224,7 @@ fun DrawScope.drawViz(kind: Viz, s: Spectrum, time: Float, colors: VizColors, co
             val points = List(n) { i ->
                 val t = i / (n - 1f)
                 // the ends stay still, like a held string
-                val hold = sin(t * PI.toFloat()).pow(0.7f)
+                val hold = sin(t * PI.toFloat()).coerceAtLeast(0f).pow(0.7f)
                 Offset(t * w, mid + s.wave[i * (Spectrum.WAVE - 1) / (n - 1)] * mid * 0.92f * hold)
             }
             val path = smooth(points, closed = false)
