@@ -9,8 +9,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // separate id while the new player is being built, so it installs next to the old app
-        applicationId = "com.melaik.badboda.player"
+        // its own id, so it installs next to Bod Media Player
+        applicationId = "com.melaik.badboda.lyrics"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stage_back">Close player</string>
+    <string name="stage_close">Close</string>
+    <string name="stage_style">Look</string>
+    <string name="stage_edit_lyrics">Lyrics</string>
+    <string name="stage_repeat">Repeat</string>
+    <string name="stage_previous">Previous</string>
+    <string name="stage_next">Next</string>
+    <string name="stage_play">Play or pause</string>
+    <string name="stage_queue">Queue and sound</string>
+    <string name="stage_lyrics_none">No lyrics for this song yet</string>
+    <string name="stage_lyrics_untimed">These lyrics have no timing yet</string>
+    <string name="stage_write_lyrics">Write the lyrics</string>
+    <string name="stage_sync">Time the lyrics</string>
+    <string name="stage_background">Background</string>
+    <string name="stage_this_song">This song</string>
+    <string name="stage_all_songs">All songs</string>
+    <string name="stage_cover">Song cover</string>
+    <string name="stage_pick_image">Picture</string>
+    <string name="stage_pick_video">Video</string>
+    <string name="stage_import_failed">Could not open this file</string>
+    <string name="stage_font">Font</string>
+    <string name="stage_my_font">My font</string>
+    <string name="stage_add_font">Add a font</string>
+    <string name="stage_font_failed">This file is not a font</string>
+    <string name="stage_color">Colour</string>
+    <string name="stage_size">Size</string>
+    <string name="stage_place">Position</string>
+    <string name="stage_dim">Shade behind the lyrics</string>
+    <string name="stage_timing">Timing (seconds)</string>
+    <string name="stage_earlier">Earlier</string>
+    <string name="stage_later">Later</string>
+    <string name="stage_lyrics_hint">Paste or write the lyrics here, one line per verse. LRC text works too.</string>
+    <string name="stage_import_lyrics">Open a file</string>
+    <string name="stage_file_failed">This is not a text file</string>
+    <string name="stage_save">Save</string>
+    <string name="stage_by_word">Word by word</string>
+    <string name="stage_by_line">Line by line</string>
+    <string name="stage_sync_word_help">The song plays from the start. Tap at the moment each yellow word is sung.</string>
+    <string name="stage_sync_line_help">The song plays from the start. Tap when each line begins.</string>
+    <string name="stage_tap_word">Tap for the word</string>
+    <string name="stage_tap_line">Tap for the line</string>
+    <string name="stage_redo_line">Redo line</string>
+    <string name="stage_restart">Start over</string>
+</resources>

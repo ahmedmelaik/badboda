@@ -12,6 +12,10 @@ object MusicRoute : NavKey
 @Serializable
 object MusicNowPlayingRoute : NavKey
 
+/** The classic Now Playing page with the queue, equalizer and sleep timer. */
+@Serializable
+object MusicQueueRoute : NavKey
+
 @Serializable
 object MusicSettingsRoute : NavKey
 
@@ -76,6 +80,13 @@ fun EntryProviderScope<NavKey>.musicNavGraph(backStack: NavBackStack<NavKey>) {
     }
 
     entry<MusicNowPlayingRoute> {
+        com.melaik.badboda.feature.music.stage.StageScreen(
+            onNavigateUp = navigateUp,
+            onOpenQueue = { backStack.add(MusicQueueRoute) },
+        )
+    }
+
+    entry<MusicQueueRoute> {
         CompositionLocalProvider(LocalOpenTagEditor provides openTagEditor) {
             NowPlayingScreen(onNavigateUp = navigateUp)
         }

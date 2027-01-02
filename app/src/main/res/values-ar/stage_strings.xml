@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stage_back">إغلاق المشغل</string>
+    <string name="stage_close">إغلاق</string>
+    <string name="stage_style">الشكل</string>
+    <string name="stage_edit_lyrics">الكلمات</string>
+    <string name="stage_repeat">تكرار</string>
+    <string name="stage_previous">السابق</string>
+    <string name="stage_next">التالي</string>
+    <string name="stage_play">تشغيل أو إيقاف</string>
+    <string name="stage_queue">القائمة والصوت</string>
+    <string name="stage_lyrics_none">لا توجد كلمات لهذه الأغنية بعد</string>
+    <string name="stage_lyrics_untimed">الكلمات موجودة لكن بدون توقيت</string>
+    <string name="stage_write_lyrics">اكتب الكلمات</string>
+    <string name="stage_sync">توقيت الكلمات</string>
+    <string name="stage_background">الخلفية</string>
+    <string name="stage_this_song">هذه الأغنية</string>
+    <string name="stage_all_songs">كل الأغاني</string>
+    <string name="stage_cover">صورة الأغنية</string>
+    <string name="stage_pick_image">صورة من الهاتف</string>
+    <string name="stage_pick_video">فيديو من الهاتف</string>
+    <string name="stage_import_failed">تعذّر فتح هذا الملف</string>
+    <string name="stage_font">الخط</string>
+    <string name="stage_my_font">خطي</string>
+    <string name="stage_add_font">إضافة خط</string>
+    <string name="stage_font_failed">هذا الملف ليس خطًا</string>
+    <string name="stage_color">اللون</string>
+    <string name="stage_size">الحجم</string>
+    <string name="stage_place">المكان</string>
+    <string name="stage_dim">التعتيم خلف الكلمات</string>
+    <string name="stage_timing">التوقيت (ثانية)</string>
+    <string name="stage_earlier">أبكر</string>
+    <string name="stage_later">متأخر</string>
+    <string name="stage_lyrics_hint">الصق الكلمات أو اكتبها هنا، كل شطر في سطر. يمكن لصق نص LRC أيضًا.</string>
+    <string name="stage_import_lyrics">فتح ملف</string>
+    <string name="stage_file_failed">هذا ليس ملفًا نصيًا</string>
+    <string name="stage_save">حفظ</string>
+    <string name="stage_by_word">كلمة بكلمة</string>
+    <string name="stage_by_line">سطر بسطر</string>
+    <string name="stage_sync_word_help">ستبدأ الأغنية من أولها. اضغط لحظة غناء كل كلمة صفراء.</string>
+    <string name="stage_sync_line_help">ستبدأ الأغنية من أولها. اضغط عند بداية كل سطر.</string>
+    <string name="stage_tap_word">اضغط مع الكلمة</string>
+    <string name="stage_tap_line">اضغط مع السطر</string>
+    <string name="stage_redo_line">إعادة السطر</string>
+    <string name="stage_restart">من البداية</string>
+</resources>

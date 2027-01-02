@@ -114,7 +114,7 @@ fun AppShell(
     onPlayUri: (Uri) -> Unit,
     onPickFile: () -> Unit,
 ) {
-    val backStack = rememberNavBackStack(VideoRoute)
+    val backStack = rememberNavBackStack(VideoRoute, MusicRoute)
     var barVisible by remember { mutableStateOf(true) }
     val top = backStack.lastOrNull()
     val onTab = top == VideoRoute || top == MusicRoute || top == MusicRadioRoute || top == PhotosRoute

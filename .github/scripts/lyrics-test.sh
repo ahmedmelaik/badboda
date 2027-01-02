@@ -1,0 +1,46 @@
+#!/bin/bash
+# opens Boda Lyrics on the emulator, plays a song and photographs the lyrics page
+set +e
+PKG=com.melaik.badboda.lyrics
+shot() {
+  adb exec-out screencap -p > "shot-$1.png"
+  python3 - "$1" <<'PY'
+import sys,base64,io
+from PIL import Image
+im=Image.open(f'shot-{sys.argv[1]}.png').convert('RGB'); im.thumbnail((640,640)); b=io.BytesIO(); im.save(b,'JPEG',quality=72)
+print("IMG_"+sys.argv[1], base64.b64encode(b.getvalue()).decode())
+PY
+}
+tap() { # tap a node by text or description; falls back to the given point
+  rm -f u.xml; adb shell rm -f /sdcard/u.xml
+  timeout 20 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  local B=$(grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" u.xml 2>/dev/null | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
+  echo "TAP $1: ${B:-none, fallback $2 $3}"
+  if [ -n "$B" ]; then adb shell input tap $(echo "$B" | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
+  elif [ -n "$2" ]; then adb shell input tap $2 $3; fi
+}
+adb install -r -g app.apk
+adb push test-song.mp3 /sdcard/Music/test-song.mp3; adb push clip.mp4 /sdcard/Movies/clip.mp4
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary
+adb logcat -c
+adb shell am start -W -n $PKG/com.melaik.badboda.MainActivity; sleep 8
+tap Skip; sleep 5
+shot MUSIC
+tap "Test Song"; sleep 4
+shot PLAY
+# the mini player opens the lyrics page
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+grep -q 'content-desc="Look"' u.xml || { adb shell input tap 400 2130; sleep 2; }
+shot STAGE
+sleep 9; shot CLEAN
+for i in 1 2 3; do adb shell input tap 540 900; sleep 1.2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; grep -q 'content-desc="Look"' u.xml && break; done
+tap Look 990 200; sleep 2; shot STYLE
+tap "نستعليق"; sleep 2; shot FONT
+tap Video; sleep 5; shot PICKER
+adb shell input tap 180 900; sleep 3; tap "Add"; tap "Done"; sleep 5; shot VIDEO
+tap Close; sleep 7; shot VIDEOCLEAN
+adb shell input tap 540 900; sleep 1; tap Lyrics 850 200; sleep 2; shot EDITOR
+echo "FOCUS $(adb shell dumpsys activity activities | grep topResumedActivity | head -1)"
+adb logcat -d > logcat.txt
+grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 logcat.txt | head -60
+true

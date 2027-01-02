@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- three lines of lyrics, the last one still being sung -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFF4E4" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M77,40 L31,40" />
+    <path android:strokeColor="#FFF4E4" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M77,55 L43,55" />
+    <path android:strokeColor="#59FFF4E4" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M77,70 L31,70" />
+    <path android:strokeColor="#FFD166" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M77,70 L58,70" />
+</vector>

@@ -53,6 +53,30 @@ object LyricsRepository {
     private val json = Json { ignoreUnknownKeys = true }
     private val memory = ConcurrentHashMap<Long, SongLyrics>()
     private val misses = ConcurrentHashMap.newKeySet<Long>()
+    private val changesState = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** Goes up every time the user saves lyrics, so open pages read them again. */
+    val changes: kotlinx.coroutines.flow.StateFlow<Int> = changesState
+
+    /** Lyrics the user wrote, imported or timed; they replace whatever was found online. */
+    suspend fun saveCustom(context: Context, songId: Long, lyrics: SongLyrics) = withContext(Dispatchers.IO) {
+        memory[songId] = lyrics
+        misses -= songId
+        writeCache(context, songId, lyrics)
+        changesState.value++
+    }
+
+    /** Lyrics stored inside the song file itself. */
+    private fun embedded(song: Song): SongLyrics? = runCatching {
+        if (song.filePath.isBlank()) return@runCatching null
+        val text = org.jaudiotagger.audio.AudioFileIO.read(File(song.filePath)).tag
+            ?.getFirst(org.jaudiotagger.tag.FieldKey.LYRICS)?.trim().orEmpty()
+        when {
+            text.isEmpty() -> null
+            parseLrc(text).isNotEmpty() -> SongLyrics(synced = text)
+            else -> SongLyrics(plain = text)
+        }
+    }.getOrNull()
 
     suspend fun lyricsFor(context: Context, song: Song, forceRefresh: Boolean = false): LyricsResult =
         withContext(Dispatchers.IO) {
@@ -64,7 +88,13 @@ object LyricsRepository {
                     return@withContext LyricsResult.Found(it)
                 }
             }
-            val online = runCatching { fetchOnline(song) }
+            val inFile = embedded(song)
+            val online = if (inFile?.synced != null) {
+                Result.success(inFile)
+            } else {
+                runCatching { fetchOnline(song) }.map { found -> found?.takeIf { !it.synced.isNullOrBlank() } ?: inFile ?: found }
+                    .recoverCatching { inFile ?: throw it }
+            }
             online.fold(
                 onSuccess = { lyrics ->
                     if (lyrics != null && lyrics.hasContent) {
@@ -119,7 +149,11 @@ object LyricsRepository {
                         if (seconds > 0) kotlin.math.abs(d - seconds) else 0.0
                     },
             )
-            .firstOrNull()
+            .firstOrNull { obj ->
+                // a different length means a different song with the same name
+                val d = obj["duration"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
+                seconds <= 0 || d == null || kotlin.math.abs(d - seconds) <= 12
+            }
         return best?.toLyrics()
     }
 
