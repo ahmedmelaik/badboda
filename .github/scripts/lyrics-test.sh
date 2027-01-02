@@ -19,14 +19,15 @@ tap() { # tap a node by text or description; falls back to the given point
   if [ -n "$B" ]; then adb shell input tap $(echo "$B" | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
   elif [ -n "$2" ]; then adb shell input tap $2 $3; fi
 }
+adb shell settings put global hide_error_dialogs 1; sleep 20; adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install -r -g app.apk
 adb push test-song.mp3 /sdcard/Music/test-song.mp3; adb push clip.mp4 /sdcard/Movies/clip.mp4
 adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary
 adb logcat -c
 adb shell am start -W -n $PKG/com.melaik.badboda.MainActivity; sleep 8
-tap Skip; sleep 5
+for i in 1 2 3; do tap Skip; sleep 5; grep -q "\"Skip\"" u.xml || break; done
 shot MUSIC
-tap "Play now"; sleep 5
+tap "Play now" 375 1245; sleep 5
 shot PLAY
 open_stage() { # the mini player is the lowest "Test Song" on the page
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
