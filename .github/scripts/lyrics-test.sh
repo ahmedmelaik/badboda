@@ -13,7 +13,7 @@ PY
 }
 tap() { # tap a node by text or description; falls back to the given point
   rm -f u.xml; adb shell rm -f /sdcard/u.xml
-  adb get-state >/dev/null 2>&1 || { echo "DEVICE GONE before $1"; exit 0; }
+  adb get-state >/dev/null 2>&1 || { echo "DEVICE GONE before $1"; tail -25 logcat.txt | cut -c1-200; exit 0; }
   timeout 8 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
   local B=$(grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]*\"" u.xml 2>/dev/null | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
   echo "TAP $1: ${B:-none, fallback $2 $3}"
@@ -46,7 +46,8 @@ adb shell input swipe 540 1900 760 900 3000 & SW=$!; sleep 2.2; shot DRAG; wait 
 # paused, the buttons stay on the page and the page holds still
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 tap Look 990 215; sleep 2; shot MOTION
-for m in Pop "From blur" Flip; do tap "$m"; sleep 1; for k in 1 2 3; do shot "M${m:0:3}$k"; done; adb shell input swipe 900 1905 500 1905 300; sleep 1; done
+adb shell input swipe 950 1655 150 1655 300; sleep 1
+for m in Pop "From blur" Flip; do tap "$m" 600 1655; sleep 1; for k in 1 2 3; do shot "M${m:0:3}$k"; done; adb shell input swipe 900 1655 350 1655 300; sleep 2; done
 tap Close; sleep 1; tap Lyrics; sleep 2; shot LINES
 tap "Add sentence"; sleep 2; shot LINEADD; adb shell input tap 540 300; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Close; sleep 1
