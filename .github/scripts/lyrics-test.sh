@@ -19,7 +19,7 @@ tap() { # tap a node by text or description; falls back to the given point
   if [ -n "$B" ]; then adb shell input tap $(echo "$B" | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
   elif [ -n "$2" ]; then adb shell input tap $2 $3; fi
 }
-adb shell settings put global hide_error_dialogs 1; sleep 20; adb shell am force-stop com.google.android.apps.nexuslauncher
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed; sleep 20; adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install -r -g app.apk
 adb push test-song.mp3 /sdcard/Music/test-song.mp3; adb push clip.mp4 /sdcard/Movies/clip.mp4
 adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary
@@ -38,14 +38,15 @@ open_stage() { # the mini player is the lowest "Test Song" on the page
 }
 open_stage
 shot STAGE
-sleep 9; shot CLEAN
+sleep 9; shot CLEAN; sleep 3; shot CLEAN2
 for i in 1 2 3; do adb shell input tap 540 900; sleep 1.2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; grep -q 'content-desc="Look"' u.xml && break; done
 tap Look 990 200; sleep 2; shot STYLE
-tap "نستعليق"; sleep 2; shot FONT
-tap Video; sleep 5; shot PICKER
+tap "نستعليق" 700 1560; sleep 2; shot FONT
+tap Video 560 1330; sleep 5; shot PICKER
 adb shell input tap 180 900; sleep 3; tap "Add"; tap "Done"; sleep 5; shot VIDEO
-tap Close; sleep 7; shot VIDEOCLEAN
+tap Close 1000 1090; sleep 8; shot VIDEOCLEAN
 adb shell input tap 540 900; sleep 1; tap Lyrics 850 200; sleep 2; shot EDITOR
+adb shell input swipe 500 900 500 901 50; tap "Time the lyrics"; sleep 2
 echo "FOCUS $(adb shell dumpsys activity activities | grep topResumedActivity | head -1)"
 adb logcat -d > logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 logcat.txt | head -60
