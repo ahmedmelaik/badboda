@@ -53,7 +53,9 @@ tap Close 991 1206; sleep 2; shot PARTCONTROLS
 adb shell input keyevent KEYCODE_MEDIA_PLAY; for k in $(seq 1 14); do echo "PARTPOS $(pos)"; sleep 2; done; shot PARTPLAY
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 adb shell cmd locale set-app-locales $PKG --locales ar; sleep 6
-open_stage; sleep 1; tap "التأثيرات"; sleep 3; shot ARFX
+open_stage; sleep 1; shot ARCONTROLS; tap "توقيت"; sleep 2; shot SHIFT
+tap "[^\"]*٫٥[^\"]*" 400 1800; sleep 1; shot SHIFTED; tap "إغلاق"; sleep 2; shot SHIFTCONTROLS
+ tap "التأثيرات"; sleep 3; shot ARFX
 tap "إغلاق"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; shot ARMUSIC
 tap "إعدادات الموسيقى"; sleep 2; shot ARSETTINGS
 echo "FOCUS $(adb shell dumpsys activity activities | grep topResumedActivity | head -1)"

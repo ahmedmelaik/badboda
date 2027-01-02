@@ -203,16 +203,6 @@ fun StageStylePanel(mediaId: String?, onClose: () -> Unit) {
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-
-            if (mediaId != null) {
-                Heading(R.string.stage_timing)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    fun move(ms: Long) = StageStore.updateSong(mediaId) { it.copy(offsetMs = it.offsetMs + ms) }
-                    Choice(stringResource(R.string.stage_earlier), selected = false) { move(-100) }
-                    Text("%+.1f".format(song.offsetMs / 1000f), color = Color.White, fontSize = 16.sp)
-                    Choice(stringResource(R.string.stage_later), selected = false) { move(100) }
-                }
-            }
         }
     }
 }

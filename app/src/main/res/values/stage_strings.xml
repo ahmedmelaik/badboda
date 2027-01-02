@@ -28,9 +28,6 @@
     <string name="stage_size">Size</string>
     <string name="stage_place">Position (or drag the lyrics with your finger)</string>
     <string name="stage_dim">Shade behind the lyrics</string>
-    <string name="stage_timing">Timing (seconds)</string>
-    <string name="stage_earlier">Earlier</string>
-    <string name="stage_later">Later</string>
     <string name="stage_lyrics_hint">Paste or write the lyrics here, one line per verse. LRC text works too.</string>
     <string name="stage_import_lyrics">Open a file</string>
     <string name="stage_file_failed">This is not a text file</string>
@@ -68,4 +65,12 @@
     <string name="stage_part_end">When the part ends</string>
     <string name="stage_part_loop">Repeat it</string>
     <string name="stage_part_next">Next song</string>
+    <string name="stage_shift">Timing</string>
+    <string name="stage_shift_title">Lyrics timing</string>
+    <string name="stage_shift_none">Original timing</string>
+    <string name="stage_shift_is_earlier">Lyrics moved %1$s s earlier</string>
+    <string name="stage_shift_is_later">Lyrics moved %1$s s later</string>
+    <string name="stage_shift_earlier">Lyrics come too late? Move them earlier (seconds)</string>
+    <string name="stage_shift_later">Lyrics come too early? Move them later (seconds)</string>
+    <string name="stage_shift_reset">Back to the original</string>
 </resources>

@@ -28,9 +28,6 @@
     <string name="stage_size">الحجم</string>
     <string name="stage_place">المكان (أو اسحب الكلمات بإصبعك)</string>
     <string name="stage_dim">التعتيم خلف الكلمات</string>
-    <string name="stage_timing">التوقيت (ثانية)</string>
-    <string name="stage_earlier">أبكر</string>
-    <string name="stage_later">متأخر</string>
     <string name="stage_lyrics_hint">الصق الكلمات أو اكتبها هنا، كل شطر في سطر. يمكن لصق نص LRC أيضًا.</string>
     <string name="stage_import_lyrics">فتح ملف</string>
     <string name="stage_file_failed">هذا ليس ملفًا نصيًا</string>
@@ -68,4 +65,12 @@
     <string name="stage_part_end">عند نهاية الجزء</string>
     <string name="stage_part_loop">يتكرر</string>
     <string name="stage_part_next">الأغنية التالية</string>
+    <string name="stage_shift">توقيت</string>
+    <string name="stage_shift_title">توقيت الكلمات كلها</string>
+    <string name="stage_shift_none">التوقيت الأصلي</string>
+    <string name="stage_shift_is_earlier">الكلمات مقدَّمة %1$s ثانية</string>
+    <string name="stage_shift_is_later">الكلمات مؤخَّرة %1$s ثانية</string>
+    <string name="stage_shift_earlier">الكلمات تظهر بعد الغناء؟ قدّمها (بالثانية)</string>
+    <string name="stage_shift_later">الكلمات تسبق الغناء؟ أخّرها (بالثانية)</string>
+    <string name="stage_shift_reset">رجوع للأصلي</string>
 </resources>

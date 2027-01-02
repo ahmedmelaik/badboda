@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AvTimer
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Palette
@@ -100,7 +101,7 @@ import com.melaik.badboda.feature.music.formatMusicTime
 import com.melaik.badboda.feature.music.rememberMusicPlayerState
 import kotlinx.coroutines.delay
 
-private enum class StagePanel { NONE, STYLE, EFFECTS, PART, EDITOR }
+private enum class StagePanel { NONE, STYLE, EFFECTS, PART, TIMING, EDITOR }
 
 /** Now Playing as a lyric video: a picture or video fills the page and the words appear as they are sung. */
 @Composable
@@ -165,7 +166,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     }
     val lines = remember(lyrics) { (lyrics as? LyricsResult.Found)?.lyrics?.lines().orEmpty() }
 
-    val choosing = panel == StagePanel.STYLE || panel == StagePanel.EFFECTS || panel == StagePanel.PART
+    val choosing = panel != StagePanel.NONE && panel != StagePanel.EDITOR
     BackHandler(enabled = choosing) { panel = StagePanel.NONE }
 
     // the lyrics follow the finger; the new place is saved when it lifts
@@ -271,7 +272,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
         ) {
             // player buttons and the time bar run left to right in every language
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                StageControls(state, song?.takeIf { it.hasPart }, { panel = StagePanel.PART }, onOpenQueue) { touches++ }
+                StageControls(state, song?.takeIf { it.hasPart }, { panel = StagePanel.PART }, song?.offsetMs ?: 0L, { panel = StagePanel.TIMING }, onOpenQueue) { touches++ }
             }
         }
         AnimatedVisibility(
@@ -297,6 +298,14 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             StagePartPanel(state = state, position = { position.longValue + offset }, onClose = { panel = StagePanel.NONE })
+        }
+        AnimatedVisibility(
+            visible = panel == StagePanel.TIMING,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            StageTimingPanel(mediaId = state.mediaId, onClose = { panel = StagePanel.NONE })
         }
         val current = state.currentSong
         if (panel == StagePanel.EDITOR && current != null) {
@@ -403,6 +412,8 @@ private fun StageControls(
     state: MusicPlayerState,
     part: SongStage?,
     onPart: () -> Unit,
+    shift: Long,
+    onShift: () -> Unit,
     onOpenQueue: () -> Unit,
     onTouch: () -> Unit,
 ) {
@@ -439,20 +450,18 @@ private fun StageControls(
         Row(Modifier.widthIn(max = 640.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(formatMusicTime((value * duration).toLong()), color = Color.White, fontSize = 13.sp)
             if (!state.isRadio && state.durationMs > 0) {
-                Row(
-                    Modifier.clip(CircleShape)
-                        .background(if (part != null) Color.White else Color.White.copy(alpha = 0.16f))
-                        .clickable(onClick = onPart)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    val ink = if (part != null) Color.Black else Color.White
-                    Icon(Icons.Rounded.ContentCut, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
-                    Text(
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallChip(
+                        Icons.Rounded.ContentCut,
                         if (part != null) partTime(part.partFrom) + " – " + partTime(part.partTo) else stringResource(R.string.stage_part),
-                        color = ink,
-                        fontSize = 13.sp,
+                        on = part != null,
+                        onClick = onPart,
+                    )
+                    SmallChip(
+                        Icons.Rounded.AvTimer,
+                        if (shift != 0L) "%+.1f".format(shift / 1000f) else stringResource(R.string.stage_shift),
+                        on = shift != 0L,
+                        onClick = onShift,
                     )
                 }
             }
@@ -495,6 +504,22 @@ private fun StageControls(
             }
             StageButton(AppIcons.MusicQueue, R.string.stage_queue, onClick = onOpenQueue)
         }
+    }
+}
+
+@Composable
+private fun SmallChip(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    val ink = if (on) Color.Black else Color.White
+    Row(
+        Modifier.clip(CircleShape)
+            .background(if (on) Color.White else Color.White.copy(alpha = 0.16f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+        Text(label, color = ink, fontSize = 13.sp, maxLines = 1)
     }
 }
 
