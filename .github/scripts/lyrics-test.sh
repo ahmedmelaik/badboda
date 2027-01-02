@@ -44,9 +44,9 @@ adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 tap Look 990 200; sleep 2; shot STYLE
 adb shell input swipe 800 1600 200 1600 300; sleep 1; tap "نستعليق"; sleep 2; shot FONT
 tap Video; sleep 6; shot PICKER
-adb shell input tap 180 1000; sleep 3; tap "Add"; tap "Done"; sleep 6; shot VIDEO
+adb shell input tap 180 1580; sleep 3; tap "Add"; tap "Done"; sleep 6; shot VIDEO
 adb shell input swipe 540 2000 540 1400 300; sleep 1; shot STYLE2
-tap Close; sleep 1; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 9; shot VIDEOCLEAN
+tap Close; sleep 1; adb shell input tap 540 900; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 9; shot VIDEOCLEAN
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 adb shell cmd locale set-app-locales $PKG --locales ar; sleep 6
 shot ARABIC

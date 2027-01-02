@@ -67,7 +67,7 @@ fun StageBackground(state: MusicPlayerState, file: File?, dim: Float, lyricsY: (
                         0f to Color.Black.copy(alpha = 0.28f),
                         0.14f to Color.Transparent,
                         (y - 0.28f).coerceIn(0.15f, 0.8f) to Color.Transparent,
-                        (y - 0.06f).coerceIn(0.2f, 0.9f) to Color.Black.copy(alpha = dim),
+                        (y - 0.06f).coerceIn(0.42f, 0.9f) to Color.Black.copy(alpha = dim),
                         1f to Color.Black.copy(alpha = (dim * 1.2f).coerceAtMost(1f)),
                     ),
                 )

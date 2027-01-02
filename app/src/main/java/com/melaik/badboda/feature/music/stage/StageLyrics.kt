@@ -56,12 +56,19 @@ fun StageLyrics(
     style: StageStyle,
     family: FontFamily,
     modifier: Modifier = Modifier,
+    /** Shows the whole line at once, to judge the font and colour. */
+    preview: Boolean = false,
 ) {
-    val index by remember(lines) {
+    val playing by remember(lines) {
         derivedStateOf {
             val p = position() + LEAD_MS
             lines.indexOfLast { it.timeMs <= p }
         }
+    }
+    val index = if (preview && lines.getOrNull(playing)?.text.isNullOrBlank()) {
+        lines.indexOfFirst { it.text.isNotBlank() }
+    } else {
+        playing
     }
     val line = lines.getOrNull(index) ?: return
     if (line.text.isBlank()) return
@@ -69,7 +76,7 @@ fun StageLyrics(
     val words = remember(line, next) { line.wordTimings(next) }
     if (words.isEmpty()) return
     val end = min((next ?: Long.MAX_VALUE) - LEAD_MS, words.last().timeMs + HOLD_MS)
-    key(index, line) { StageLine(words, end, position, style, family, modifier) }
+    key(index, line) { StageLine(words, end, position, style, family, preview, modifier) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,6 +87,7 @@ private fun StageLine(
     position: () -> Long,
     style: StageStyle,
     family: FontFamily,
+    preview: Boolean,
     modifier: Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -120,6 +128,7 @@ private fun StageLine(
                                 modifier = Modifier.graphicsLayer {
                                     // handwriting reaches outside its box: an offscreen layer would cut it
                                     compositingStrategy = CompositingStrategy.ModulateAlpha
+                                    if (preview) return@graphicsLayer
                                     val p = position()
                                     alpha = ease((p - start) / FADE_IN_MS) * ease((endMs - p) / FADE_OUT_MS)
                                     translationY = 6.dp.toPx() * (1 - ease((p - start) / RISE_MS))

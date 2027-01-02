@@ -155,6 +155,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             modifier = Modifier
                 .align(BiasAlignment(0f, lyricsY * 2 - 1))
                 .padding(horizontal = 20.dp),
+            preview = panel == StagePanel.STYLE,
         )
         if (lines.isEmpty() && panel == StagePanel.NONE && !state.isRadio && state.hasMedia) {
             NoLyrics(
