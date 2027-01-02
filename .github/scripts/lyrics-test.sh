@@ -26,11 +26,16 @@ adb logcat -c
 adb shell am start -W -n $PKG/com.melaik.badboda.MainActivity; sleep 8
 tap Skip; sleep 5
 shot MUSIC
-tap "Test Song"; sleep 4
+tap "Play now"; sleep 5
 shot PLAY
-# the mini player opens the lyrics page
-adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
-grep -q 'content-desc="Look"' u.xml || { adb shell input tap 400 2130; sleep 2; }
+open_stage() { # the mini player is the lowest "Test Song" on the page
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
+  grep -q 'content-desc="Look"' u.xml && return
+  local B=$(grep -oE 'text="Test Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '][,' '   ' | sort -k2 -n | tail -1)
+  echo "MINI $B"; [ -n "$B" ] && adb shell input tap $(echo $B | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
+  sleep 2
+}
+open_stage
 shot STAGE
 sleep 9; shot CLEAN
 for i in 1 2 3; do adb shell input tap 540 900; sleep 1.2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; grep -q 'content-desc="Look"' u.xml && break; done
