@@ -46,16 +46,14 @@ adb shell input swipe 540 1900 760 900 3000 & SW=$!; sleep 2.2; shot DRAG; wait 
 # paused, the buttons stay on the page and the page holds still
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 tap Look 990 215; sleep 2; shot MOTION
-adb shell input swipe 950 1655 150 1655 300; sleep 1
-for m in Pop "From blur" Flip; do tap "$m" 600 1655; sleep 1; for k in 1 2 3; do shot "M${m:0:3}$k"; done; adb shell input swipe 900 1655 350 1655 300; sleep 2; done
+adb shell input swipe 950 1785 150 1785 300; sleep 1
+for m in Pop "From blur" Flip; do tap "$m" 600 1785; sleep 1; for k in 1 2 3; do shot "M${m:0:3}$k"; done; adb shell input swipe 900 1785 350 1785 300; sleep 2; done
 tap Close; sleep 1; tap Lyrics; sleep 2; shot LINES
 tap "Add sentence"; sleep 2; shot LINEADD; adb shell input tap 540 300; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1; tap Close; sleep 1
 viz() { tap Visualizer 744 217; sleep 3; }
 vizclose() { tap Close 994 1091; sleep 1; }
 viz; shot VZ0
-for i in 1 2 3 4 5; do adb shell input swipe 540 2150 540 1600 500; sleep 2; echo "AT VZ$i"; shot VZ$i; done
-for i in 1 2 3 4; do adb shell input swipe 540 1500 540 2250 200; done; sleep 1
 frames() { adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 6; shot $1; sleep 1; shot $1b; adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; }
 tap "Glass card" 206 1455; sleep 1; vizclose; frames GLASS
 viz; adb shell input tap 540 1900; sleep 1; vizclose; frames MIRROR
@@ -86,6 +84,9 @@ tap "[^\"]*٫٥[^\"]*" 400 1800; sleep 1; shot SHIFTED; tap "إغلاق"; sleep 
  tap "التأثيرات"; sleep 3; shot ARFX
 tap "إغلاق"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; shot ARMUSIC
 tap "إعدادات الموسيقى"; sleep 2; shot ARSETTINGS
+adb shell cmd locale set-app-locales $PKG --locales en; sleep 5
+open_stage; sleep 1; viz
+for i in 1 2 3 4 5; do adb shell input swipe 540 2150 540 1600 500; sleep 2; echo "AT VZ$i"; shot VZ$i; done
 echo "FOCUS $(adb shell dumpsys activity activities | grep topResumedActivity | head -1)"
 grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 logcat.txt | head -60
 true

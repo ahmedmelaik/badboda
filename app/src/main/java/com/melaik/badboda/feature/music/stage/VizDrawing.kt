@@ -111,7 +111,7 @@ private fun DrawScope.glow(path: Path, brush: Brush, width: Float) {
     drawPath(path, brush, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-private fun VizColors.across(w: Float): Brush = Brush.horizontalGradient(List(4) { at(it / 3f * 0.9f) }, 0f, w)
+private fun VizColors.across(w: Float): Brush = Brush.horizontalGradient(List(3) { at(it / 2f * 0.9f) }, 0f, w)
 
 private fun DrawScope.roundCover(cover: ImageBitmap?, center: Offset, radius: Float, angle: Float) {
     val circle = Path().apply { addOval(Rect(center, radius)) }
