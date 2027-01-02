@@ -45,7 +45,6 @@
     <string name="stage_restart">Start over</string>
     <string name="stage_effects">Effects</string>
     <string name="stage_no_effects">None</string>
-    <string name="stage_strength">Strength: %1$s</string>
     <string name="stage_effects_old">Effects need Android 13 or newer.</string>
     <string name="stage_effects_full">Up to 3 effects together. Remove one first.</string>
     <string name="stage_cat_all">All</string>

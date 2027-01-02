@@ -41,16 +41,13 @@ shot STAGE
 sleep 9; shot CLEAN; sleep 3; shot CLEAN2
 # paused, the buttons stay on the page and the page holds still
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
-pick() { tap "$1"; sleep 1; }
-tap Effects; sleep 3; shot FXALL
-tap Weather; sleep 2; shot FXWEATHER
-pick Rain; sleep 2; shot RAIN
-pick Fog; sleep 2; shot RAINFOG
-tap None; sleep 1; tap "Light and shadow"; sleep 2; pick "Sun rays"; sleep 1; shot SUN
-adb shell input swipe 900 1500 150 1500 300; sleep 1; tap Particles; sleep 2; tap None; sleep 1; pick Hearts; shot HEARTS
-tap Close; sleep 1; adb shell input tap 540 900; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 8; shot HEARTSCLEAN
+tap Effects; sleep 4; shot FX0
+# every effect once, as its tile on the real device
+for i in 1 2 3 4 5 6 7 8 9; do adb shell input swipe 540 2150 540 1420 900; sleep 2; shot FX$i; done
+tap Particles; sleep 2; tap Hearts; sleep 3; shot HEARTS
+tap Close 990 1001; sleep 2; tap Look 990 215; sleep 3; tap Video 733 1538; sleep 6; adb shell input tap 180 1580; sleep 8
+tap Close 991 1146; sleep 2; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 9; shot VIDEOFX; sleep 4; shot VIDEOFX2
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
-tap Look; sleep 2; tap Video; sleep 6; adb shell input tap 180 1580; sleep 8; tap Close; sleep 2; shot VIDEOFX
 adb shell cmd locale set-app-locales $PKG --locales ar; sleep 6
 open_stage; sleep 1; tap "التأثيرات"; sleep 3; shot ARFX
 tap "إغلاق"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; shot ARMUSIC

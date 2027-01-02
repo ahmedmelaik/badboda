@@ -199,23 +199,13 @@ fun StageEffectsPanel(state: MusicPlayerState, file: File?, onClose: () -> Unit)
         val current = chosen.firstOrNull { it.id == focused } ?: chosen.lastOrNull()
         if (current != null) {
             fun name(id: String) = effects.firstOrNull { it.id == id }?.let { if (arabic) it.arabic else it.english }.orEmpty()
-            if (chosen.size > 1) {
+            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.weight(0.55f, fill = false).clip(RoundedCornerShape(50)).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     chosen.forEach { c -> Choice(name(c.id), selected = c.id == current.id) { focused = c.id } }
                 }
-            }
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.stage_strength, name(current.id)),
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(0.42f),
-                )
                 Slider(
                     value = current.amount,
                     onValueChange = { v -> set(chosen.map { if (it.id == current.id) it.copy(amount = v) else it }) },
@@ -225,7 +215,7 @@ fun StageEffectsPanel(state: MusicPlayerState, file: File?, onClose: () -> Unit)
                         activeTrackColor = Color.White,
                         inactiveTrackColor = Color.White.copy(alpha = 0.25f),
                     ),
-                    modifier = Modifier.weight(0.58f),
+                    modifier = Modifier.weight(0.45f),
                 )
             }
         }

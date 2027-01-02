@@ -21,7 +21,7 @@ float3 glass(float2 p,float3 base,float3 d,float pull){float3 c=tex(p-d.xy*size.
 //@ rain | weather | مطر | Rain
 float r=rainL(q,34.0,1.9,0.10,0.55,1.0)*0.55+rainL(q,55.0,1.5,0.10,0.55,2.0)*0.38+rainL(q,90.0,1.2,0.10,0.6,3.0)*0.25;
 float3 c=tex(p);c=mix(c,float3(lum(c))*float3(0.72,0.82,0.95),0.45*a);return scr(c,float3(0.8,0.9,1.0)*r*(0.35+a));
-//@ storm | weather | عاصفة ورعد | Thunderstorm
+//@ storm | weather | عاصفة ورعد | Storm
 float r=rainL(q,26.0,2.8,0.32,0.75,1.0)*0.6+rainL(q,45.0,2.4,0.32,0.75,2.0)*0.45+rainL(q,80.0,2.0,0.32,0.75,3.0)*0.3;
 float k=floor(T/3.1);float u=fract(T/3.1)*3.1-h1(float2(k,1.0))*1.6;float fl=u>0.0?exp(-u*7.0)+0.6*exp(-abs(u-0.22)*16.0):0.0;
 float3 c=tex(p);c=mix(c,float3(lum(c))*float3(0.45,0.55,0.75),0.75*a);
@@ -52,7 +52,7 @@ float n=fbm(float2(w.x*2.0+T*1.1,w.y*5.0));float3 c=mix(tex(p),float3(0.85,0.90,
 //@ dust | weather | عاصفة رملية | Sandstorm
 float n=fbm(float2(q.x*2.0-T*0.5,q.y*4.0))*0.7+fbm(float2(q.x*5.0-T*1.1,q.y*9.0))*0.4;float3 c=tex(p);c=mix(c,lum(c)*float3(1.15,0.85,0.55),0.6*a);
 c=mix(c,float3(0.80,0.58,0.34),clamp(smoothstep(0.2,0.85,n)*a,0.0,0.88));return c+snowL(rot(q,1.3),40.0,2.5,1.0,2.0)*0.25*a;
-//@ clouds | weather | ظل سحاب | Cloud shadows
+//@ clouds | weather | ظل سحاب | Clouds
 float n=smoothstep(0.38,0.66,fbm(q*1.7+float2(T*0.07,T*0.02)));return tex(p)*mix(1.12,1.0-0.68*a,n);
 //@ wind | weather | نسمة هوا | Breeze
 float n=vn(float2(q.x*3.0-T*1.4,q.y*2.0));float2 o=float2(sin(q.y*9.0+T*2.0+n*4.0),cos(q.x*8.0+T*1.6))*0.006*size.y*n*a*1.6;float3 c=tex(p+o);
@@ -110,7 +110,7 @@ float3 c=tex(p);for(int i=0;i<3;i++){float k=float(i);float2 g=q*(6.0+k*4.0)+k*3
 float3 c=tex(p);float2 g=q*95.0;float2 id=floor(g);float2 f=fract(g)-0.5;float r=h1(id);f-=(h2(id+4.0)-0.5)*0.6;float fall=smoothstep(0.35,0.9,vn(q*3.5+float2(0.0,-T*0.25)));float b=pow(0.5+0.5*sin(T*3.0*(0.5+r)+r*60.0),8.0)*step(0.45,r)*fall;return scr(c,mix(float3(1.0,0.70,0.22),float3(1.0,0.96,0.80),r)*b*smoothstep(0.34,0.06,length(f))*1.4*a);
 //@ stars | particles | نجوم | Stars
 float3 c=tex(p);c=mix(c,c*float3(0.45,0.50,0.75),a);for(int i=0;i<3;i++){float k=float(i);float2 g=q*(14.0+k*12.0)+k*9.0;float2 id=floor(g);float2 f=fract(g)-0.5;float2 r=h2(id+k*5.0);float l=length(f-(r-0.5)*0.7);float b=0.45+0.55*sin(T*(1.0+2.0*r.x)+r.y*40.0);c+=float3(0.9,0.94,1.0)*(smoothstep(0.07,0.0,l)+0.25*smoothstep(0.2,0.0,l))*b*step(0.5,r.y)*smoothstep(1.0,0.35,uv.y)*a;}return c;
-//@ shooting | particles | شهب | Shooting stars
+//@ shooting | particles | شهب | Meteors
 float3 c=tex(p);c=mix(c,c*float3(0.5,0.55,0.8),a);for(int i=0;i<4;i++){float k=float(i);float cy=T*0.38+k*0.27;float u=fract(cy);float2 r=h2(float2(floor(cy),k*3.0));float2 o=float2(r.x*0.7+0.1,r.y*0.45)+float2(-0.55,0.38)*(u*1.5-0.15);float2 d=rot(q-o,0.604);float tail=smoothstep(0.24,0.0,d.x)*step(0.0,d.x);float m=tail*smoothstep(0.0032*tail+0.0006,0.0,abs(d.y))+smoothstep(0.007,0.0,length(d));c+=float3(0.9,0.95,1.0)*m*sin(u*3.1416)*a;}float2 g=q*26.0;float2 sr=h2(floor(g));return c+smoothstep(0.08,0.0,length(fract(g)-0.5-(sr-0.5)*0.7))*step(0.6,sr.y)*0.7*a*smoothstep(1.0,0.3,uv.y);
 //@ hearts | particles | قلوب | Hearts
 float3 c=tex(p);for(int i=0;i<3;i++){float k=float(i);float2 g=q*(4.5+k*2.2);g.y+=T*(0.45+0.1*k);g.x+=k*2.7;float2 id=floor(g);float2 f=fract(g)-0.5;float2 r=h2(id+k*7.0);f-=float2((r.x-0.5)*0.45+sin(T*1.2+r.y*6.3)*0.06,(r.y-0.5)*0.35);f=rot(f,sin(T+r.x*9.0)*0.3);float R=0.15+0.13*r.y;float h=heart(f/R);float m=smoothstep(0.06,-0.02,h)*step(0.4,h1(id+k*2.0));float3 hc=mix(float3(1.0,0.20,0.36),float3(1.0,0.56,0.68),r.x)*(1.0+0.35*smoothstep(0.0,-0.5,h));c=mix(c,hc,m*(0.9-0.18*k)*a);}return c;
@@ -150,7 +150,7 @@ float k=floor(T*9.0);float on=step(0.45,h1(float2(k,3.0)));float b=floor(uv.y*(8
 float2 d=(uv-0.5)*size.y*0.030*a*(0.7+0.3*sin(T*2.0))+float2(0.004*size.x*sin(T*1.3)*a,0.0);return float3(tex(p+d).r,tex(p).g,tex(p-d).b);
 //@ crt | film | تلفزيون قديم | Old TV
 float2 d=uv-0.5;float r2=dot(d,d);float2 u=uv+d*r2*0.28*a;float e=smoothstep(0.0,0.012,min(min(u.x,1.0-u.x),min(u.y,1.0-u.y)));float2 v=u*size;float3 c=float3(tex(v+float2(1.5*a,0.0)).r,tex(v).g,tex(v-float2(1.5*a,0.0)).b);float pw=size.y/400.0;c*=mix(1.0,0.78+0.32*sin(v.y/pw*6.2832),0.7*a);c*=1.0+0.10*a*sin(uv.y*5.0-T*4.0);return c*mix(1.0,e*(1.15-r2*0.9),a);
-//@ bw | film | أبيض وأسود | Black and white
+//@ bw | film | أبيض وأسود | Mono
 float3 c=tex(p);float l=clamp((lum(c)-0.5)*1.22+0.5,0.0,1.0);return mix(c,float3(l),a)+(h1(floor(p/2.0)+floor(T*18.0))-0.5)*0.07*a;
 //@ sepia | film | ذكريات | Memories
 float3 c=mix(tex(p),blur(p,size.y*0.006),0.5*a);float l=lum(c);c=mix(c,l*float3(1.12,0.93,0.68)+float3(0.05,0.03,0.0),0.85*a);return mix(c,float3(0.96,0.88,0.74),smoothstep(0.7,1.9,vig(uv))*0.7*a);
@@ -178,7 +178,7 @@ float r=size.y*0.007*a+1.0;float3 best=tex(p);float bv=9.0;for(int i=0;i<4;i++){
 float3 c=tex(p);float2 g=rot(q,0.5)*85.0;float2 f=fract(g)-0.5;float l=lum(c);float dt=smoothstep(0.06,-0.06,length(f)-sqrt(1.0-l)*0.62);float3 k=floor(c*4.0+0.5)/4.0;k=mix(float3(lum(k)),k,1.5);return mix(c,k*mix(float3(1.12),float3(0.28,0.18,0.42),dt*0.75),a);
 //@ pixel | art | بكسل | Pixels
 float s=max(size.y*0.016*a,1.0);float2 g=floor(p/s);float3 c=tex((g+0.5)*s);c=mix(c,floor(c*7.0+0.5)/7.0,a);float2 f=abs(fract(p/s)-0.5);return c*(1.0-0.16*a*smoothstep(0.40,0.5,max(f.x,f.y)));
-//@ kaleido | art | كلايدوسكوب | Kaleidoscope
+//@ kaleido | art | كلايدوسكوب | Kaleido
 float2 d=p-size*0.5;float l=length(d);float an=atan(d.y,d.x)+T*0.12;float n=6.2832/8.0;an=abs(mod(an,n)-n*0.5)+T*0.05;float2 m=abs(mod(float2(cos(an),sin(an))*l/size+0.5+float2(0.1*sin(T*0.2),0.0),2.0)-1.0);return mix(tex(p),tex((1.0-m)*size),smoothstep(0.0,0.6,a));
 //@ mirror | art | مراية | Mirror
 float2 m=p;if(uv.x>0.5){m.x=size.x-p.x;}return mix(tex(p),tex(m),smoothstep(0.0,0.6,a));
@@ -194,7 +194,7 @@ float d=uv.x*1.1+uv.y*0.8+sin(T*0.5)*0.35+vn(q*5.0)*0.35;float b=pow(0.5+0.5*sin
 float2 g=float2(q.x*5.5,q.y*3.4+T*1.5);float n=fbm(g+float2(0.0,fbm(g*1.6+T)*0.7));float h=(1.0-uv.y)*3.4;float f=clamp(n*1.85-h*0.95+0.12,0.0,1.0);float3 fc=float3(1.0,0.28,0.04)*smoothstep(0.02,0.35,f)+float3(0.2,0.55,0.10)*smoothstep(0.25,0.65,f)+float3(0.1,0.2,0.55)*smoothstep(0.6,1.0,f);float3 c=tex(p);c=mix(c,c*float3(1.12,0.84,0.64),a);return scr(c,fc*a);
 //@ smoke | fantasy | دخان | Smoke
 float2 g=q*2.6+float2(sin(T*0.2)*0.3,T*0.20);float n=fbm(g+fbm(g*1.7+T*0.12)*1.1);float m=smoothstep(0.36,0.78,n)*smoothstep(0.05,0.75,uv.y);return mix(tex(p),mix(float3(0.20,0.21,0.24),float3(0.74,0.75,0.78),n),clamp(m*a,0.0,0.9));
-//@ colorsmoke | fantasy | دخان ألوان | Coloured smoke
+//@ colorsmoke | fantasy | دخان ألوان | Colour smoke
 float2 g=q*2.2+float2(T*0.05,T*0.12);float w=fbm(g*1.5-T*0.10);float n=fbm(g+w*1.3);float3 k=mix(float3(1.0,0.22,0.55),float3(0.22,0.45,1.0),smoothstep(0.3,0.65,w));k=mix(k,float3(1.0,0.72,0.20),smoothstep(0.55,0.8,n));return mix(tex(p),k*(0.55+n*0.7),clamp(smoothstep(0.34,0.75,n)*0.85*a,0.0,0.88));
 //@ galaxy | fantasy | مجرة | Galaxy
 float w=size.x/size.y;float2 d=q-float2(w*0.5,0.38);d=rot(d,0.5)*float2(1.0,1.7);float l=length(d);float an=atan(d.y,d.x)+log(l+0.02)*2.6-T*0.12;float arm=pow(0.5+0.5*sin(an*2.0),2.0)*exp(-l*4.2);float n=fbm(q*7.0+T*0.03);float3 c=tex(p)*(1.0-0.55*a);c=scr(c,(mix(float3(0.45,0.20,1.0),float3(0.20,0.55,1.0),n)*arm*(0.5+n)*1.5+float3(1.0,0.86,0.66)*exp(-l*17.0))*a);float2 g=q*42.0;float2 r=h2(floor(g));return c+smoothstep(0.10,0.0,length(fract(g)-0.5-(r-0.5)*0.7))*step(0.62,r.y)*(0.6+0.4*sin(T*2.0+r.x*30.0))*a;
@@ -202,7 +202,7 @@ float w=size.x/size.y;float2 d=q-float2(w*0.5,0.38);d=rot(d,0.5)*float2(1.0,1.7)
 float3 c=tex(p);float w=size.x/size.y;for(int i=0;i<22;i++){float k=float(i);float u=T*0.55-k*0.055;float2 o=float2(w*(0.5+0.38*sin(u*1.3)),0.45+0.28*sin(u*1.9+0.6));float2 r=h2(float2(k,floor(T*0.55-k*0.055)))-0.5;o+=r*0.055*(k/12.0)+float2(0.0,0.004*k);float l=length(q-o);c+=mix(float3(1.0,0.85,0.45),hue(k*0.05+T*0.1),0.45)*(0.00013*(1.0-k/24.0)/(l*l+0.00006))*smoothstep(0.10,0.0,l)*a;}return clamp(c,0.0,1.0);
 //@ neonframe | fantasy | إطار نيون | Neon frame
 float2 d=abs(q-size/size.y*0.5)-size/size.y*0.5+0.045+0.03;float b=length(max(d,0.0))+min(max(d.x,d.y),0.0)-0.03;float l=abs(b);float fl=0.88+0.12*sin(T*9.0)*step(0.8,vn(float2(T*3.0,1.0)));float3 k=hue(atan(uv.y-0.5,uv.x-0.5)*0.159+T*0.10);return scr(tex(p)*(1.0-0.15*a),(k*(0.0055/(l+0.004))*smoothstep(0.16,0.0,l)+float3(1.0)*smoothstep(0.0045,0.0015,l))*fl*a);
-//@ pulse | fantasy | نبض | Heartbeat zoom
+//@ pulse | fantasy | نبض | Heartbeat
 float u=fract(T*0.95);float b=exp(-u*9.0)+0.6*exp(-abs(u-0.24)*16.0);float3 c=tex(size*0.5+(p-size*0.5)*(1.0-0.075*b*a));return c*(1.0+0.16*b*a)+float3(0.20,0.0,0.03)*b*a*smoothstep(0.5,1.7,vig(uv));
 //@ shake | fantasy | اهتزاز | Camera shake
 float2 o=float2(vn(float2(T*5.0,1.0))-0.5,vn(float2(T*5.0,9.0))-0.5)*size.y*0.035*a;float2 v=size*0.5+rot(p-size*0.5,(vn(float2(T*4.0,5.0))-0.5)*0.05*a)*(1.0-0.06*a);return tex(v+o);
