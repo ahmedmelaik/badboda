@@ -39,14 +39,21 @@ open_stage() { # the mini player is the lowest "Test Song" on the page
 open_stage
 shot STAGE
 sleep 9; shot CLEAN; sleep 3; shot CLEAN2
-for i in 1 2 3; do adb shell input tap 540 900; sleep 1.2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1; grep -q 'content-desc="Look"' u.xml && break; done
+# paused, the buttons stay on the page and the page holds still
+adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 tap Look 990 200; sleep 2; shot STYLE
-tap "نستعليق" 700 1560; sleep 2; shot FONT
-tap Video 560 1330; sleep 5; shot PICKER
-adb shell input tap 180 900; sleep 3; tap "Add"; tap "Done"; sleep 5; shot VIDEO
-tap Close 1000 1090; sleep 8; shot VIDEOCLEAN
-adb shell input tap 540 900; sleep 1; tap Lyrics 850 200; sleep 2; shot EDITOR
-adb shell input swipe 500 900 500 901 50; tap "Time the lyrics"; sleep 2
+adb shell input swipe 800 1600 200 1600 300; sleep 1; tap "نستعليق"; sleep 2; shot FONT
+tap Video; sleep 6; shot PICKER
+adb shell input tap 180 1000; sleep 3; tap "Add"; tap "Done"; sleep 6; shot VIDEO
+adb shell input swipe 540 2000 540 1400 300; sleep 1; shot STYLE2
+tap Close; sleep 1; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 9; shot VIDEOCLEAN
+adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
+adb shell cmd locale set-app-locales $PKG --locales ar; sleep 6
+shot ARABIC
+open_stage; sleep 1; tap "الشكل"; sleep 2; shot ARSTYLE
+tap "إغلاق"; sleep 1; tap "الكلمات"; sleep 2; tap "توقيت الكلمات"; sleep 3
+for i in 1 2 3 4 5; do adb shell input tap 540 2100; sleep 0.4; done
+shot SYNC
 echo "FOCUS $(adb shell dumpsys activity activities | grep topResumedActivity | head -1)"
 adb logcat -d > logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 logcat.txt | head -60
