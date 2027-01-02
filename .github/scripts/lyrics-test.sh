@@ -41,19 +41,20 @@ shot STAGE
 sleep 9; shot CLEAN; sleep 3; shot CLEAN2
 # paused, the buttons stay on the page and the page holds still
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
-tap Look 990 200; sleep 2; shot STYLE
-adb shell input swipe 800 1600 200 1600 300; sleep 1; tap "نستعليق"; sleep 2; shot FONT
-tap Video; sleep 6; shot PICKER
-adb shell input tap 180 1580; sleep 3; tap "Add"; tap "Done"; sleep 6; shot VIDEO
-adb shell input swipe 540 2000 540 1400 300; sleep 1; shot STYLE2
-tap Close; sleep 1; adb shell input tap 540 900; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 9; shot VIDEOCLEAN
+pick() { tap "$1"; sleep 1; }
+tap Effects; sleep 3; shot FXALL
+tap Weather; sleep 2; shot FXWEATHER
+pick Rain; sleep 2; shot RAIN
+pick Fog; sleep 2; shot RAINFOG
+tap None; sleep 1; tap "Light and shadow"; sleep 2; pick "Sun rays"; sleep 1; shot SUN
+adb shell input swipe 900 1500 150 1500 300; sleep 1; tap Particles; sleep 2; tap None; sleep 1; pick Hearts; shot HEARTS
+tap Close; sleep 1; adb shell input tap 540 900; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 8; shot HEARTSCLEAN
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
+tap Look; sleep 2; tap Video; sleep 6; adb shell input tap 180 1580; sleep 8; tap Close; sleep 2; shot VIDEOFX
 adb shell cmd locale set-app-locales $PKG --locales ar; sleep 6
-shot ARABIC
-open_stage; sleep 1; tap "الشكل"; sleep 2; shot ARSTYLE
-tap "إغلاق"; sleep 1; tap "الكلمات"; sleep 2; tap "توقيت الكلمات"; sleep 3
-for i in 1 2 3 4 5; do adb shell input tap 540 2100; sleep 0.4; done
-shot SYNC
+open_stage; sleep 1; tap "التأثيرات"; sleep 3; shot ARFX
+tap "إغلاق"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; shot ARMUSIC
+tap "إعدادات الموسيقى"; sleep 2; shot ARSETTINGS
 echo "FOCUS $(adb shell dumpsys activity activities | grep topResumedActivity | head -1)"
 adb logcat -d > logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime" -A12 logcat.txt | head -60

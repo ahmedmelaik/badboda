@@ -59,8 +59,7 @@ private data class FeaturePage(
 )
 
 private val featurePages = listOf(
-    FeaturePage(AppIcons.Player, listOf(AppIcons.MusicNote, AppIcons.Video), R.string.onboarding_welcome_title, R.string.onboarding_welcome_desc),
-    FeaturePage(AppIcons.Folder, listOf(AppIcons.Video, AppIcons.Playlist), R.string.onboarding_videos_title, R.string.onboarding_videos_desc),
+    FeaturePage(AppIcons.Player, listOf(AppIcons.MusicNote, AppIcons.MusicFavorite), R.string.onboarding_welcome_title, R.string.onboarding_welcome_desc),
     FeaturePage(AppIcons.Music, listOf(AppIcons.MusicFavorite, AppIcons.MusicQueue), R.string.onboarding_music_title, R.string.onboarding_music_desc),
     FeaturePage(AppIcons.Appearance, listOf(AppIcons.MusicPlaying, AppIcons.Appearance), R.string.onboarding_themes_title, R.string.onboarding_themes_desc),
 )

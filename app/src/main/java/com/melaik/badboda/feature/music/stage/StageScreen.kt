@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +81,7 @@ import com.melaik.badboda.feature.music.formatMusicTime
 import com.melaik.badboda.feature.music.rememberMusicPlayerState
 import kotlinx.coroutines.delay
 
-private enum class StagePanel { NONE, STYLE, EDITOR }
+private enum class StagePanel { NONE, STYLE, EFFECTS, EDITOR }
 
 /** Now Playing as a lyric video: a picture or video fills the page and the words appear as they are sung. */
 @Composable
@@ -122,6 +124,20 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
         }
     }
 
+    // the time of the picture: 30 steps a second are enough for it, and spare the battery
+    val clock = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        var start = 0L
+        var last = 0L
+        while (true) withFrameNanos { now ->
+            if (start == 0L) start = now
+            if (now - last >= 30_000_000L) {
+                last = now
+                clock.floatValue = (now - start) / 1e9f
+            }
+        }
+    }
+
     val version by LyricsRepository.changes.collectAsState()
     val lyrics by produceState<LyricsResult>(LyricsResult.Loading, state.mediaId, version) {
         value = LyricsResult.Loading
@@ -130,11 +146,12 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     }
     val lines = remember(lyrics) { (lyrics as? LyricsResult.Found)?.lyrics?.lines().orEmpty() }
 
-    BackHandler(enabled = panel == StagePanel.STYLE) { panel = StagePanel.NONE }
+    val choosing = panel == StagePanel.STYLE || panel == StagePanel.EFFECTS
+    BackHandler(enabled = choosing) { panel = StagePanel.NONE }
 
     // the lyrics step out of the way of the buttons and the style panel
     val targetY = when {
-        panel == StagePanel.STYLE -> 0.24f
+        choosing -> 0.24f
         controls -> style.y.coerceAtMost(0.58f)
         else -> style.y
     }
@@ -145,10 +162,17 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) {
-            if (panel == StagePanel.STYLE) panel = StagePanel.NONE else controls = !controls
+            if (choosing) panel = StagePanel.NONE else controls = !controls
         },
     ) {
-        StageBackground(state, file, style.dim, lyricsY = { lyricsY })
+        StageBackground(
+            state = state,
+            file = file,
+            dim = style.dim,
+            effects = song?.effects ?: style.effects,
+            clock = { clock.floatValue },
+            lyricsY = { lyricsY },
+        )
 
         StageLyrics(
             lines = lines,
@@ -179,6 +203,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
                 onNavigateUp = onNavigateUp,
                 onEdit = { panel = StagePanel.EDITOR },
                 onStyle = { panel = StagePanel.STYLE },
+                onEffects = { panel = StagePanel.EFFECTS },
             )
         }
         AnimatedVisibility(
@@ -199,6 +224,14 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             StageStylePanel(mediaId = state.mediaId, onClose = { panel = StagePanel.NONE })
+        }
+        AnimatedVisibility(
+            visible = panel == StagePanel.EFFECTS,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            StageEffectsPanel(state = state, file = file, onClose = { panel = StagePanel.NONE })
         }
         val current = state.currentSong
         if (panel == StagePanel.EDITOR && current != null) {
@@ -230,7 +263,7 @@ private fun NoLyrics(result: LyricsResult, onWrite: () -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdit: () -> Unit, onStyle: () -> Unit) {
+private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdit: () -> Unit, onStyle: () -> Unit, onEffects: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -254,6 +287,7 @@ private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdi
             )
         }
         if (!state.isRadio) StageButton(Icons.Rounded.Lyrics, R.string.stage_edit_lyrics, onClick = onEdit)
+        StageButton(Icons.Rounded.AutoAwesome, R.string.stage_effects, onClick = onEffects)
         StageButton(Icons.Rounded.Palette, R.string.stage_style, onClick = onStyle)
     }
 }

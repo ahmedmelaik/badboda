@@ -2,15 +2,10 @@ package com.melaik.badboda
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
-import com.melaik.badboda.core.common.launchSafely
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -34,8 +29,6 @@ import com.melaik.badboda.core.ui.theme.isDark
 import com.melaik.badboda.feature.backup.BackupManager
 import com.melaik.badboda.feature.music.widget.MusicWidget
 import com.melaik.badboda.feature.onboarding.OnboardingScreen
-import com.melaik.badboda.library.Video
-import com.melaik.badboda.player.PlayerActivity
 import com.melaik.badboda.settings.AppSettings
 import com.melaik.badboda.shell.AppShell
 import com.melaik.badboda.ui.SplashMotion
@@ -80,9 +73,6 @@ class MainActivity : FragmentActivity() {
             }
             LaunchedEffect(style) { iconStyle = style }
             var showSplash by rememberSaveable { mutableStateOf(coldStart) }
-            val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                uri?.let { playUri(it) }
-            }
             Box(Modifier.fillMaxSize()) {
             BadbodaPlayerTheme(style = style, spaceBackground = true) {
                 Surface(
@@ -119,11 +109,7 @@ class MainActivity : FragmentActivity() {
                                 },
                             )
                         } else {
-                            AppShell(
-                                onPlayVideos = ::play,
-                                onPlayUri = ::playUri,
-                                onPickFile = { pickFile.launchSafely(this@MainActivity, arrayOf("video/*")) },
-                            )
+                            AppShell()
                         }
                     }
                 }
@@ -141,33 +127,5 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         // change the launcher icon when leaving the app, so the switch doesn't close it
         iconStyle?.let { ThemeIcon.apply(this, it) }
-    }
-
-    private fun play(list: List<Video>, index: Int) {
-        startActivity(PlayerActivity.intent(this, list, index).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-
-    private fun playUri(uri: Uri) {
-        // a video from the library (e.g. "continue watching"): play it with the rest of its
-        // folder, in the folder's order, so the next one follows when it ends
-        val all = com.melaik.badboda.library.VideoLibrary.cached()
-        val video = all?.firstOrNull { it.uri == uri }
-        if (all != null && video != null) {
-            val s = AppSettings.current
-            val folder = com.melaik.badboda.library.sortVideos(
-                this, all.filter { it.folderPath == video.folderPath }, s.sort, s.sortAscending,
-            )
-            val index = folder.indexOfFirst { it.uri == uri }
-            if (index >= 0) {
-                play(folder, index)
-                return
-            }
-        }
-        startActivity(
-            Intent(this, PlayerActivity::class.java)
-                .setAction(Intent.ACTION_VIEW)
-                .setData(uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-        )
     }
 }

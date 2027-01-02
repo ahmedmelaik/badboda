@@ -79,23 +79,18 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.icons)
     implementation(libs.media3.exoplayer)
-    implementation(libs.media3.hls)
-    implementation(libs.media3.dash)
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
     implementation(libs.coil.compose)
     implementation(libs.coil.video)
     implementation(libs.coroutines)
     implementation(libs.coil.network)
-    implementation(libs.media3.transformer)
     implementation(libs.compose.google.fonts)
-    implementation(libs.libvlc)
     // FFmpeg audio decoders (DTS, TrueHD, AC3...), built in CI from Media3 + LGPL FFmpeg
     implementation(libs.media3.decoder)
     if (file("libs/media3-decoder-ffmpeg.aar").exists()) {
         implementation(files("libs/media3-decoder-ffmpeg.aar"))
     }
-    implementation(libs.media3.effect)
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
     implementation(libs.serialization.json)

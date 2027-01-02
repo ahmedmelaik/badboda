@@ -9,11 +9,6 @@ import android.view.TextureView
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -52,7 +47,15 @@ import kotlinx.coroutines.withContext
 
 /** The picture, video or cover filling the whole page, darkened behind the lyrics. */
 @Composable
-fun StageBackground(state: MusicPlayerState, file: File?, dim: Float, lyricsY: () -> Float, modifier: Modifier = Modifier) {
+fun StageBackground(
+    state: MusicPlayerState,
+    file: File?,
+    dim: Float,
+    effects: List<EffectChoice>,
+    clock: () -> Float,
+    lyricsY: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier
             .fillMaxSize()
@@ -73,24 +76,21 @@ fun StageBackground(state: MusicPlayerState, file: File?, dim: Float, lyricsY: (
                 )
             },
     ) {
-        if (file != null && StageStore.isVideo(file)) {
-            LoopingVideo(file, playing = state.isPlaying, modifier = Modifier.fillMaxSize())
-        } else {
-            StillBackground(state, file)
+        Box(Modifier.fillMaxSize().stageEffects(effects, clock)) {
+            if (file != null && StageStore.isVideo(file)) {
+                LoopingVideo(file, playing = state.isPlaying, modifier = Modifier.fillMaxSize())
+            } else {
+                StillBackground(state, file, clock)
+            }
         }
     }
 }
 
 @Composable
-private fun StillBackground(state: MusicPlayerState, file: File?) {
+private fun StillBackground(state: MusicPlayerState, file: File?, clock: () -> Float) {
     // a very slow push-in, so a still picture feels like film
-    val zoom by rememberInfiniteTransition(label = "stage_zoom").animateFloat(
-        initialValue = 1f,
-        targetValue = 1.1f,
-        animationSpec = infiniteRepeatable(tween(22_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "stage_zoom_value",
-    )
     val moving = Modifier.fillMaxSize().graphicsLayer {
+        val zoom = 1.05f - 0.05f * kotlin.math.cos(clock() * 0.14f)
         scaleX = zoom
         scaleY = zoom
     }
@@ -117,7 +117,7 @@ private fun StillBackground(state: MusicPlayerState, file: File?) {
 }
 
 /** The cover at the size stored in the song file; the library's own small copy when there is none. */
-private suspend fun bigCover(context: Context, song: Song): ImageBitmap? {
+internal suspend fun bigCover(context: Context, song: Song): ImageBitmap? {
     val embedded = withContext(Dispatchers.IO) {
         runCatching {
             val retriever = MediaMetadataRetriever()

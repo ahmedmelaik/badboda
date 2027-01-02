@@ -20,9 +20,6 @@ object MusicQueueRoute : NavKey
 object MusicSettingsRoute : NavKey
 
 @Serializable
-object MusicRadioRoute : NavKey
-
-@Serializable
 data class MusicTagEditorRoute(val songId: Long) : NavKey
 
 @Serializable
@@ -48,15 +45,10 @@ fun EntryProviderScope<NavKey>.musicNavGraph(backStack: NavBackStack<NavKey>) {
                 onOpenCollection = { kind, key, title ->
                     backStack.add(MusicCollectionRoute(kind = kind, key = key, title = title))
                 },
-                onOpenSettings = { backStack.add(MusicSettingsRoute) },
-                onOpenRadio = { backStack.add(MusicRadioRoute) },
+                onOpenSettings = { backStack.add(com.melaik.badboda.shell.SettingsRoute) },
                 onOpenStats = { backStack.add(com.melaik.badboda.feature.stats.StatsRoute) },
             )
         }
-    }
-
-    entry<MusicRadioRoute> {
-        RadioScreen(onNavigateUp = navigateUp, onOpenNowPlaying = openNowPlaying)
     }
 
     entry<com.melaik.badboda.feature.stats.StatsRoute> {

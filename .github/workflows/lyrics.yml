@@ -81,7 +81,7 @@ jobs:
           gh release download boda-lyrics -R ${{ github.repository }} -p "*-x86_64.apk" -O app.apk
           pip install -q pillow mutagen
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          ffmpeg -loglevel error -f lavfi -i "gradients=s=1200x1200:c0=0xE8784A:c1=0x1E3A5E:x0=0:y0=0:x1=1200:y1=1200" -frames:v 1 cover.png
+          ffmpeg -loglevel error -f lavfi -i "mandelbrot=s=1200x1200:start_scale=0.9:start_x=-0.75" -frames:v 1 cover.png
           ffmpeg -loglevel error -f lavfi -i "sine=frequency=300" -i cover.png -t 300 -map 0:a -map 1:v -c:a libmp3lame -c:v mjpeg \
             -disposition:v attached_pic -id3v2_version 3 -metadata title="Test Song" -metadata artist="Boda" test-song.mp3
           python3 -c "from mutagen.id3 import ID3,USLT; t=ID3('test-song.mp3'); t.add(USLT(encoding=1,lang='ara',desc='',text=open('.github/scripts/lyrics-test.lrc',encoding='utf8').read())); t.save(v2_version=3)"

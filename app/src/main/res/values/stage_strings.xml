@@ -43,4 +43,17 @@
     <string name="stage_tap_line">Tap for the line</string>
     <string name="stage_redo_line">Redo line</string>
     <string name="stage_restart">Start over</string>
+    <string name="stage_effects">Effects</string>
+    <string name="stage_no_effects">None</string>
+    <string name="stage_strength">Strength: %1$s</string>
+    <string name="stage_effects_old">Effects need Android 13 or newer.</string>
+    <string name="stage_effects_full">Up to 3 effects together. Remove one first.</string>
+    <string name="stage_cat_all">All</string>
+    <string name="stage_cat_weather">Weather</string>
+    <string name="stage_cat_light">Light and shadow</string>
+    <string name="stage_cat_particles">Particles</string>
+    <string name="stage_cat_water">Water and ice</string>
+    <string name="stage_cat_film">Film</string>
+    <string name="stage_cat_art">Art</string>
+    <string name="stage_cat_fantasy">Fantasy</string>
 </resources>

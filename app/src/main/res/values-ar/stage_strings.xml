@@ -43,4 +43,17 @@
     <string name="stage_tap_line">اضغط مع السطر</string>
     <string name="stage_redo_line">إعادة السطر</string>
     <string name="stage_restart">من البداية</string>
+    <string name="stage_effects">التأثيرات</string>
+    <string name="stage_no_effects">بدون</string>
+    <string name="stage_strength">القوة: %1$s</string>
+    <string name="stage_effects_old">التأثيرات تحتاج أندرويد 13 أو أحدث.</string>
+    <string name="stage_effects_full">الحد 3 تأثيرات معًا. أزل واحدًا أولًا.</string>
+    <string name="stage_cat_all">الكل</string>
+    <string name="stage_cat_weather">الطقس</string>
+    <string name="stage_cat_light">ضوء وظل</string>
+    <string name="stage_cat_particles">جزيئات</string>
+    <string name="stage_cat_water">ماء وثلج</string>
+    <string name="stage_cat_film">أفلام</string>
+    <string name="stage_cat_art">فني</string>
+    <string name="stage_cat_fantasy">خيال</string>
 </resources>

@@ -55,7 +55,7 @@ private data class MixCard(
 )
 
 @Composable
-fun SmartMixesRow(songs: List<Song>, onOpenRadio: () -> Unit, onOpenStats: () -> Unit) {
+fun SmartMixesRow(songs: List<Song>, onOpenStats: () -> Unit) {
     val context = LocalContext.current
     val counts by MusicStore.playCounts.collectAsState()
     val lastPlayed by MusicStore.lastPlayed.collectAsState()
@@ -80,12 +80,6 @@ fun SmartMixesRow(songs: List<Song>, onOpenRadio: () -> Unit, onOpenStats: () ->
             subtitle = stringResource(CoreR.string.badboda_mix_forgotten_desc),
             icon = AppIcons.History,
             onClick = { BadbodaMusic.playSongs(context, notHeardLately(songs, lastPlayed)) },
-        ),
-        MixCard(
-            title = stringResource(CoreR.string.badboda_radio),
-            subtitle = stringResource(CoreR.string.badboda_radio_desc),
-            icon = AppIcons.Audio,
-            onClick = onOpenRadio,
         ),
         MixCard(
             title = stringResource(CoreR.string.badboda_stats),

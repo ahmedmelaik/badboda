@@ -72,10 +72,9 @@ object MusicLibrary {
     }
 
     fun visible(songs: List<Song>): List<Song> =
-        remembered("visible", listOf(songs, MusicStore.excludedFolders.value, MusicStore.audiobookFolders.value)) {
+        remembered("visible", listOf(songs, MusicStore.excludedFolders.value)) {
             songs.filterNot {
-                it.folderPath.isNotEmpty() &&
-                    (MusicStore.isExcluded(it.folderPath) || MusicStore.isAudiobookFolder(it.folderPath))
+                it.folderPath.isNotEmpty() && MusicStore.isExcluded(it.folderPath)
             }
         }
 

@@ -51,7 +51,6 @@ fun MusicSettingsScreen(onNavigateUp: () -> Unit) {
     var allSongs by remember { mutableStateOf(MusicLibrary.allCachedSongs()) }
     LaunchedEffect(Unit) { allSongs = MusicLibrary.loadSongs(context) }
     val excluded by MusicStore.excludedFolders.collectAsState()
-    val books by MusicStore.audiobookFolders.collectAsState()
     val folders = remember(allSongs) { MusicLibrary.folders(allSongs) }
     val bottomPadding = LocalNavigationBottomPadding.current
 
@@ -191,8 +190,7 @@ fun MusicSettingsScreen(onNavigateUp: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(CoreR.string.badboda_music_folders_desc) + "\n" +
-                        stringResource(R.string.music_audiobook_hint),
+                    text = stringResource(CoreR.string.badboda_music_folders_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -235,15 +233,6 @@ fun MusicSettingsScreen(onNavigateUp: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val isBook = folder.key in books
-                FilterChip(
-                    selected = isBook,
-                    onClick = { MusicStore.setAudiobookFolder(folder.key, !isBook) },
-                    label = { Text(stringResource(CoreR.string.badboda_audiobooks)) },
-                    leadingIcon = {
-                        Icon(AppIcons.Audiobook, contentDescription = null, modifier = Modifier.size(16.dp))
-                    },
-                )
                 Switch(
                     checked = !isExcluded,
                     onCheckedChange = { MusicStore.setFolderExcluded(folder.key, !it) },

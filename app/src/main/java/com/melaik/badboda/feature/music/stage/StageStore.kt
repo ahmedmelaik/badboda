@@ -17,6 +17,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+/** One effect on the picture, from 0 to 1. */
+@Serializable
+data class EffectChoice(val id: String, val amount: Float = 0.75f)
+
 /** How the lyrics are written; the same for every song. */
 @Serializable
 data class StageStyle(
@@ -29,6 +33,8 @@ data class StageStyle(
     val dim: Float = 0.55f,
     /** Background for songs that don't have their own; null = the song's cover. */
     val background: String? = null,
+    /** Effects for songs that don't have their own. */
+    val effects: List<EffectChoice> = emptyList(),
 )
 
 /** What one song changes. */
@@ -38,6 +44,8 @@ data class SongStage(
     val background: String? = null,
     /** Positive = the lyrics come later. */
     val offsetMs: Long = 0,
+    /** null = the effects chosen for every song. */
+    val effects: List<EffectChoice>? = null,
 )
 
 enum class StageFont(val id: String, val label: String, val res: Int, val scale: Float = 1f) {

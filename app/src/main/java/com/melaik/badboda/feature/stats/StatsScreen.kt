@@ -70,7 +70,6 @@ fun StatsScreen(onNavigateUp: () -> Unit) {
             .mapNotNull { (id, count) -> songs[id]?.let { "${it.title} — ${it.artist}" to count } }
             .take(5)
     }
-    val videoColor = MaterialTheme.colorScheme.primary
     val musicColor = MaterialTheme.colorScheme.tertiary
     val bottomPadding = LocalNavigationBottomPadding.current
 
@@ -92,14 +91,6 @@ fun StatsScreen(onNavigateUp: () -> Unit) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile(
-                    icon = AppIcons.Video,
-                    color = videoColor,
-                    title = stringResource(R.string.badboda_stats_watching),
-                    week = formatTime(summary.weekVideoMs),
-                    total = formatTime(summary.videoTotalMs),
-                    modifier = Modifier.weight(1f),
-                )
-                StatTile(
                     icon = AppIcons.Music,
                     color = musicColor,
                     title = stringResource(R.string.badboda_stats_listening),
@@ -112,7 +103,7 @@ fun StatsScreen(onNavigateUp: () -> Unit) {
         item {
             Card {
                 Text(stringResource(R.string.badboda_stats_last7), style = MaterialTheme.typography.titleMedium)
-                val max = summary.days.maxOf { it.videoMs + it.musicMs }.coerceAtLeast(60_000L)
+                val max = summary.days.maxOf { it.musicMs }.coerceAtLeast(60_000L)
                 val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                 Canvas(modifier = Modifier.fillMaxWidth().height(140.dp).padding(top = 12.dp)) {
                     val n = summary.days.size
@@ -121,18 +112,9 @@ fun StatsScreen(onNavigateUp: () -> Unit) {
                     summary.days.forEachIndexed { i, day ->
                         val x = i * slot + (slot - barW) / 2
                         drawRoundRect(track, Offset(x, 0f), Size(barW, size.height), CornerRadius(barW / 2))
-                        val vh = size.height * day.videoMs / max
                         val mh = size.height * day.musicMs / max
                         if (mh > 0) {
                             drawRoundRect(musicColor, Offset(x, size.height - mh), Size(barW, mh), CornerRadius(barW / 2))
-                        }
-                        if (vh > 0) {
-                            drawRoundRect(
-                                videoColor,
-                                Offset(x, size.height - mh - vh),
-                                Size(barW, vh),
-                                CornerRadius(barW / 2),
-                            )
                         }
                     }
                 }
@@ -152,7 +134,6 @@ fun StatsScreen(onNavigateUp: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.padding(top = 8.dp),
                 ) {
-                    Legend(videoColor, stringResource(R.string.badboda_stats_watching))
                     Legend(musicColor, stringResource(R.string.badboda_stats_listening))
                 }
             }

@@ -50,7 +50,7 @@ import com.melaik.badboda.R
 import com.melaik.badboda.core.ui.designsystem.AppIcons
 import kotlinx.coroutines.launch
 
-private val PanelColor = Color(0xF2151A18)
+internal val PanelColor = Color(0xF2151A18)
 private val inkColors = listOf(0xFFFFF4E4, 0xFFFFFFFF, 0xFFFFD166, 0xFFFFB3C6, 0xFFA8E6CF, 0xFF9AD1FF, 0xFFFF7B6B)
 
 /** Background, font, colour, size and place of the lyrics; every change shows at once behind the panel. */
@@ -190,7 +190,7 @@ fun StageStylePanel(mediaId: String?, onClose: () -> Unit) {
 }
 
 @Composable
-private fun Heading(label: Int) {
+internal fun Heading(label: Int) {
     Text(stringResource(label), color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
 }
 
