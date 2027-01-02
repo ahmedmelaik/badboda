@@ -57,4 +57,15 @@
     <string name="stage_cat_fantasy">Fantasy</string>
     <string name="stage_watermark">Watermark</string>
     <string name="stage_watermark_hint">Leave empty to hide it</string>
+    <string name="stage_part">Part</string>
+    <string name="stage_part_title">Play a part of the song</string>
+    <string name="stage_part_all">Whole song</string>
+    <string name="stage_part_only">Only this part</string>
+    <string name="stage_part_from">From</string>
+    <string name="stage_part_to">To</string>
+    <string name="stage_part_here">Now</string>
+    <string name="stage_part_here_help">“Now” takes the time the song has reached.</string>
+    <string name="stage_part_end">When the part ends</string>
+    <string name="stage_part_loop">Repeat it</string>
+    <string name="stage_part_next">Next song</string>
 </resources>

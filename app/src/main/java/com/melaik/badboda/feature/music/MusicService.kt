@@ -17,6 +17,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.melaik.badboda.feature.music.widget.MusicWidget
 import com.melaik.badboda.feature.music.widget.WidgetNowPlaying
+import com.melaik.badboda.feature.music.stage.SongStage
+import com.melaik.badboda.feature.music.stage.StageStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -96,6 +98,7 @@ class MusicService : MediaSessionService() {
                     saveQueue()
                     itemListenedMs = 0L
                     itemCounted = false
+                    StageStore.partOf(mediaItem?.mediaId)?.let { player.seekTo(it.partFrom) }
                     if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                         fadeInStartedAt = SystemClock.elapsedRealtime()
                     } else {
@@ -163,6 +166,15 @@ class MusicService : MediaSessionService() {
         scope.launch {
             SleepTimer.current.collect { state -> onSleepTimer(state) }
         }
+        // songs set to play only from one time to another
+        StageStore.init(this)
+        scope.launch {
+            while (true) {
+                val part = if (player.isPlaying) StageStore.partOf(player.currentMediaItem?.mediaId) else null
+                if (part != null) keepInPart(player, part)
+                delay(if (part != null) 50L else 300L)
+            }
+        }
         // listening stats, play counts and crossfade
         scope.launch {
             var pendingStatsMs = 0L
@@ -201,6 +213,20 @@ class MusicService : MediaSessionService() {
             }
         }
         updateWidget()
+    }
+
+    private fun keepInPart(player: ExoPlayer, part: SongStage) {
+        val position = player.currentPosition
+        when {
+            position < part.partFrom - 250 -> player.seekTo(part.partFrom)
+            position < part.partTo -> Unit
+            part.partLoop || player.repeatMode == Player.REPEAT_MODE_ONE -> player.seekTo(part.partFrom)
+            player.hasNextMediaItem() -> player.seekToNextMediaItem()
+            else -> {
+                player.pause()
+                player.seekTo(part.partFrom)
+            }
+        }
     }
 
     private var errorsInARow = 0

@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,6 +184,10 @@ private fun SyncStep(song: Song, state: MusicPlayerState, lines: List<List<Strin
         times = emptyList()
         state.seekTo(0L)
         state.controller?.play()
+    }
+    DisposableEffect(Unit) {
+        StageStore.partSuspended = true
+        onDispose { StageStore.partSuspended = false }
     }
     LaunchedEffect(byWord) { restart() }
 

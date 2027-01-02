@@ -50,7 +50,15 @@ data class SongStage(
     val offsetMs: Long = 0,
     /** null = the effects chosen for every song. */
     val effects: List<EffectChoice>? = null,
-)
+    /** Plays only the part between [partFrom] and [partTo]. */
+    val partOn: Boolean = false,
+    val partFrom: Long = 0,
+    val partTo: Long = 0,
+    /** At the end of the part: true = play it again, false = go on to the next song. */
+    val partLoop: Boolean = true,
+) {
+    val hasPart: Boolean get() = partOn && partTo > partFrom
+}
 
 enum class StageFont(val id: String, val label: String, val res: Int, val scale: Float = 1f) {
     RUQAA("ruqaa", "رقعة", R.font.stage_ruqaa),
@@ -76,6 +84,14 @@ object StageStore {
 
     private val songsState = MutableStateFlow<Map<String, SongStage>>(emptyMap())
     val songs: StateFlow<Map<String, SongStage>> = songsState.asStateFlow()
+
+    /** Set while the lyrics are being timed: that needs the whole song. */
+    @Volatile
+    var partSuspended = false
+
+    /** The part of this song to play, or null for all of it. */
+    fun partOf(mediaId: String?): SongStage? =
+        if (partSuspended) null else mediaId?.let { songsState.value[it] }?.takeIf { it.hasPart }
 
     private val customFontState = MutableStateFlow<FontFamily?>(null)
 

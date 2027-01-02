@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Icon
@@ -98,7 +99,7 @@ import com.melaik.badboda.feature.music.formatMusicTime
 import com.melaik.badboda.feature.music.rememberMusicPlayerState
 import kotlinx.coroutines.delay
 
-private enum class StagePanel { NONE, STYLE, EFFECTS, EDITOR }
+private enum class StagePanel { NONE, STYLE, EFFECTS, PART, EDITOR }
 
 /** Now Playing as a lyric video: a picture or video fills the page and the words appear as they are sung. */
 @Composable
@@ -163,7 +164,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     }
     val lines = remember(lyrics) { (lyrics as? LyricsResult.Found)?.lyrics?.lines().orEmpty() }
 
-    val choosing = panel == StagePanel.STYLE || panel == StagePanel.EFFECTS
+    val choosing = panel == StagePanel.STYLE || panel == StagePanel.EFFECTS || panel == StagePanel.PART
     BackHandler(enabled = choosing) { panel = StagePanel.NONE }
 
     // the lyrics follow the finger; the new place is saved when it lifts
@@ -269,7 +270,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
         ) {
             // player buttons and the time bar run left to right in every language
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                StageControls(state, onOpenQueue) { touches++ }
+                StageControls(state, song?.takeIf { it.hasPart }, { panel = StagePanel.PART }, onOpenQueue) { touches++ }
             }
         }
         AnimatedVisibility(
@@ -287,6 +288,14 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             StageEffectsPanel(state = state, file = file, onClose = { panel = StagePanel.NONE })
+        }
+        AnimatedVisibility(
+            visible = panel == StagePanel.PART,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            StagePartPanel(state = state, position = { position.longValue + offset }, onClose = { panel = StagePanel.NONE })
         }
         val current = state.currentSong
         if (panel == StagePanel.EDITOR && current != null) {
@@ -389,7 +398,13 @@ private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdi
 }
 
 @Composable
-private fun StageControls(state: MusicPlayerState, onOpenQueue: () -> Unit, onTouch: () -> Unit) {
+private fun StageControls(
+    state: MusicPlayerState,
+    part: SongStage?,
+    onPart: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onTouch: () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth().navigationBarsPadding()
             // the last strip of the page belongs to the watermark
@@ -406,7 +421,10 @@ private fun StageControls(state: MusicPlayerState, onOpenQueue: () -> Unit, onTo
                 onTouch()
             },
             onValueChangeFinished = {
-                dragging?.let { state.seekTo((it * duration).toLong()) }
+                dragging?.let { 
+                    val to = (it * duration).toLong()
+                    state.seekTo(if (part == null) to else to.coerceIn(part.partFrom, (part.partTo - 300).coerceAtLeast(part.partFrom)))
+                }
                 dragging = null
                 onTouch()
             },
@@ -417,8 +435,26 @@ private fun StageControls(state: MusicPlayerState, onOpenQueue: () -> Unit, onTo
             ),
             modifier = Modifier.widthIn(max = 640.dp),
         )
-        Row(Modifier.widthIn(max = 640.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.widthIn(max = 640.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(formatMusicTime((value * duration).toLong()), color = Color.White, fontSize = 13.sp)
+            if (!state.isRadio && state.durationMs > 0) {
+                Row(
+                    Modifier.clip(CircleShape)
+                        .background(if (part != null) Color.White else Color.White.copy(alpha = 0.16f))
+                        .clickable(onClick = onPart)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val ink = if (part != null) Color.Black else Color.White
+                    Icon(Icons.Rounded.ContentCut, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+                    Text(
+                        if (part != null) partTime(part.partFrom) + " – " + partTime(part.partTo) else stringResource(R.string.stage_part),
+                        color = ink,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
             Text(formatMusicTime(state.durationMs), color = Color.White, fontSize = 13.sp)
         }
         Row(
