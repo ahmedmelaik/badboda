@@ -84,6 +84,7 @@ tap "[^\"]*٫٥[^\"]*" 400 1800; sleep 1; shot SHIFTED; tap "إغلاق"; sleep 
  tap "التأثيرات"; sleep 3; shot ARFX
 tap "إغلاق"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; shot ARMUSIC
 tap "إعدادات الموسيقى"; sleep 2; shot ARSETTINGS
+adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd locale set-app-locales $PKG --locales en; sleep 5
 open_stage; sleep 1; viz
 for i in 1 2 3 4 5; do adb shell input swipe 540 2150 540 1600 500; sleep 2; echo "AT VZ$i"; shot VZ$i; done

@@ -587,7 +587,7 @@ private fun StageControls(
                 ) {
                     SmallChip(
                         Icons.Rounded.ContentCut,
-                        if (part != null) partTime(part.partFrom) + " – " + partTime(part.partTo) else stringResource(R.string.stage_part),
+                        if (part != null) partTime(part.partFrom) + "\u200E – \u200E" + partTime(part.partTo) else stringResource(R.string.stage_part),
                         on = part != null,
                         onClick = onPart,
                     )
