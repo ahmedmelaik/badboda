@@ -93,7 +93,9 @@ private fun StageLine(
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
         val wide = maxWidth > 560.dp
-        val fontSize = with(density) { ((if (wide) 48.dp else maxWidth * 0.108f) * style.size).toSp() }
+        // some hands are drawn much larger than others at the same size
+        val scale = style.size * (StageFont.entries.firstOrNull { it.id == style.font }?.scale ?: 1f)
+        val fontSize = with(density) { ((if (wide) 48.dp else maxWidth * 0.108f) * scale).toSp() }
         val textStyle = remember(fontSize, family, style.color) {
             TextStyle(
                 color = Color(style.color),

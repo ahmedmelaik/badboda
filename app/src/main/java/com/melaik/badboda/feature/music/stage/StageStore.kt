@@ -40,12 +40,12 @@ data class SongStage(
     val offsetMs: Long = 0,
 )
 
-enum class StageFont(val id: String, val label: String, val res: Int) {
+enum class StageFont(val id: String, val label: String, val res: Int, val scale: Float = 1f) {
     RUQAA("ruqaa", "رقعة", R.font.stage_ruqaa),
     AMIRI("amiri", "نسخ", R.font.stage_amiri),
     REEM("reem", "كوفي", R.font.stage_reem_kufi),
     MESSIRI("messiri", "المسيري", R.font.stage_el_messiri),
-    NASTALIQ("nastaliq", "نستعليق", R.font.stage_nastaliq),
+    NASTALIQ("nastaliq", "نستعليق", R.font.stage_nastaliq, scale = 0.74f),
     MARHEY("marhey", "مرح", R.font.stage_marhey),
     RAKKAS("rakkas", "رقّاص", R.font.stage_rakkas),
     LALEZAR("lalezar", "عريض", R.font.stage_lalezar),

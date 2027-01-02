@@ -31,7 +31,7 @@ tap "Play now" 375 1245; sleep 5
 shot PLAY
 open_stage() { # the mini player is the lowest "Test Song" on the page
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1
-  grep -q 'content-desc="Look"' u.xml && return
+  grep -qE 'content-desc="(Look|الشكل)"' u.xml && return
   local B=$(grep -oE 'text="Test Song"[^>]*bounds="[^"]*"' u.xml | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr '][,' '   ' | sort -k2 -n | tail -1)
   echo "MINI $B"; [ -n "$B" ] && adb shell input tap $(echo $B | awk '{print int(($1+$3)/2), int(($2+$4)/2)}')
   sleep 2
