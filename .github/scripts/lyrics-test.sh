@@ -43,6 +43,9 @@ sleep 9; shot CLEAN; for m in 1 2 3 4; do shot MARK$m; sleep 0.3; done; shot CLE
 adb shell input swipe 540 1900 760 900 3000 & sleep 2.2; shot DRAG; wait; sleep 3; shot DRAGGED
 # paused, the buttons stay on the page and the page holds still
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
+tap Look 990 215; sleep 2; for i in 1 2 3; do adb shell input swipe 30 2200 30 1500 400; sleep 1; done; shot MARKEDIT
+tap "Melaik art  -  fb.com/melaik" 540 2000; sleep 2; adb shell input keyevent KEYCODE_MOVE_END; adb shell input text "%sTEST"; sleep 2; shot MARKTYPED
+adb shell input keyevent KEYCODE_BACK; sleep 1; tap Close 991 1146; sleep 2; shot MARKNEW
 tap Effects; sleep 4; shot FX0
 # every effect once, as its tile on the real device
 for i in $(seq 1 24); do adb shell input swipe 540 2200 540 1420 500; sleep 1; [ $i -ge 9 ] && [ $((i % 2)) = 0 ] && shot FX$i; done

@@ -236,7 +236,9 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
                 .padding(horizontal = 20.dp),
             preview = panel == StagePanel.STYLE || drag != null,
         )
-        Watermark(clock = { clock.floatValue }, modifier = Modifier.align(Alignment.BottomCenter))
+        if (style.watermark.isNotBlank()) {
+            Watermark(style.watermark.trim(), clock = { clock.floatValue }, modifier = Modifier.align(Alignment.BottomCenter))
+        }
         if (lines.isEmpty() && panel == StagePanel.NONE && !state.isRadio && state.hasMedia) {
             NoLyrics(
                 result = lyrics,
@@ -301,21 +303,21 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
 /** The maker's name at the foot of the page, with a soft gleam passing over it now and then. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Watermark(clock: () -> Float, modifier: Modifier) {
+private fun Watermark(text: String, clock: () -> Float, modifier: Modifier) {
     Text(
-        "Melaik art  -  fb.com/melaik",
+        text,
         color = Color.White.copy(alpha = 0.62f),
         fontSize = 12.sp,
-        letterSpacing = 0.4.sp,
+        overflow = TextOverflow.Ellipsis,
         maxLines = 1,
         style = TextStyle(
-            textDirection = TextDirection.Ltr,
+            textDirection = TextDirection.Content,
             shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1f), 6f),
         ),
         modifier = modifier
             // the same place whether the system bars show or not
             .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
-            .padding(bottom = 10.dp)
+            .padding(start = 20.dp, end = 20.dp, bottom = 10.dp)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()

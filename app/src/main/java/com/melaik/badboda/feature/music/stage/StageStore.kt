@@ -35,6 +35,8 @@ data class StageStyle(
     val dim: Float = 0.55f,
     /** Background for songs that don't have their own; null = the song's cover. */
     val background: String? = null,
+    /** The small text at the foot of the page; empty = none. */
+    val watermark: String = "Melaik art  -  fb.com/melaik",
     /** Effects for songs that don't have their own. */
     val effects: List<EffectChoice> = emptyList(),
 )

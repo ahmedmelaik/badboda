@@ -55,4 +55,6 @@
     <string name="stage_cat_film">أفلام</string>
     <string name="stage_cat_art">فني</string>
     <string name="stage_cat_fantasy">خيال</string>
+    <string name="stage_watermark">العلامة المائية</string>
+    <string name="stage_watermark_hint">اتركها فارغة لإخفائها</string>
 </resources>

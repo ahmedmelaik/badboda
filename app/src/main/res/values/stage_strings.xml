@@ -55,4 +55,6 @@
     <string name="stage_cat_film">Film</string>
     <string name="stage_cat_art">Art</string>
     <string name="stage_cat_fantasy">Fantasy</string>
+    <string name="stage_watermark">Watermark</string>
+    <string name="stage_watermark_hint">Leave empty to hide it</string>
 </resources>

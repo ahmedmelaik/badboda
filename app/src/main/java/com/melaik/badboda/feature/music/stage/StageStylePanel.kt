@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -42,8 +45,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.melaik.badboda.R
@@ -100,6 +105,8 @@ fun StageStylePanel(mediaId: String?, onClose: () -> Unit) {
 
     Column(
         Modifier
+            // the whole panel rises above the keyboard
+            .imePadding()
             .widthIn(max = 640.dp)
             .fillMaxWidth()
             .fillMaxHeight(0.56f)
@@ -175,6 +182,27 @@ fun StageStylePanel(mediaId: String?, onClose: () -> Unit) {
             Adjust(R.string.stage_size, style.size, 0.6f..1.7f) { v -> StageStore.updateStyle { it.copy(size = v) } }
             Adjust(R.string.stage_place, style.y, 0.2f..0.9f) { v -> StageStore.updateStyle { it.copy(y = v) } }
             Adjust(R.string.stage_dim, style.dim, 0f..0.9f) { v -> StageStore.updateStyle { it.copy(dim = v) } }
+
+            Heading(R.string.stage_watermark)
+            var mark by remember { mutableStateOf(style.watermark) }
+            OutlinedTextField(
+                value = mark,
+                onValueChange = { typed ->
+                    mark = typed.take(80)
+                    StageStore.updateStyle { it.copy(watermark = mark) }
+                },
+                placeholder = { Text(stringResource(R.string.stage_watermark_hint), color = Color.White.copy(alpha = 0.6f)) },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 16.sp, textDirection = TextDirection.Content),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = Color.White,
+                    focusedBorderColor = Color.White,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             if (mediaId != null) {
                 Heading(R.string.stage_timing)
