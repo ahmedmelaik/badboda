@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,17 +16,21 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.melaik.badboda.feature.music.LyricLine
@@ -37,17 +42,9 @@ import kotlin.math.min
 
 /** A word starts to appear slightly before it is sung, so it is readable on time. */
 private const val LEAD_MS = 140L
-private const val FADE_IN_MS = 400f
-private const val RISE_MS = 550f
-private const val FADE_OUT_MS = 350f
 
 /** In a long musical break the last line leaves instead of staying on the screen. */
 private const val HOLD_MS = 6_000L
-
-private fun ease(u: Float): Float {
-    val x = u.coerceIn(0f, 1f)
-    return x * x * (3 - 2 * x)
-}
 
 /** The line being sung, each word fading in and rising gently as it is sung. */
 @Composable
@@ -59,6 +56,9 @@ fun StageLyrics(
     modifier: Modifier = Modifier,
     /** Shows the whole line at once, to judge the font and colour. */
     preview: Boolean = false,
+    /** Plays the chosen motion over and over from this time of [clock], to see it. */
+    demoFrom: Float? = null,
+    clock: () -> Float = { 0f },
 ) {
     val playing by remember(lines) {
         derivedStateOf {
@@ -77,6 +77,14 @@ fun StageLyrics(
     val words = remember(line, next) { line.wordTimings(next) }
     if (words.isEmpty()) return
     val end = min((next ?: Long.MAX_VALUE) - LEAD_MS, words.last().timeMs + HOLD_MS)
+    if (demoFrom != null) {
+        val shown = remember(line) { line.text.split(' ').filter { it.isNotBlank() }.take(6).mapIndexed { i, w -> LyricWord(i * 230L + LEAD_MS, w) } }
+        val loop = shown.size * 230L + 2_300L
+        key(line, demoFrom) {
+            StageLine(shown, loop - 350L, { ((clock() - demoFrom) * 1_000).toLong().coerceAtLeast(0) % loop }, style, family, false, modifier)
+        }
+        return
+    }
     key(index, line) { StageLine(words, end, position, style, family, preview, modifier) }
 }
 
@@ -134,14 +142,41 @@ private fun StageLine(
                                 softWrap = false,
                                 maxLines = 1,
                                 overflow = TextOverflow.Visible,
-                                modifier = Modifier.graphicsLayer {
-                                    // handwriting reaches outside its box: an offscreen layer would cut it
-                                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                                    if (preview) return@graphicsLayer
-                                    val p = position()
-                                    alpha = ease((p - start) / FADE_IN_MS) * ease((endMs - p) / FADE_OUT_MS)
-                                    translationY = 6.dp.toPx() * (1 - ease((p - start) / RISE_MS))
-                                },
+                                modifier = Modifier
+                                    // handwriting reaches outside its box: give it room, without taking any
+                                    .layout { text, _ ->
+                                        val edge = 18.dp.roundToPx()
+                                        val box = text.measure(Constraints())
+                                        layout((box.width - edge * 2).coerceAtLeast(0), (box.height - edge * 2).coerceAtLeast(0)) { box.place(-edge, -edge) }
+                                    }
+                                    .graphicsLayer {
+                                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                                        if (preview) return@graphicsLayer
+                                        val p = position()
+                                        poseWord(
+                                            style.motionIn, style.motionOut, i,
+                                            since = (p - start).toFloat(),
+                                            sinceLine = (p - words[0].timeMs + LEAD_MS).toFloat(),
+                                            left = (endMs - p).toFloat(),
+                                            rtl = rtl,
+                                        )
+                                    }
+                                    .drawWithContent {
+                                        if (preview) return@drawWithContent drawContent()
+                                        val p = position()
+                                        val shown = shownPart(style.motionIn, (p - start).toFloat())
+                                        val gone = wipedPart(style.motionOut, (endMs - p).toFloat())
+                                        if (shown >= 1f && gone <= 0f) return@drawWithContent drawContent()
+                                        val from = size.width * gone
+                                        val to = size.width * shown
+                                        if (to > from) {
+                                            clipRect(
+                                                left = if (rtl) size.width - to else from,
+                                                right = if (rtl) size.width - from else to,
+                                            ) { this@drawWithContent.drawContent() }
+                                        }
+                                    }
+                                    .padding(18.dp),
                             )
                         }
                     }

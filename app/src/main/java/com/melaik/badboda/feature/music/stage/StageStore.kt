@@ -51,6 +51,9 @@ data class StageStyle(
     /** The small text at the foot of the page; empty = none. */
     val watermark: String = "Melaik art  -  fb.com/melaik",
     val viz: VizChoice = VizChoice(),
+    /** How words appear and how the line leaves. */
+    val motionIn: LyricIn = LyricIn.RISE,
+    val motionOut: LyricOut = LyricOut.FADE,
     /** Effects for songs that don't have their own. */
     val effects: List<EffectChoice> = emptyList(),
 )
@@ -90,7 +93,7 @@ object StageStore {
     const val COVER = "cover"
     private const val CUSTOM_FONT = "custom_font"
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     private var prefs: SharedPreferences? = null
 
     private val styleState = MutableStateFlow(StageStyle())

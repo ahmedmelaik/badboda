@@ -89,4 +89,17 @@
     <string name="stage_video_share">مشاركة</string>
     <string name="stage_video_open">مشاهدة</string>
     <string name="stage_video_failed">تعذّر حفظ الفيديو</string>
+    <string name="stage_motion_in">ظهور الكلمات</string>
+    <string name="stage_motion_out">اختفاء الجملة</string>
+    <string name="stage_tab_lines">الجمل والأوقات</string>
+    <string name="stage_tab_text">النص كله</string>
+    <string name="stage_line_empty">(جملة فارغة)</string>
+    <string name="stage_line_hint">اكتب الجملة</string>
+    <string name="stage_line_start">تظهر</string>
+    <string name="stage_line_end">تختفي</string>
+    <string name="stage_line_play">شغّلها</string>
+    <string name="stage_line_no_end">حتى التالية</string>
+    <string name="stage_line_delete">حذف الجملة</string>
+    <string name="stage_line_add">أضف جملة</string>
+    <string name="stage_lines_waiting">%1$d جمل لم يُحدَّد وقتها بعد</string>
 </resources>

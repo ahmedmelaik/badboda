@@ -62,7 +62,7 @@ internal fun splitLyrics(text: String): List<List<String>> = text.lines()
     .map { line -> line.trim().split(Regex("\\s+")).filter { it.isNotBlank() } }
     .filter { it.isNotEmpty() }
 
-private fun stamp(ms: Long): String {
+internal fun stamp(ms: Long): String {
     val t = ms.coerceAtLeast(0)
     return "%02d:%02d.%03d".format(java.util.Locale.ROOT, t / 60_000, t / 1000 % 60, t % 1000)
 }
@@ -92,6 +92,14 @@ fun LyricsEditor(song: Song, state: MusicPlayerState, current: SongLyrics?, onCl
     }
     var syncing by rememberSaveable(song.id) { mutableStateOf(false) }
     val timed = remember(text) { parseLrc(text).isNotEmpty() }
+    // sentence by sentence; lyrics that already have times open here
+    val before = remember(current) { current?.lines().orEmpty() }
+    var byLines by rememberSaveable(song.id) { mutableStateOf(before.isNotEmpty()) }
+    var lines by remember { mutableStateOf<List<EditLine>>(emptyList()) }
+    DisposableEffect(Unit) {
+        StageStore.partSuspended = true
+        onDispose { StageStore.partSuspended = false }
+    }
 
     fun save(lyrics: SongLyrics) {
         scope.launch {
@@ -142,6 +150,35 @@ fun LyricsEditor(song: Song, state: MusicPlayerState, current: SongLyrics?, onCl
                 save(SongLyrics(synced = lrc, plain = text))
             }
         } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Choice(stringResource(R.string.stage_tab_lines), selected = byLines) { byLines = true }
+                Choice(stringResource(R.string.stage_tab_text), selected = !byLines) {
+                    if (byLines && lines.isNotEmpty()) text = lines.joinToString("\n") { it.text }
+                    byLines = false
+                }
+            }
+        }
+        if (!syncing && byLines) {
+            val first = remember {
+                when {
+                    timed -> editLines(parseLrc(text), text)
+                    // the text was not touched since it was timed
+                    before.isNotEmpty() && text.trim() == before.joinToString("\n") { it.text }.trim() -> editLines(before, text)
+                    lines.isNotEmpty() && text.trim() == lines.joinToString("\n") { it.text }.trim() -> lines
+                    else -> editLines(emptyList(), text)
+                }
+            }
+            LinesEditor(state, first, Modifier.fillMaxWidth().weight(1f)) { lines = it }
+            if (lines.any { it.text.isNotBlank() }) {
+                val waiting = lines.count { it.start == null && it.text.isNotBlank() }
+                if (waiting > 0) {
+                    Text(stringResource(R.string.stage_lines_waiting, waiting), color = Color(0xFFFF9E7A), fontSize = 14.sp)
+                }
+                Choice(stringResource(R.string.stage_save), selected = true) {
+                    save(SongLyrics(synced = linesToLrc(lines), plain = lines.joinToString("\n") { it.text }))
+                }
+            }
+        } else if (!syncing) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -184,10 +221,6 @@ private fun SyncStep(song: Song, state: MusicPlayerState, lines: List<List<Strin
         times = emptyList()
         state.seekTo(0L)
         state.controller?.play()
-    }
-    DisposableEffect(Unit) {
-        StageStore.partSuspended = true
-        onDispose { StageStore.partSuspended = false }
     }
     LaunchedEffect(byWord) { restart() }
 

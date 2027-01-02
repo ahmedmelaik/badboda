@@ -43,6 +43,11 @@ sleep 9; shot CLEAN; for m in 1 2 3 4; do shot MARK$m; sleep 0.3; done; shot CLE
 adb shell input swipe 540 1900 760 900 3000 & sleep 2.2; shot DRAG; wait; sleep 3; shot DRAGGED
 # paused, the buttons stay on the page and the page holds still
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
+tap Look 990 215; sleep 2; shot MOTION
+for m in Pop "From blur" Flip; do tap "$m"; sleep 1; for k in 1 2 3; do shot "M${m:0:3}$k"; done; adb shell input swipe 900 1905 500 1905 300; sleep 1; done
+tap Close; sleep 1; tap Lyrics; sleep 2; shot LINES
+tap "Add sentence"; sleep 2; shot LINEADD; adb shell input tap 540 300; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1; tap Close; sleep 1
 tap Visualizer 800 215; sleep 3; shot VZ0
 for i in 1 2 3; do adb shell input swipe 540 2150 540 1500 500; sleep 1; shot VZ$i; done
 for i in 1 2 3; do adb shell input swipe 540 1500 540 2150 300; done; sleep 1

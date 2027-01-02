@@ -89,4 +89,17 @@
     <string name="stage_video_share">Share</string>
     <string name="stage_video_open">Watch</string>
     <string name="stage_video_failed">The video could not be saved</string>
+    <string name="stage_motion_in">How words appear</string>
+    <string name="stage_motion_out">How the line leaves</string>
+    <string name="stage_tab_lines">Sentences and times</string>
+    <string name="stage_tab_text">All the text</string>
+    <string name="stage_line_empty">(empty sentence)</string>
+    <string name="stage_line_hint">Write the sentence</string>
+    <string name="stage_line_start">Starts</string>
+    <string name="stage_line_end">Leaves</string>
+    <string name="stage_line_play">Play it</string>
+    <string name="stage_line_no_end">Until the next</string>
+    <string name="stage_line_delete">Delete sentence</string>
+    <string name="stage_line_add">Add sentence</string>
+    <string name="stage_lines_waiting">%1$d sentences still have no time</string>
 </resources>

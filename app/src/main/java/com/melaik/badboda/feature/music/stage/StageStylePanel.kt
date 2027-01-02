@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -60,7 +61,7 @@ private val inkColors = listOf(0xFFFFF4E4, 0xFFFFFFFF, 0xFFFFD166, 0xFFFFB3C6, 0
 
 /** Background, font, colour, size and place of the lyrics; every change shows at once behind the panel. */
 @Composable
-fun StageStylePanel(mediaId: String?, onClose: () -> Unit) {
+fun StageStylePanel(mediaId: String?, onMotion: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val style by StageStore.style.collectAsState()
@@ -146,6 +147,26 @@ fun StageStylePanel(mediaId: String?, onClose: () -> Unit) {
                     if (!busy) pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                 }
                 if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+            }
+
+            Heading(R.string.stage_motion_in)
+            val arabic = LocalConfiguration.current.locales[0].language == "ar"
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LyricIn.entries.forEach { m ->
+                    Choice(if (arabic) m.arabic else m.english, selected = style.motionIn == m) {
+                        StageStore.updateStyle { it.copy(motionIn = m) }
+                        onMotion()
+                    }
+                }
+            }
+            Heading(R.string.stage_motion_out)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LyricOut.entries.forEach { m ->
+                    Choice(if (arabic) m.arabic else m.english, selected = style.motionOut == m) {
+                        StageStore.updateStyle { it.copy(motionOut = m) }
+                        onMotion()
+                    }
+                }
             }
 
             Heading(R.string.stage_font)

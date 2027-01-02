@@ -130,6 +130,9 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     val file = remember(song, style.background) { StageStore.backgroundFile(context, song, style) }
 
     var panel by remember { mutableStateOf(StagePanel.NONE) }
+    // set when a motion is picked: the line behind the panel then shows it
+    var demoFrom by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(panel) { if (panel != StagePanel.STYLE) demoFrom = null }
     // null = not filming; otherwise how much of the video is done
     var filming by remember { mutableStateOf<Float?>(null) }
     var filmed by remember { mutableStateOf<Uri?>(null) }
@@ -311,6 +314,8 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
                 .align(BiasAlignment(0f, lyricsY * 2 - 1))
                 .padding(horizontal = 20.dp),
             preview = panel == StagePanel.STYLE || drag != null,
+            demoFrom = demoFrom.takeIf { panel == StagePanel.STYLE },
+            clock = { clock.floatValue },
         )
         if (style.watermark.isNotBlank()) {
             Watermark(style.watermark.trim(), clock = { clock.floatValue }, modifier = Modifier.align(Alignment.BottomCenter))
@@ -355,7 +360,7 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            StageStylePanel(mediaId = state.mediaId, onClose = { panel = StagePanel.NONE })
+            StageStylePanel(mediaId = state.mediaId, onMotion = { demoFrom = clock.floatValue }, onClose = { panel = StagePanel.NONE })
         }
         AnimatedVisibility(
             visible = panel == StagePanel.EFFECTS,
