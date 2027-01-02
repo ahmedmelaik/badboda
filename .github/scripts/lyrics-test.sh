@@ -38,7 +38,9 @@ open_stage() { # the mini player is the lowest "Test Song" on the page
 }
 open_stage
 shot STAGE
-sleep 9; shot CLEAN; sleep 3; shot CLEAN2
+sleep 9; shot CLEAN; for m in 1 2 3 4; do shot MARK$m; sleep 0.3; done; shot CLEAN2
+# pull the lyrics up and to the right, photograph with the finger still down, then after
+adb shell input swipe 540 1900 760 900 3000 & sleep 2.2; shot DRAG; wait; sleep 3; shot DRAGGED
 # paused, the buttons stay on the page and the page holds still
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 tap Effects; sleep 4; shot FX0

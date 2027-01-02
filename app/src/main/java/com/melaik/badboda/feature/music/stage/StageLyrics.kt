@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.melaik.badboda.feature.music.LyricLine
 import com.melaik.badboda.feature.music.LyricWord
 import com.melaik.badboda.feature.music.wordTimings
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.min
 
@@ -107,17 +108,23 @@ private fun StageLine(
         val measurer = rememberTextMeasurer()
         val space = with(density) { fontSize.toPx() } * 0.27f
         val available = with(density) { maxWidth.toPx() }
-        val rows = remember(words, textStyle, available) {
-            val widths = words.map { measurer.measure(it.text, textStyle, softWrap = false, maxLines = 1).size.width + space }
-            balancedRows(widths, available, atLeastTwo = !wide && words.size >= 6)
+        val widths = remember(words, textStyle) {
+            words.map { measurer.measure(it.text, textStyle, softWrap = false, maxLines = 1).size.width + space }
+        }
+        // moved to one side: shorter rows, so they really sit there
+        val rows = remember(widths, available, style.x) {
+            balancedRows(widths, available * (1f - 1.5f * abs(style.x)).coerceAtLeast(0.5f), atLeastTwo = !wide && words.size >= 6)
         }
         val rtl = remember(words) { words.joinToString(" ") { it.text }.isRtl() }
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 rows.forEach { row ->
+                    // never past the edge of the page
+                    val room = ((available - row.sumOf { widths[it].toDouble() }.toFloat()) / 2).coerceAtLeast(0f)
+                    val shift = (style.x * available).coerceIn(-room, room)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(with(density) { space.toDp() }, Alignment.CenterHorizontally),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = shift },
                     ) {
                         row.forEach { i ->
                             val start = words[i].timeMs - LEAD_MS

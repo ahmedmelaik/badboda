@@ -29,6 +29,8 @@ data class StageStyle(
     val color: Long = 0xFFFFF4E4,
     /** Where the lyrics sit, as a fraction of the screen height. */
     val y: Float = 0.8f,
+    /** How far to the right (or left, below zero) of the middle, as a fraction of the width. */
+    val x: Float = 0f,
     /** How dark the picture gets behind the lyrics. */
     val dim: Float = 0.55f,
     /** Background for songs that don't have their own; null = the song's cover. */

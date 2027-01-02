@@ -1,11 +1,25 @@
 package com.melaik.badboda.feature.music.stage
 
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +27,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -71,6 +87,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.Player
+import kotlin.math.abs
 import com.melaik.badboda.R
 import com.melaik.badboda.core.ui.components.LocalTopLevelBottomBarVisibleSetter
 import com.melaik.badboda.core.ui.designsystem.AppIcons
@@ -149,16 +166,51 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     val choosing = panel == StagePanel.STYLE || panel == StagePanel.EFFECTS
     BackHandler(enabled = choosing) { panel = StagePanel.NONE }
 
+    // the lyrics follow the finger; the new place is saved when it lifts
+    var drag by remember { mutableStateOf<Offset?>(null) }
+    val place by rememberUpdatedState(Offset(style.x, style.y))
+    val canDrag by rememberUpdatedState(panel == StagePanel.NONE)
+
     // the lyrics step out of the way of the buttons and the style panel
     val targetY = when {
         choosing -> 0.24f
         controls -> style.y.coerceAtMost(0.58f)
         else -> style.y
     }
-    val lyricsY by animateFloatAsState(targetY, tween(350), label = "stage_y")
+    val lyricsY by animateFloatAsState(
+        targetValue = drag?.y ?: targetY,
+        animationSpec = if (drag != null) snap() else tween(350),
+        label = "stage_y",
+    )
 
+    val currentY by rememberUpdatedState({ lyricsY })
     Box(
-        Modifier.fillMaxSize().clickable(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            detectDragGestures(
+                onDragStart = { at ->
+                    // only a pull that starts on the lyrics, or close to them
+                    val shown = currentY()
+                    if (canDrag && abs(at.y - shown * size.height) < 120.dp.toPx()) {
+                        controls = false
+                        drag = Offset(place.x, shown)
+                    }
+                },
+                onDrag = { change, by ->
+                    drag?.let {
+                        change.consume()
+                        drag = Offset(
+                            (it.x + by.x / size.width).coerceIn(-0.4f, 0.4f),
+                            (it.y + by.y / size.height).coerceIn(0.12f, 0.9f),
+                        )
+                    }
+                },
+                onDragEnd = {
+                    drag?.let { end -> StageStore.updateStyle { it.copy(x = centred(end.x), y = end.y) } }
+                    drag = null
+                },
+                onDragCancel = { drag = null },
+            )
+        }.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) {
@@ -177,13 +229,14 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
         StageLyrics(
             lines = lines,
             position = { position.longValue },
-            style = style,
+            style = drag?.let { style.copy(x = centred(it.x), y = it.y) } ?: style,
             family = StageStore.family(style.font, customFont),
             modifier = Modifier
                 .align(BiasAlignment(0f, lyricsY * 2 - 1))
                 .padding(horizontal = 20.dp),
-            preview = panel == StagePanel.STYLE,
+            preview = panel == StagePanel.STYLE || drag != null,
         )
+        Watermark(clock = { clock.floatValue }, modifier = Modifier.align(Alignment.BottomCenter))
         if (lines.isEmpty() && panel == StagePanel.NONE && !state.isRadio && state.hasMedia) {
             NoLyrics(
                 result = lyrics,
@@ -245,6 +298,47 @@ fun StageScreen(onNavigateUp: () -> Unit, onOpenQueue: () -> Unit) {
     }
 }
 
+/** The maker's name at the foot of the page, with a soft gleam passing over it now and then. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Watermark(clock: () -> Float, modifier: Modifier) {
+    Text(
+        "Melaik art  -  fb.com/melaik",
+        color = Color.White.copy(alpha = 0.62f),
+        fontSize = 12.sp,
+        letterSpacing = 0.4.sp,
+        maxLines = 1,
+        style = TextStyle(
+            textDirection = TextDirection.Ltr,
+            shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1f), 6f),
+        ),
+        modifier = modifier
+            // the same place whether the system bars show or not
+            .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+            .padding(bottom = 10.dp)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val band = size.height * 3f
+                // two seconds to cross, then a rest
+                val x = (clock() % 5f) / 2f * (size.width + band * 2) - band
+                drawRect(
+                    Brush.linearGradient(
+                        0f to Color.Transparent,
+                        0.5f to Color.White,
+                        1f to Color.Transparent,
+                        start = Offset(x - band / 2, 0f),
+                        end = Offset(x + band / 2, size.height),
+                    ),
+                    blendMode = BlendMode.SrcAtop,
+                )
+            },
+    )
+}
+
+/** Close to the middle means the middle. */
+private fun centred(x: Float) = if (abs(x) < 0.05f) 0f else x
+
 @Composable
 private fun NoLyrics(result: LyricsResult, onWrite: () -> Unit, modifier: Modifier) {
     if (result == LyricsResult.Loading) return
@@ -295,7 +389,9 @@ private fun StageTopBar(state: MusicPlayerState, onNavigateUp: () -> Unit, onEdi
 @Composable
 private fun StageControls(state: MusicPlayerState, onOpenQueue: () -> Unit, onTouch: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().navigationBarsPadding()
+            // the last strip of the page belongs to the watermark
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 34.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         var dragging by remember { mutableStateOf<Float?>(null) }

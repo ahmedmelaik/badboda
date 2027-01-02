@@ -26,7 +26,7 @@
     <string name="stage_font_failed">هذا الملف ليس خطًا</string>
     <string name="stage_color">اللون</string>
     <string name="stage_size">الحجم</string>
-    <string name="stage_place">المكان</string>
+    <string name="stage_place">المكان (أو اسحب الكلمات بإصبعك)</string>
     <string name="stage_dim">التعتيم خلف الكلمات</string>
     <string name="stage_timing">التوقيت (ثانية)</string>
     <string name="stage_earlier">أبكر</string>
