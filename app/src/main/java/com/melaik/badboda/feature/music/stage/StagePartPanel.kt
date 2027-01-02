@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SliderDefaults
@@ -117,6 +118,8 @@ fun StagePartPanel(state: MusicPlayerState, position: () -> Long, onClose: () ->
                         moving = null
                     },
                     valueRange = 0f..duration.toFloat(),
+                    // a pull from the edge of the screen moves the slider, not "back"
+                    modifier = Modifier.systemGestureExclusion(),
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
                         activeTrackColor = Color.White,

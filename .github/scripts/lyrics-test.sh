@@ -48,9 +48,9 @@ tap Part; sleep 2; shot PART
 tap "Only this part"; sleep 2; shot PARTON
 pos() { adb shell dumpsys media_session | grep -A12 "$PKG" | grep -oE "position=[0-9]+" | head -1; }
 # the slider: a part from about 1:00 to 1:15
-adb shell input swipe 66 1715 255 1715 800; sleep 1; adb shell input swipe 1014 1715 300 1715 800; sleep 2; shot PARTSET
-tap Close; sleep 2; shot PARTCONTROLS
-adb shell input keyevent KEYCODE_MEDIA_PLAY; for k in $(seq 1 14); do echo "PARTPOS $(pos)"; adb shell input tap 540 300; sleep 2; shot PP$k; done
+adb shell input swipe 56 1538 250 1538 800; sleep 1; adb shell input swipe 1020 1538 300 1538 800; sleep 2; shot PARTSET
+tap Close 991 1206; sleep 2; shot PARTCONTROLS
+adb shell input keyevent KEYCODE_MEDIA_PLAY; for k in $(seq 1 14); do echo "PARTPOS $(pos)"; sleep 2; done; shot PARTPLAY
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 adb shell cmd locale set-app-locales $PKG --locales ar; sleep 6
 open_stage; sleep 1; tap "التأثيرات"; sleep 3; shot ARFX
