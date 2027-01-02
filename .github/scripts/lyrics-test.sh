@@ -45,7 +45,7 @@ adb shell input swipe 540 1900 760 900 3000 & sleep 2.2; shot DRAG; wait; sleep 
 adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2
 tap Effects; sleep 4; shot FX0
 # every effect once, as its tile on the real device
-for i in 1 2 3 4 5 6 7 8 9; do adb shell input swipe 540 2150 540 1420 900; sleep 2; shot FX$i; done
+for i in $(seq 1 24); do adb shell input swipe 540 2200 540 1420 500; sleep 1; [ $i -ge 9 ] && [ $((i % 2)) = 0 ] && shot FX$i; done
 tap Particles; sleep 2; tap Hearts; sleep 3; shot HEARTS
 tap Close 990 1001; sleep 2; tap Look 990 215; sleep 3; tap Video 733 1538; sleep 6; adb shell input tap 180 1580; sleep 8
 tap Close 991 1146; sleep 2; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 9; shot VIDEOFX; sleep 4; shot VIDEOFX2

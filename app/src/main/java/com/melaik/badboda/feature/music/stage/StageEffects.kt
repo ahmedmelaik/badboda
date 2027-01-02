@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -226,6 +227,8 @@ fun StageEffectsPanel(state: MusicPlayerState, file: File?, onClose: () -> Unit)
             categories.forEach { (id, label) -> Choice(stringResource(label), selected = category == id) { category = id } }
         }
         LazyVerticalGrid(
+            // every kind opens at its top
+            state = remember(category) { LazyGridState() },
             columns = GridCells.Adaptive(78.dp),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
